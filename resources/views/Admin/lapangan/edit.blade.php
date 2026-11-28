@@ -48,17 +48,10 @@
 
                     {{-- Kategori --}}
                     <div>
-                        <label for="kategori" class="block font-bold text-[#0b1c30] uppercase text-[11px] tracking-wider mb-1.5">
+                        <label class="block font-bold text-[#0b1c30] uppercase text-[11px] tracking-wider mb-1.5">
                             Kategori Cabang Olahraga <span class="text-[#ba1a1a]">*</span>
                         </label>
-                        <select name="kategori" id="kategori" required
-                                class="w-full rounded-xl bg-[#eff4ff] border border-[#e5eeff] px-4 py-3 text-xs font-semibold text-[#0b1c30] focus:bg-white focus:ring-2 focus:ring-[#acf847] outline-none transition @error('kategori') border-[#ba1a1a] @enderror">
-                            @foreach (['Futsal', 'Badminton', 'Mini Soccer', 'Basket', 'Tenis', 'Padel'] as $cat)
-                                <option value="{{ $cat }}" {{ old('kategori', $lapangan->kategori) == $cat ? 'selected' : '' }}>
-                                    {{ $cat }}
-                                </option>
-                            @endforeach
-                        </select>
+                        <x-admin.kategori-select :value="old('kategori', $lapangan->kategori)" />
                         @error('kategori')
                             <p class="text-xs text-[#ba1a1a] mt-1 font-medium">{{ $message }}</p>
                         @enderror

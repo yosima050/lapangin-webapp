@@ -71,20 +71,20 @@
                 <input type="hidden" name="periode" value="custom">
 
                 <div>
-                    <label class="block text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-1">Dari Tanggal</label>
-                    <input type="date" name="start_date" value="{{ request('start_date', $startDate) }}"
+                    <label for="laporan_start_date" class="block text-[11px] font-bold text-gray-600 uppercase tracking-wider mb-1">Dari Tanggal</label>
+                    <input id="laporan_start_date" type="date" name="start_date" value="{{ request('start_date', $startDate) }}"
                            class="w-full text-xs font-medium px-3 py-2 rounded-xl border border-gray-200 focus:outline-none focus:border-[#1a146b] focus:ring-1 focus:ring-[#1a146b]">
                 </div>
 
                 <div>
-                    <label class="block text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-1">Sampai Tanggal</label>
-                    <input type="date" name="end_date" value="{{ request('end_date', $endDate) }}"
+                    <label for="laporan_end_date" class="block text-[11px] font-bold text-gray-600 uppercase tracking-wider mb-1">Sampai Tanggal</label>
+                    <input id="laporan_end_date" type="date" name="end_date" value="{{ request('end_date', $endDate) }}"
                            class="w-full text-xs font-medium px-3 py-2 rounded-xl border border-gray-200 focus:outline-none focus:border-[#1a146b] focus:ring-1 focus:ring-[#1a146b]">
                 </div>
 
                 <div>
-                    <label class="block text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-1">Saluran Pembayaran</label>
-                    <select name="metode" class="w-full text-xs font-medium px-3 py-2 rounded-xl border border-gray-200 focus:outline-none focus:border-[#1a146b] focus:ring-1 focus:ring-[#1a146b]">
+                    <label for="laporan_metode" class="block text-[11px] font-bold text-gray-600 uppercase tracking-wider mb-1">Saluran Pembayaran</label>
+                    <select id="laporan_metode" name="metode" class="w-full text-xs font-medium px-3 py-2 rounded-xl border border-gray-200 focus:outline-none focus:border-[#1a146b] focus:ring-1 focus:ring-[#1a146b]">
                         <option value="all" {{ $metodeFilter === 'all' ? 'selected' : '' }}>Semua Saluran (Online &amp; Tunai)</option>
                         <option value="online" {{ $metodeFilter === 'online' ? 'selected' : '' }}>Hanya Midtrans Online</option>
                         <option value="tunai" {{ $metodeFilter === 'tunai' ? 'selected' : '' }}>Hanya Kas Meja Kasir (Tunai)</option>
@@ -92,12 +92,12 @@
                 </div>
 
                 <div class="flex items-center gap-2">
-                    <button type="submit" class="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#0b1c30] hover:bg-[#1a146b] text-xs font-bold text-white transition">
+                    <button type="submit" class="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#0b1c30] hover:bg-[#1a146b] text-xs font-bold text-white transition cursor-pointer">
                         <x-lucide-list-filter class="w-4 h-4 shrink-0" />
                         <span>Filter Data</span>
                     </button>
                     @if(request()->hasAny(['start_date', 'end_date', 'periode', 'metode']))
-                        <a href="{{ route('admin.laporan.index') }}" class="px-3 py-2 rounded-xl border border-gray-200 hover:bg-gray-50 text-xs font-bold text-gray-600 transition" title="Reset Filter">
+                        <a href="{{ route('admin.laporan.index') }}" class="px-3 py-2 rounded-xl border border-gray-200 hover:bg-gray-50 text-xs font-bold text-gray-600 transition" title="Reset Filter" aria-label="Reset Filter">
                             <x-lucide-rotate-ccw class="w-4 h-4 shrink-0" />
                         </a>
                     @endif
@@ -150,17 +150,32 @@
             </div>
         </div>
 
-        {{-- Status Rekonsiliasi --}}
-        <div class="p-5 rounded-2xl bg-white border border-[#e5eeff] shadow-sm flex items-center justify-between">
-            <div>
-                <p class="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Status Rekonsiliasi</p>
-                <h3 class="text-xl font-headline font-bold text-[#416900] mt-1">
-                    100% Balanced
-                </h3>
-                <p class="text-[11px] text-[#416900] font-semibold mt-1">Online + Kasir = Total Omset</p>
+        {{-- Status Rekonsiliasi (Kalkulasi Aktual) --}}
+        @php
+            $selisihRekonsiliasi = abs(((float) $pendapatanOnline + (float) $pendapatanTunai) - (float) $totalPendapatan);
+            $isBalanced = $selisihRekonsiliasi < 1;
+        @endphp
+        <div class="p-5 rounded-2xl bg-white border border-[#e5eeff] shadow-sm flex items-center justify-between gap-3">
+            <div class="min-w-0">
+                <p class="text-[11px] font-bold text-gray-600 uppercase tracking-wider">Status Rekonsiliasi</p>
+                @if ($isBalanced)
+                    <h3 class="text-xl font-headline font-bold text-[#416900] mt-1">
+                        Sesuai (Balanced)
+                    </h3>
+                    <p class="text-[11px] text-[#416900] font-semibold mt-1">Online + Tunai cocok dengan Total</p>
+                @else
+                    <h3 class="text-xl font-headline font-bold text-rose-700 mt-1">
+                        Selisih Rp {{ number_format($selisihRekonsiliasi, 0, ',', '.') }}
+                    </h3>
+                    <p class="text-[11px] text-rose-700 font-semibold mt-1">Perlu verifikasi rincian transaksi</p>
+                @endif
             </div>
-            <div class="w-12 h-12 rounded-2xl bg-[#eaf7d8] text-[#416900] flex items-center justify-center">
-                <x-lucide-badge-check class="w-6 h-6 shrink-0" />
+            <div class="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 {{ $isBalanced ? 'bg-[#eaf7d8] text-[#416900]' : 'bg-rose-50 text-rose-700' }}">
+                @if ($isBalanced)
+                    <x-lucide-badge-check class="w-6 h-6 shrink-0" />
+                @else
+                    <x-lucide-alert-triangle class="w-6 h-6 shrink-0" />
+                @endif
             </div>
         </div>
     </div>

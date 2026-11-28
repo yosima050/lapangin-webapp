@@ -24,12 +24,6 @@
     <!-- Top Context Header Bar -->
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-            <div class="flex items-center gap-2 mb-1.5">
-                <span class="text-xs font-semibold text-[#474651] flex items-center gap-1">
-                    <span class="w-1.5 h-1.5 rounded-full bg-[#416900]"></span>
-                    Master Engine V2.4
-                </span>
-            </div>
             <h1 class="text-2xl lg:text-3xl font-headline font-extrabold text-[#0b1c30] tracking-tight">
                 Daftar Lapangan Olahraga &amp; Master Tarif Sewa
             </h1>
@@ -105,42 +99,38 @@
         </div>
 
         <!-- Card 3: Status Operasional -->
+        @php
+            $minJamBuka = substr($lapangans->min('jam_buka') ?? '07:00', 0, 5);
+            $maxJamTutup = substr($lapangans->max('jam_tutup') ?? '24:00', 0, 5);
+            $nowWibTime = \Carbon\Carbon::now('Asia/Jakarta')->format('H:i');
+            $hasActiveCourt = $lapangans->filter(fn($l) => $l->is_active ?? true)->count() > 0;
+            $isVenueOpen = $hasActiveCourt && $nowWibTime >= $minJamBuka && ($maxJamTutup === '24:00' || $nowWibTime < $maxJamTutup);
+        @endphp
         <div class="p-5 rounded-2xl bg-white shadow-sm border border-[#e5eeff] flex items-start justify-between relative overflow-hidden group hover:shadow-md transition-all">
             <div class="flex flex-col z-10">
-                <span class="text-[11px] uppercase font-bold tracking-wider text-[#777682]">STATUS OPERASIONAL</span>
+                <span class="text-[11px] uppercase font-bold tracking-wider text-[#474651]">STATUS OPERASIONAL</span>
                 <div class="flex items-center gap-2 mt-2">
-                    <span class="px-2.5 py-1 rounded-full bg-[#acf847] text-[#102000] text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-[#416900]"></span>
-                        Buka Sekarang
-                    </span>
+                    @if ($isVenueOpen)
+                        <span class="px-2.5 py-1 rounded-full bg-[#acf847] text-[#102000] text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-[#416900]"></span>
+                            Buka Sekarang
+                        </span>
+                    @else
+                        <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-slate-500"></span>
+                            Tutup
+                        </span>
+                    @endif
                 </div>
                 <div class="flex items-center gap-1.5 mt-3 text-[11px] text-[#474651]">
                     <x-lucide-clock class="w-4 h-4 shrink-0" />
-                    <span>Jam operasional {{ substr($lapangans->min('jam_buka') ?? '07:00', 0, 5) }} – {{ substr($lapangans->max('jam_tutup') ?? '24:00', 0, 5) }} WIB</span>
+                    <span>Jam operasional {{ $minJamBuka }} – {{ $maxJamTutup }} WIB</span>
                 </div>
             </div>
             <div class="w-12 h-12 rounded-2xl bg-[#eff4ff] flex items-center justify-center text-[#1a146b]">
                 <x-lucide-store class="w-6 h-6 shrink-0" />
             </div>
         </div>
-    </div>
-
-    <!-- Validasi Master Price Proteksi Aktif Info Banner -->
-    <div class="p-4 rounded-2xl bg-[#eff4ff] border border-[#dce9ff] flex items-center justify-between gap-4 shadow-xs">
-        <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-[#1a146b] flex items-center justify-center text-[#acf847] shrink-0">
-                <x-lucide-shield-check class="w-5 h-5 shrink-0" />
-            </div>
-            <div>
-                <h4 class="text-xs font-bold text-[#0b1c30]">Validasi Master Price Proteksi Aktif</h4>
-                <p class="text-xs text-[#474651]">
-                    Perubahan tarif lapangan berlaku otomatis untuk pemesanan baru tanpa mengubah booking terkonfirmasi.
-                </p>
-            </div>
-        </div>
-        <span class="px-3 py-1 rounded-lg bg-white border border-[#dce9ff] text-[11px] font-bold text-[#1a146b] shrink-0">
-            HARGA_MASTER v1.9
-        </span>
     </div>
 
     <!-- Lapangan Card Stack -->
@@ -160,8 +150,6 @@
                     ?? 175000;
                 $weekendPrime = $weekendMasters->filter(fn($hm) => !empty($hm->jam_mulai) && substr($hm->jam_mulai, 0, 2) >= '18')->first()?->harga
                     ?? $weekendRate;
-
-                $courtId = 'ID: LAP-0' . ($index + 1);
             @endphp
             <div class="bg-white rounded-2xl p-6 shadow-sm border border-[#e5eeff] hover:shadow-md transition-all flex flex-col lg:flex-row gap-6 items-start">
                 <!-- Media Pane with Badge -->
@@ -171,11 +159,7 @@
                     <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20"></div>
 
                     <div class="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-[#1a146b]/90 backdrop-blur-md text-[#acf847] text-[10px] font-extrabold uppercase tracking-wider">
-                        {{ strtoupper($lapangan->kategori) }} INDOOR
-                    </div>
-
-                    <div class="absolute bottom-3 right-3 px-2.5 py-1 rounded-md bg-white/90 backdrop-blur-md text-[#0b1c30] text-[11px] font-mono font-bold">
-                        {{ $courtId }}
+                        {{ strtoupper($lapangan->kategori) }}
                     </div>
                 </div>
 
@@ -310,6 +294,10 @@
 
     <!-- Side Slide-over Drawer / Modal: Pengaturan Tarif Master -->
     <div x-show="drawerOpen" style="display: none;"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="drawer-tarif-title"
+         @keydown.escape.window="drawerOpen = false"
          class="fixed inset-0 z-50 overflow-hidden"
          x-transition:enter="transition-opacity ease-linear duration-300"
          x-transition:enter-start="opacity-0"
@@ -318,7 +306,7 @@
          x-transition:leave-start="opacity-100"
          x-transition:leave-end="opacity-0">
         <!-- Backdrop -->
-        <div class="absolute inset-0 bg-black/40 backdrop-blur-xs" @click="drawerOpen = false"></div>
+        <div class="absolute inset-0 bg-black/40 backdrop-blur-xs" @click="drawerOpen = false" aria-hidden="true"></div>
 
         <div class="fixed inset-y-0 right-0 max-w-full flex pl-10">
             <div class="w-screen max-w-md bg-white shadow-2xl p-6 flex flex-col justify-between border-l border-[#e5eeff] overflow-y-auto"
@@ -333,26 +321,26 @@
                 <div>
                     <div class="flex items-center justify-between pb-4 border-b border-[#eff4ff]">
                         <div class="flex items-center gap-2.5">
-                            <div class="w-9 h-9 rounded-xl bg-[#1a146b] text-[#acf847] flex items-center justify-center">
+                            <div class="w-9 h-9 rounded-xl bg-[#1a146b] text-[#acf847] flex items-center justify-center shrink-0">
                                 <x-lucide-sliders-horizontal class="w-5 h-5 shrink-0" />
                             </div>
                             <div>
-                                <h3 class="text-base font-bold text-[#0b1c30]">Atur Tarif Sewa Master</h3>
-                                <p class="text-[10px] text-[#777682] uppercase font-mono">PENGATURAN HARGA LAPANGAN</p>
+                                <h3 id="drawer-tarif-title" class="text-base font-bold text-[#0b1c30]">Atur Tarif Sewa Master</h3>
+                                <p class="text-[10px] text-[#474651] uppercase font-mono">PENGATURAN HARGA LAPANGAN</p>
                             </div>
                         </div>
-                        <button type="button" @click="drawerOpen = false" class="text-[#777682] hover:text-[#0b1c30] p-1 rounded-lg">
+                        <button type="button" @click="drawerOpen = false" aria-label="Tutup panel atur tarif" class="text-[#474651] hover:text-[#0b1c30] hover:bg-gray-100 p-1.5 rounded-lg cursor-pointer transition">
                             <x-lucide-x class="w-5 h-5 shrink-0" />
                         </button>
                     </div>
 
                     <!-- Selected Target Court Chip -->
-                    <div class="my-4 p-3 rounded-xl bg-[#eff4ff] border border-[#dce9ff] flex items-center justify-between">
-                        <div>
-                            <span class="text-[10px] font-bold uppercase tracking-wider text-[#777682]">LAPANGAN SASARAN</span>
-                            <p class="text-xs font-bold text-[#0b1c30]" x-text="selectedCourt"></p>
+                    <div class="my-4 p-3 rounded-xl bg-[#eff4ff] border border-[#dce9ff] flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-[#474651]">LAPANGAN SASARAN</span>
+                            <p class="text-xs font-bold text-[#0b1c30] truncate" x-text="selectedCourt"></p>
                         </div>
-                        <span class="px-2 py-0.5 rounded-md bg-[#dce9ff] text-[#1a146b] text-[10px] font-bold">Slot 60 Menit</span>
+                        <span class="px-2 py-0.5 rounded-md bg-[#dce9ff] text-[#1a146b] text-[10px] font-bold shrink-0">Slot 60 Menit</span>
                     </div>
 
                     <!-- Price Info Note -->
@@ -364,7 +352,7 @@
                     </div>
 
                     <!-- Form Inputs (Real Backend Submission) -->
-                    <form :action="'{{ url('admin/lapangan') }}/' + selectedCourtId + '/tarif'" method="POST" class="flex flex-col gap-4 text-xs">
+                    <form :action="'{{ url('admin/lapangan') }}/' + selectedCourtId + '/tarif'" method="POST" class="flex flex-col gap-4 text-xs" x-data="{ submitting: false }" @submit="submitting = true">
                         @csrf
                         @method('PATCH')
 
@@ -374,23 +362,23 @@
                             </span>
                             <div class="space-y-3">
                                 <div>
-                                    <label class="text-[#777682] block mb-1 font-semibold">Pagi – Siang (07:00 – 18:00) <span class="text-red-500">*</span></label>
+                                    <label for="drawer_harga_weekday" class="text-[#474651] block mb-1 font-semibold">Pagi – Siang (07:00 – 18:00) <span class="text-red-600">*</span></label>
                                     <div class="relative">
-                                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[#777682] font-bold">Rp</span>
-                                        <input type="number" name="harga_weekday" x-model.number="offPeakRate" min="0" required
-                                               class="w-full pl-9 pr-14 py-2 rounded-xl bg-[#eff4ff] border border-[#dce9ff] text-[#0b1c30] font-bold outline-none focus:bg-white focus:ring-1 focus:ring-[#1a146b]">
-                                        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[#777682] text-[10px]">/jam</span>
+                                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[#474651] font-bold">Rp</span>
+                                        <input id="drawer_harga_weekday" type="number" name="harga_weekday" x-model.number="offPeakRate" min="0" required
+                                               class="w-full pl-9 pr-14 py-2 rounded-xl bg-[#eff4ff] border border-[#dce9ff] text-[#0b1c30] font-bold outline-none focus:bg-white focus:ring-2 focus:ring-[#1a146b]">
+                                        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[#474651] text-[10px]">/jam</span>
                                     </div>
                                 </div>
                                 <div>
-                                    <label class="text-[#777682] block mb-1 font-semibold">Malam (18:00 – 24:00)</label>
+                                    <label for="drawer_harga_weekday_malam" class="text-[#474651] block mb-1 font-semibold">Malam (18:00 – 24:00)</label>
                                     <div class="relative">
-                                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[#777682] font-bold">Rp</span>
-                                        <input type="number" name="harga_weekday_malam" x-model.number="primeRate" min="0"
-                                               class="w-full pl-9 pr-14 py-2 rounded-xl bg-[#eff4ff] border border-[#dce9ff] text-[#0b1c30] font-bold outline-none focus:bg-white focus:ring-1 focus:ring-[#1a146b]">
-                                        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[#777682] text-[10px]">/jam</span>
+                                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[#474651] font-bold">Rp</span>
+                                        <input id="drawer_harga_weekday_malam" type="number" name="harga_weekday_malam" x-model.number="primeRate" min="0"
+                                               class="w-full pl-9 pr-14 py-2 rounded-xl bg-[#eff4ff] border border-[#dce9ff] text-[#0b1c30] font-bold outline-none focus:bg-white focus:ring-2 focus:ring-[#1a146b]">
+                                        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[#474651] text-[10px]">/jam</span>
                                     </div>
-                                    <span class="text-[10px] text-[#777682] mt-0.5 block">Kosongkan atau samakan dengan pagi jika tidak ada kenaikan malam.</span>
+                                    <span class="text-[10px] text-[#474651] mt-0.5 block">Kosongkan atau samakan dengan pagi jika tidak ada kenaikan malam.</span>
                                 </div>
                             </div>
                         </div>
@@ -401,23 +389,23 @@
                             </span>
                             <div class="space-y-3">
                                 <div>
-                                    <label class="text-[#777682] block mb-1 font-semibold">Pagi – Siang (07:00 – 18:00) <span class="text-red-500">*</span></label>
+                                    <label for="drawer_harga_weekend" class="text-[#474651] block mb-1 font-semibold">Pagi – Siang (07:00 – 18:00) <span class="text-red-600">*</span></label>
                                     <div class="relative">
-                                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[#777682] font-bold">Rp</span>
-                                        <input type="number" name="harga_weekend" x-model.number="weekendRate" min="0" required
-                                               class="w-full pl-9 pr-14 py-2 rounded-xl bg-[#eff4ff] border border-[#dce9ff] text-[#0b1c30] font-bold outline-none focus:bg-white focus:ring-1 focus:ring-[#1a146b]">
-                                        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[#777682] text-[10px]">/jam</span>
+                                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[#474651] font-bold">Rp</span>
+                                        <input id="drawer_harga_weekend" type="number" name="harga_weekend" x-model.number="weekendRate" min="0" required
+                                               class="w-full pl-9 pr-14 py-2 rounded-xl bg-[#eff4ff] border border-[#dce9ff] text-[#0b1c30] font-bold outline-none focus:bg-white focus:ring-2 focus:ring-[#1a146b]">
+                                        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[#474651] text-[10px]">/jam</span>
                                     </div>
                                 </div>
                                 <div>
-                                    <label class="text-[#777682] block mb-1 font-semibold">Malam (18:00 – 24:00)</label>
+                                    <label for="drawer_harga_weekend_malam" class="text-[#474651] block mb-1 font-semibold">Malam (18:00 – 24:00)</label>
                                     <div class="relative">
-                                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[#777682] font-bold">Rp</span>
-                                        <input type="number" name="harga_weekend_malam" x-model.number="weekendPrimeRate" min="0"
-                                               class="w-full pl-9 pr-14 py-2 rounded-xl bg-[#eff4ff] border border-[#dce9ff] text-[#0b1c30] font-bold outline-none focus:bg-white focus:ring-1 focus:ring-[#1a146b]">
-                                        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[#777682] text-[10px]">/jam</span>
+                                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[#474651] font-bold">Rp</span>
+                                        <input id="drawer_harga_weekend_malam" type="number" name="harga_weekend_malam" x-model.number="weekendPrimeRate" min="0"
+                                               class="w-full pl-9 pr-14 py-2 rounded-xl bg-[#eff4ff] border border-[#dce9ff] text-[#0b1c30] font-bold outline-none focus:bg-white focus:ring-2 focus:ring-[#1a146b]">
+                                        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[#474651] text-[10px]">/jam</span>
                                     </div>
-                                    <span class="text-[10px] text-[#777682] mt-0.5 block">Kosongkan atau samakan dengan pagi jika tidak ada kenaikan malam.</span>
+                                    <span class="text-[10px] text-[#474651] mt-0.5 block">Kosongkan atau samakan dengan pagi jika tidak ada kenaikan malam.</span>
                                 </div>
                             </div>
                         </div>
@@ -428,8 +416,9 @@
                                     class="px-4 py-2.5 rounded-xl bg-[#eff4ff] hover:bg-[#dce9ff] text-[#0b1c30] font-bold text-xs transition-colors cursor-pointer">
                                 Batalkan
                             </button>
-                            <button type="submit"
-                                    class="px-5 py-2.5 rounded-xl bg-[#1a146b] hover:bg-[#312e81] text-white font-bold text-xs shadow-md transition-all cursor-pointer">
+                            <button type="submit" :disabled="submitting"
+                                    class="px-5 py-2.5 rounded-xl bg-[#1a146b] hover:bg-[#312e81] disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-xs shadow-md transition-all cursor-pointer"
+                                    x-text="submitting ? 'Menyimpan...' : 'Simpan Perubahan Tarif'">
                                 Simpan Perubahan Tarif
                             </button>
                         </div>
