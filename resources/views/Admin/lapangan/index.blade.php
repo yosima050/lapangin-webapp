@@ -3,7 +3,7 @@
 @section('title', 'Master Data Lapangan & Tarif Sewa - Admin LapangIn')
 
 @section('content')
-<div class="w-full px-8 py-8 flex flex-col gap-6" x-data="{
+<div class="w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col gap-6" x-data="{
     drawerOpen: false,
     selectedCourtId: '',
     selectedCourt: '',
@@ -36,7 +36,7 @@
             <a href="{{ route('admin.lapangan.create') }}"
                class="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1a146b] hover:bg-[#312e81] text-white font-headline font-bold text-xs shadow-md transition-all">
                 <x-lucide-circle-plus class="w-4 h-4 text-[#acf847] shrink-0" />
-                <span>+ Tambah Lapangan Baru</span>
+                <span>Tambah Lapangan Baru</span>
             </a>
         </div>
     </div>
@@ -65,7 +65,7 @@
         <!-- Card 1: Total Lapangan Aktif -->
         <div class="p-5 rounded-2xl bg-white shadow-sm border border-[#e5eeff] flex items-start justify-between relative overflow-hidden group hover:shadow-md transition-all">
             <div class="flex flex-col z-10">
-                <span class="text-[11px] uppercase font-bold tracking-wider text-[#777682]">TOTAL LAPANGAN AKTIF</span>
+                <span class="text-[11px] uppercase font-bold tracking-wider text-[#474651]">TOTAL LAPANGAN AKTIF</span>
                 <div class="flex items-baseline gap-2 mt-2">
                     <span class="text-3xl font-headline font-black text-[#0b1c30]">{{ $lapangans->filter(fn($l) => $l->is_active ?? true)->count() }}</span>
                     <span class="text-xs font-semibold text-[#416900]">Siap Sewa</span>
@@ -83,10 +83,10 @@
         <!-- Card 2: Tarif Dasar Rata-Rata -->
         <div class="p-5 rounded-2xl bg-white shadow-sm border border-[#e5eeff] flex items-start justify-between relative overflow-hidden group hover:shadow-md transition-all">
             <div class="flex flex-col z-10">
-                <span class="text-[11px] uppercase font-bold tracking-wider text-[#777682]">TARIF DASAR RATA-RATA</span>
+                <span class="text-[11px] uppercase font-bold tracking-wider text-[#474651]">TARIF DASAR RATA-RATA</span>
                 <div class="flex items-baseline gap-2 mt-2">
                     <span class="text-2xl font-headline font-black text-[#0b1c30]">Rp {{ number_format($averageRate ?? 150000, 0, ',', '.') }}</span>
-                    <span class="text-xs text-[#777682]">/jam</span>
+                    <span class="text-xs text-[#474651]">/jam</span>
                 </div>
                 <div class="flex items-center gap-1.5 mt-3 text-[11px] text-[#474651]">
                     <x-lucide-trending-up class="w-4 h-4 text-[#1a146b] shrink-0" />
@@ -155,6 +155,7 @@
                 <!-- Media Pane with Badge -->
                 <div class="relative w-full lg:w-72 h-48 rounded-2xl overflow-hidden bg-gray-900 shrink-0">
                     <img src="{{ $lapangan->foto_url }}" alt="{{ $lapangan->nama }}"
+                         loading="lazy" decoding="async"
                          class="w-full h-full object-cover">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20"></div>
 
@@ -205,7 +206,7 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-xl bg-[#eff4ff] border border-[#e5eeff]">
                         <!-- Left: Tarif Weekday -->
                         <div class="flex flex-col gap-1.5">
-                            <span class="text-[10px] font-bold uppercase tracking-wider text-[#777682]">TARIF WEEKDAY (SENIN – JUMAT)</span>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-[#474651]">TARIF WEEKDAY (SENIN – JUMAT)</span>
                             <div class="flex items-center justify-between text-xs text-[#474651]">
                                 <span>Pagi – Siang (07:00 – 18:00):</span>
                                 <span class="font-bold text-[#0b1c30]">Rp {{ number_format($weekdayOffPeak, 0, ',', '.') }}/jam</span>
@@ -215,7 +216,7 @@
                                 <span class="font-bold text-[#0b1c30]">
                                     Rp {{ number_format($weekdayPrime, 0, ',', '.') }}/jam
                                     @if ($weekdayPrime == $weekdayOffPeak)
-                                        <span class="text-[10px] text-[#777682] font-normal">(sama flat)</span>
+                                        <span class="text-[10px] text-[#474651] font-normal">(sama flat)</span>
                                     @endif
                                 </span>
                             </div>
@@ -223,7 +224,7 @@
 
                         <!-- Right: Tarif Weekend -->
                         <div class="flex flex-col gap-1.5 md:border-l md:border-[#dce9ff] md:pl-4">
-                            <span class="text-[10px] font-bold uppercase tracking-wider text-[#777682]">TARIF WEEKEND (SABTU – MINGGU)</span>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-[#474651]">TARIF WEEKEND (SABTU – MINGGU)</span>
                             <div class="flex items-center justify-between text-xs text-[#474651]">
                                 <span>Pagi – Siang (07:00 – 18:00):</span>
                                 <span class="font-bold text-[#0b1c30]">Rp {{ number_format($weekendRate, 0, ',', '.') }}/jam</span>
@@ -233,7 +234,7 @@
                                 <span class="font-bold text-[#0b1c30]">
                                     Rp {{ number_format($weekendPrime, 0, ',', '.') }}/jam
                                     @if ($weekendPrime == $weekendRate)
-                                        <span class="text-[10px] text-[#777682] font-normal">(sama flat)</span>
+                                        <span class="text-[10px] text-[#474651] font-normal">(sama flat)</span>
                                     @endif
                                 </span>
                             </div>
@@ -242,12 +243,12 @@
 
                     <!-- Footer Details & Action Buttons -->
                     <div class="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                        <span class="text-[#777682] flex items-center gap-1">
+                        <span class="text-[#474651] flex items-center gap-1">
                             <x-lucide-clock class="w-4 h-4 shrink-0" />
                             Terakhir diperbarui: {{ ($lapangan->updated_at ?? $lapangan->created_at ?? now())->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i') }}
                         </span>
 
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
                             <a href="{{ route('admin.lapangan.edit', $lapangan->id) }}"
                                class="px-3.5 py-1.5 rounded-xl bg-[#eff4ff] hover:bg-[#dce9ff] text-[#0b1c30] font-bold text-xs border border-[#dce9ff] transition-colors flex items-center gap-1 cursor-pointer">
                                 <x-lucide-pencil class="w-4 h-4 shrink-0" />
@@ -260,7 +261,7 @@
                                 <span>Atur Tarif</span>
                             </button>
                             <form method="POST" action="{{ route('admin.lapangan.toggle-status', $lapangan->id) }}"
-                                  onsubmit="return confirm('Yakin ingin {{ ($lapangan->is_active ?? true) ? 'menonaktifkan' : 'mengaktifkan kembali' }} lapangan {{ $lapangan->nama }}?');">
+                                  data-confirm="Yakin ingin {{ ($lapangan->is_active ?? true) ? 'menonaktifkan' : 'mengaktifkan kembali' }} lapangan {{ $lapangan->nama }}?">
                                 @csrf
                                 @method('PATCH')
                                 <button type="submit"
@@ -278,7 +279,7 @@
                 </div>
             </div>
         @empty
-            <div class="bg-white rounded-2xl p-12 text-center text-[#777682] border border-[#e5eeff] flex flex-col items-center">
+            <div class="bg-white rounded-2xl p-12 text-center text-[#474651] border border-[#e5eeff] flex flex-col items-center">
                 <div class="w-12 h-12 mb-3 rounded-2xl bg-indigo-50 text-indigo-700 flex items-center justify-center">
                     <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 21v-7.5a.75.75 0 01.75-.75h3a.75.75 0 01.75.75V21m-4.5 0H2.36m11.14 0H18m0 0h3.64m-1.39 0V9.349m-16.5 11.65V9.35m0 0a3.001 3.001 0 003.75-.615A2.993 2.993 0 009 9.35c.66 0 1.28-.213 1.785-.578a3.002 3.002 0 004.43 0c.505.365 1.125.578 1.785.578 1.002 0 1.897-.49 2.45-1.246.33.284.757.456 1.22.456H21" />

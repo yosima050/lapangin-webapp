@@ -4,17 +4,19 @@
 @section('page-title', 'Tambah Lapangan Baru')
 
 @section('content')
-<div class="w-full px-8 py-8 max-w-5xl mx-auto flex flex-col gap-6">
+<div class="w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-5xl mx-auto flex flex-col gap-6">
 
     {{-- Breadcrumb & Back --}}
     <div class="flex items-center justify-between">
         <a href="{{ route('admin.lapangan.index') }}" class="inline-flex items-center gap-2 text-xs font-bold text-[#474651] hover:text-[#1a146b] transition-colors">
             <x-lucide-arrow-left class="w-4 h-4 shrink-0" />
-            <span>Kembali ke Master Data Lapangan</span>
+            <span>Kembali ke Daftar Lapangan</span>
         </a>
-        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#eff4ff] text-[#1a146b] border border-[#dce9ff]">
-            PostgreSQL Schema: LapangIn
-        </span>
+    </div>
+
+    <div>
+        <h1 class="text-2xl lg:text-3xl font-headline font-extrabold text-[#0b1c30] tracking-tight">Tambah Lapangan Baru</h1>
+        <p class="text-sm text-[#474651] mt-1">Lengkapi detail fasilitas, jam operasional, dan tarif dasar lapangan.</p>
     </div>
 
     {{-- Form Card --}}
@@ -89,7 +91,7 @@
                         </label>
                         <input type="file" name="foto" id="foto" accept="image/jpeg,image/png,image/jpg,image/webp"
                                class="w-full rounded-xl bg-[#eff4ff] border border-[#e5eeff] px-4 py-2.5 text-xs file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#1a146b] file:text-white hover:file:bg-[#312e81] transition cursor-pointer @error('foto') border-[#ba1a1a] @enderror">
-                        <p class="text-[11px] text-[#777682] mt-1">Format: JPG, PNG, WEBP. Maksimal 3MB. Jika dikosongkan, avatar placeholder akan otomatis digunakan.</p>
+                        <p class="text-[11px] text-[#474651] mt-1">Format: JPG, PNG, WEBP. Maksimal 3MB. Jika dikosongkan, avatar placeholder akan otomatis digunakan.</p>
                         
                         {{-- Notifikasi Instan Client-side Validasi Ukuran File > 3MB --}}
                         <div id="foto-size-error" class="hidden mt-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold flex items-center gap-2"></div>
@@ -143,7 +145,7 @@
                                 Tarif Pagi – Siang (07:00 – 18:00) <span class="text-[#ba1a1a]">*</span>
                             </label>
                             <div class="relative">
-                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-xs font-bold text-[#777682]">Rp</span>
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-xs font-bold text-[#474651]">Rp</span>
                                 <input type="number" name="harga_weekday" id="harga_weekday" value="{{ old('harga_weekday', 150000) }}" min="0" required
                                        placeholder="150000"
                                        class="w-full pl-11 pr-4 py-2.5 rounded-xl bg-white border border-[#dce9ff] text-xs font-bold text-[#0b1c30] focus:ring-2 focus:ring-[#acf847] outline-none transition @error('harga_weekday') border-[#ba1a1a] @enderror">
@@ -155,15 +157,15 @@
 
                         <div>
                             <label for="harga_weekday_malam" class="block font-bold text-[#0b1c30] text-[11px] mb-1">
-                                Tarif Malam (18:00 – 24:00) <span class="text-[10px] text-[#777682] font-normal">(Opsional)</span>
+                                Tarif Malam (18:00 – 24:00) <span class="text-[10px] text-[#474651] font-normal">(Opsional)</span>
                             </label>
                             <div class="relative">
-                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-xs font-bold text-[#777682]">Rp</span>
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-xs font-bold text-[#474651]">Rp</span>
                                 <input type="number" name="harga_weekday_malam" id="harga_weekday_malam" value="{{ old('harga_weekday_malam', 190000) }}" min="0"
                                        placeholder="190000"
                                        class="w-full pl-11 pr-4 py-2.5 rounded-xl bg-white border border-[#dce9ff] text-xs font-bold text-[#0b1c30] focus:ring-2 focus:ring-[#acf847] outline-none transition @error('harga_weekday_malam') border-[#ba1a1a] @enderror">
                             </div>
-                            <p class="text-[10px] text-[#777682] mt-1">Jika dikosongkan, tarif malam akan otomatis mengikuti tarif pagi.</p>
+                            <p class="text-[10px] text-[#474651] mt-1">Jika dikosongkan, tarif malam akan otomatis mengikuti tarif pagi.</p>
                             @error('harga_weekday_malam')
                                 <p class="text-xs text-[#ba1a1a] mt-1 font-medium">{{ $message }}</p>
                             @enderror
@@ -183,7 +185,7 @@
                                 Tarif Pagi – Siang (07:00 – 18:00) <span class="text-[#ba1a1a]">*</span>
                             </label>
                             <div class="relative">
-                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-xs font-bold text-[#777682]">Rp</span>
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-xs font-bold text-[#474651]">Rp</span>
                                 <input type="number" name="harga_weekend" id="harga_weekend" value="{{ old('harga_weekend', 175000) }}" min="0" required
                                        placeholder="175000"
                                        class="w-full pl-11 pr-4 py-2.5 rounded-xl bg-white border border-[#dce9ff] text-xs font-bold text-[#0b1c30] focus:ring-2 focus:ring-[#acf847] outline-none transition @error('harga_weekend') border-[#ba1a1a] @enderror">
@@ -195,15 +197,15 @@
 
                         <div>
                             <label for="harga_weekend_malam" class="block font-bold text-[#0b1c30] text-[11px] mb-1">
-                                Tarif Malam (18:00 – 24:00) <span class="text-[10px] text-[#777682] font-normal">(Opsional)</span>
+                                Tarif Malam (18:00 – 24:00) <span class="text-[10px] text-[#474651] font-normal">(Opsional)</span>
                             </label>
                             <div class="relative">
-                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-xs font-bold text-[#777682]">Rp</span>
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-xs font-bold text-[#474651]">Rp</span>
                                 <input type="number" name="harga_weekend_malam" id="harga_weekend_malam" value="{{ old('harga_weekend_malam', 215000) }}" min="0"
                                        placeholder="215000"
                                        class="w-full pl-11 pr-4 py-2.5 rounded-xl bg-white border border-[#dce9ff] text-xs font-bold text-[#0b1c30] focus:ring-2 focus:ring-[#acf847] outline-none transition @error('harga_weekend_malam') border-[#ba1a1a] @enderror">
                             </div>
-                            <p class="text-[10px] text-[#777682] mt-1">Jika dikosongkan, tarif malam akan otomatis mengikuti tarif pagi.</p>
+                            <p class="text-[10px] text-[#474651] mt-1">Jika dikosongkan, tarif malam akan otomatis mengikuti tarif pagi.</p>
                             @error('harga_weekend_malam')
                                 <p class="text-xs text-[#ba1a1a] mt-1 font-medium">{{ $message }}</p>
                             @enderror
@@ -220,7 +222,7 @@
                         <x-lucide-calendar class="w-4 h-4 text-[#1a146b] shrink-0" />
                         <span>Tarif Khusus Tanggal Merah / Libur Nasional (Opsional)</span>
                     </h3>
-                    <span class="text-[10px] text-[#777682]">Bisa diatur sekarang atau nanti</span>
+                    <span class="text-[10px] text-[#474651]">Bisa diatur sekarang atau nanti</span>
                 </div>
 
                 <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
@@ -240,7 +242,7 @@
                             Tarif Khusus Per Jam (Rp)
                         </label>
                         <div class="relative">
-                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-xs font-bold text-[#777682]">Rp</span>
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-xs font-bold text-[#474651]">Rp</span>
                             <input type="number" name="harga_tanggal_merah" id="harga_tanggal_merah" value="{{ old('harga_tanggal_merah') }}" min="0"
                                    placeholder="200000"
                                    class="w-full pl-11 pr-4 py-2.5 rounded-xl border border-[#dce9ff] bg-white text-xs font-bold text-[#0b1c30] focus:ring-2 focus:ring-[#acf847] outline-none transition @error('harga_tanggal_merah') border-[#ba1a1a] @enderror">

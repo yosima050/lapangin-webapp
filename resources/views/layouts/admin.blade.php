@@ -41,12 +41,12 @@
          x-transition:leave="transition ease-in duration-150"
          x-transition:leave-start="opacity-100"
          x-transition:leave-end="opacity-0"
-         class="lg:hidden fixed inset-0 z-40 bg-slate-900/30 backdrop-blur-[2px]"
+         class="lg:hidden print:hidden fixed inset-0 z-40 bg-slate-900/30 backdrop-blur-[2px]"
          aria-hidden="true"></div>
 
     {{-- Collapsible Left Sidebar --}}
     <aside
-        class="fixed left-0 top-0 h-full bg-[#eff4ff] z-50 flex flex-col justify-between py-5 shadow-[0_1px_8px_rgba(0,0,0,0.04)] border-r border-[#e5eeff] transition-all duration-200 ease-out"
+        class="print:hidden fixed left-0 top-0 h-full bg-[#eff4ff] z-50 flex flex-col justify-between py-5 shadow-[0_1px_8px_rgba(0,0,0,0.04)] border-r border-[#e5eeff] transition-all duration-200 ease-out"
         :class="[
             sidebarCollapsed ? 'lg:w-20 lg:px-2.5' : 'lg:w-72 lg:px-4',
             mobileSidebarOpen ? 'translate-x-0 w-72 px-4' : '-translate-x-full lg:translate-x-0 w-72 px-4'
@@ -60,6 +60,9 @@
                     </span>
                     <img src="{{ asset('images/02_Icon_App.png') }}"
                          alt="LapangIn"
+                         width="36"
+                         height="36"
+                         decoding="async"
                          class="hidden h-9 w-9 object-contain"
                          :class="sidebarCollapsed ? 'lg:block' : 'hidden'">
                 </a>
@@ -163,11 +166,11 @@
     </aside>
 
     {{-- Main Workspace --}}
-    <div class="flex-1 flex flex-col min-h-screen transition-all duration-200 ease-out"
+    <div class="flex-1 flex flex-col min-h-screen transition-all duration-200 ease-out print:!pl-0"
          :class="sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-72'">
 
         {{-- Topbar Header --}}
-        <header class="fixed top-0 left-0 right-0 h-16 bg-[#f8f9ff]/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-4 sm:px-6 lg:px-8 border-b border-[#e5eeff] transition-all duration-200 ease-out"
+        <header class="print:hidden fixed top-0 left-0 right-0 h-16 bg-[#f8f9ff]/92 backdrop-blur-md shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-4 sm:px-6 lg:px-8 border-b border-[#e5eeff] transition-all duration-200 ease-out"
                 :class="sidebarCollapsed ? 'lg:left-20' : 'lg:left-72'">
             <div class="flex items-center gap-3 sm:gap-4 min-w-0">
                 {{-- Tombol Buka / Tutup Sidebar --}}
@@ -197,15 +200,19 @@
                 <div class="hidden md:flex items-center gap-2 text-xs text-[#474651]"
                      x-data="{
                          clockText: '{{ now()->timezone('Asia/Jakarta')->translatedFormat('l, d F Y • H:i') }} WIB',
-                         startClock() {
-                             setInterval(() => {
-                                 const d = new Date();
-                                 const opt = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' };
-                                 this.clockText = new Intl.DateTimeFormat('id-ID', opt).format(d).replace('pukul ', '') + ' WIB';
-                             }, 1000);
+                         timerId: null,
+                         updateClock() {
+                             const d = new Date();
+                             const opt = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' };
+                             this.clockText = new Intl.DateTimeFormat('id-ID', opt).format(d).replace('pukul ', '') + ' WIB';
+                         },
+                         init() {
+                             this.timerId = setInterval(() => this.updateClock(), 15000);
+                         },
+                         destroy() {
+                             if (this.timerId) clearInterval(this.timerId);
                          }
-                     }"
-                     x-init="startClock()">
+                     }">
                     <x-lucide-clock class="w-4 h-4 shrink-0" />
                     <span x-text="clockText">{{ now()->timezone('Asia/Jakarta')->translatedFormat('l, d F Y • H:i') }} WIB</span>
                 </div>
@@ -213,21 +220,10 @@
 
             <div class="flex items-center gap-2.5 sm:gap-3.5 shrink-0">
                 @php
-                    $adminNotifPendingReschedule = 0;
-                    $adminNotifTodayCount = 0;
-                    $adminNotifRecentBookings = collect();
-                    try {
-                        $todayWibStr = \Carbon\Carbon::now('Asia/Jakarta')->toDateString();
-                        $adminNotifPendingReschedule = \App\Models\Reschedule::where('status', 'pending')->count();
-                        $adminNotifTodayCount = \App\Models\Jadwal::whereDate('created_at', $todayWibStr)->count();
-                        $adminNotifRecentBookings = \App\Models\Jadwal::with(['lapangan', 'pelanggan'])
-                            ->orderByDesc('created_at')
-                            ->limit(5)
-                            ->get();
-                    } catch (\Throwable $e) {
-                        // Fallback aman jika tabel belum siap
-                    }
-                    $adminNotifTotalBadge = $adminNotifPendingReschedule + $adminNotifTodayCount;
+                    $adminNotifPendingReschedule = $adminNotifPendingReschedule ?? 0;
+                    $adminNotifTodayCount = $adminNotifTodayCount ?? 0;
+                    $adminNotifRecentBookings = $adminNotifRecentBookings ?? collect();
+                    $adminNotifTotalBadge = $adminNotifTotalBadge ?? 0;
                 @endphp
 
                 <div class="flex items-center gap-1 text-[#474651]">
@@ -273,7 +269,7 @@
                              x-transition:leave="transition ease-in duration-100"
                              x-transition:leave-start="opacity-100 scale-100 translate-y-0"
                              x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
-                             class="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white shadow-xl border border-gray-100 overflow-hidden z-50">
+                             class="absolute right-0 mt-2 w-[calc(100vw-2rem)] max-w-sm sm:w-96 rounded-2xl bg-white shadow-xl border border-gray-100 overflow-hidden z-50">
                             <div class="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
                                 <div>
                                     <p class="text-xs font-extrabold text-[#0b1c30]">Notifikasi Venue</p>
@@ -332,15 +328,15 @@
                                             @else
                                                 <span class="inline-block px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 text-[10px] font-bold">Menunggu</span>
                                             @endif
-                                            <p class="text-[10px] text-gray-400 mt-1">
+                                            <p class="text-[10px] text-gray-600 mt-1">
                                                 {{ $nb->created_at?->locale('id')->diffForHumans() }}
                                             </p>
                                         </div>
                                     </a>
                                 @empty
                                     <div class="px-4 py-8 text-center">
-                                        <p class="text-xs font-bold text-gray-600">Belum ada aktivitas terbaru</p>
-                                        <p class="text-[11px] text-gray-400 mt-0.5">Booking masuk akan tampil otomatis di sini.</p>
+                                        <p class="text-xs font-bold text-gray-700">Belum ada aktivitas terbaru</p>
+                                        <p class="text-[11px] text-gray-600 mt-0.5">Booking masuk akan tampil otomatis di sini.</p>
                                     </div>
                                 @endforelse
                             </div>
@@ -423,10 +419,83 @@
         </header>
 
         {{-- Main Workspace --}}
-        <main class="w-full pt-16 flex-1 bg-[#f8f9ff]">
+        <main class="w-full pt-16 flex-1 bg-[#f8f9ff] print:pt-0 print:bg-white">
             @yield('content')
         </main>
 
+    </div>
+
+    {{-- Reusable Custom Confirmation Modal (Pengganti window.confirm native) --}}
+    <div x-data="{
+            open: false,
+            message: '',
+            pendingForm: null,
+            confirmAction() {
+                const form = this.pendingForm;
+                this.open = false;
+                this.pendingForm = null;
+                if (form) {
+                    form.dataset.confirmed = 'true';
+                    form.submit();
+                }
+            },
+            cancelAction() {
+                this.open = false;
+                this.pendingForm = null;
+            }
+        }"
+         x-init="
+            document.addEventListener('submit', (e) => {
+                const form = e.target;
+                if (!(form instanceof HTMLFormElement)) return;
+                const msg = form.getAttribute('data-confirm');
+                if (!msg || form.dataset.confirmed === 'true') return;
+                e.preventDefault();
+                message = msg;
+                pendingForm = form;
+                open = true;
+            }, true);
+         "
+         x-show="open"
+         x-cloak
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="admin-confirm-title"
+         @keydown.escape.window="if (open) cancelAction()"
+         class="print:hidden fixed inset-0 z-[70] flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-[2px]">
+        <div @click.away="cancelAction()"
+             x-transition:enter="transition ease-out duration-150"
+             x-transition:enter-start="opacity-0 scale-95"
+             x-transition:enter-end="opacity-100 scale-100"
+             x-transition:leave="transition ease-in duration-100"
+             x-transition:leave-start="opacity-100 scale-100"
+             x-transition:leave-end="opacity-0 scale-95"
+             class="w-full max-w-md rounded-2xl bg-white border border-[#e5eeff] shadow-2xl p-6">
+            <div class="flex items-start gap-3.5">
+                <span class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
+                    <x-lucide-alert-triangle class="w-5 h-5 shrink-0" />
+                </span>
+                <div class="min-w-0">
+                    <h3 id="admin-confirm-title" class="text-base font-headline font-extrabold text-[#0b1c30]">
+                        Konfirmasi Tindakan
+                    </h3>
+                    <p class="text-sm text-[#474651] mt-1 leading-relaxed" x-text="message"></p>
+                </div>
+            </div>
+
+            <div class="mt-6 flex items-center justify-end gap-2.5">
+                <button type="button"
+                        @click="cancelAction()"
+                        class="px-4 py-2 rounded-xl bg-[#eff4ff] hover:bg-[#dce9ff] text-[#0b1c30] border border-[#dce9ff] text-xs font-bold transition cursor-pointer">
+                    Batal
+                </button>
+                <button type="button"
+                        @click="confirmAction()"
+                        class="px-4 py-2 rounded-xl bg-[#1a146b] hover:bg-[#312e81] text-white text-xs font-bold shadow-xs transition cursor-pointer">
+                    Ya, Lanjutkan
+                </button>
+            </div>
+        </div>
     </div>
 
 </body>

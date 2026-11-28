@@ -3,7 +3,7 @@
 @section('title', 'Pengaturan Harga Khusus - Admin LapangIn')
 
 @section('content')
-<div class="w-full px-8 py-8 flex flex-col gap-6"
+<div class="w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col gap-6"
     x-data="{
         editModalOpen: false,
         activeTab: 'aktif',
@@ -149,7 +149,7 @@
                     <x-lucide-calendar-days class="w-5 h-5 text-[#1a146b] shrink-0" />
                     <span>Kalender Tanggal Harga Khusus</span>
                 </h2>
-                <p class="text-xs text-[#777682] mt-0.5">
+                <p class="text-xs text-[#474651] mt-0.5">
                     Lihat jadwal hari libur atau tanggal khusus yang memiliki tarif berbeda.
                 </p>
             </div>
@@ -199,7 +199,7 @@
         <div class="overflow-x-auto">
             <div class="min-w-[680px]">
                 {{-- Nama Hari --}}
-                <div class="grid grid-cols-7 gap-2 mb-2 text-center text-xs font-bold text-[#777682] uppercase tracking-wider">
+                <div class="grid grid-cols-7 gap-2 mb-2 text-center text-xs font-bold text-[#474651] uppercase tracking-wider">
                     <template x-for="dname in dayNames" :key="dname">
                         <div class="py-1" x-text="dname"></div>
                     </template>
@@ -281,7 +281,7 @@
                         </div>
                     </template>
                     <template x-if="selectedDateEvents.length === 0">
-                        <p class="text-xs text-[#777682] mt-0.5">
+                        <p class="text-xs text-[#474651] mt-0.5">
                             Belum ada tarif khusus pada tanggal ini. Klik tombol di kanan untuk mengisi tanggal ke form di bawah.
                         </p>
                     </template>
@@ -302,7 +302,7 @@
             <h2 class="text-lg font-bold text-[#0b1c30]">
                 Tambah Harga Khusus Baru
             </h2>
-            <p class="text-sm text-[#777682] mt-1">
+            <p class="text-sm text-[#474651] mt-1">
                 Tentukan lapangan, tanggal, tarif, dan jam berlakunya harga khusus.
             </p>
         </div>
@@ -397,7 +397,7 @@
                 <h2 class="text-lg font-bold text-[#0b1c30]">
                     Daftar Aturan Harga Khusus
                 </h2>
-                <p class="text-sm text-[#777682] mt-0.5">
+                <p class="text-sm text-[#474651] mt-0.5">
                     Kelola tarif khusus aktif, mendatang, dan riwayat yang telah selesai.
                 </p>
             </div>
@@ -472,7 +472,7 @@
                                 Rp {{ number_format((float) $item->harga, 0, ',', '.') }}
                             </td>
 
-                            <td class="px-5 py-4 text-[#777682]">
+                            <td class="px-5 py-4 text-[#474651]">
                                 {{ $item->keterangan ?: '—' }}
                             </td>
 
@@ -521,7 +521,7 @@
                                     <form
                                         action="{{ route('admin.harga-khusus.destroy', $item->id) }}"
                                         method="POST"
-                                        onsubmit="return confirm('Yakin ingin menghapus aturan harga ini?')">
+                                        data-confirm="Yakin ingin menghapus aturan harga ini?">
                                         @csrf
                                         @method('DELETE')
 
@@ -535,11 +535,11 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="px-5 py-10 text-center text-[#777682]">
+                            <td colspan="7" class="px-5 py-10 text-center text-[#474651]">
                                 <div class="flex flex-col items-center justify-center gap-2">
                                     <x-lucide-calendar-check class="w-7 h-7 text-gray-400 shrink-0" />
                                     <p class="font-bold text-sm text-[#0b1c30]">Belum ada jadwal tarif khusus mendatang</p>
-                                    <p class="text-xs text-[#777682]">Tarif khusus yang tanggalnya sudah lewat otomatis dipindahkan ke tab Riwayat "Selesai".</p>
+                                    <p class="text-xs text-[#474651]">Tarif khusus yang tanggalnya sudah lewat otomatis dipindahkan ke tab Riwayat "Selesai".</p>
                                 </div>
                             </td>
                         </tr>
@@ -583,7 +583,7 @@
                                 Rp {{ number_format((float) $item->harga, 0, ',', '.') }}
                             </td>
 
-                            <td class="px-5 py-4 text-[#777682]">
+                            <td class="px-5 py-4 text-[#474651]">
                                 <span>{{ $item->keterangan ?: 'Tarif Khusus Tanggal' }}</span>
                                 <span class="text-[11px] text-slate-400 block font-normal">(Telah Berakhir)</span>
                             </td>
@@ -600,7 +600,7 @@
                                     <form
                                         action="{{ route('admin.harga-khusus.destroy', $item->id) }}"
                                         method="POST"
-                                        onsubmit="return confirm('Hapus permanen riwayat harga khusus ini?')">
+                                        data-confirm="Hapus permanen riwayat harga khusus ini?">
                                         @csrf
                                         @method('DELETE')
 
@@ -614,11 +614,11 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="px-5 py-10 text-center text-[#777682]">
+                            <td colspan="7" class="px-5 py-10 text-center text-[#474651]">
                                 <div class="flex flex-col items-center justify-center gap-2">
                                     <x-lucide-history class="w-7 h-7 text-gray-400 shrink-0" />
                                     <p class="font-bold text-sm text-[#0b1c30]">Belum ada riwayat tarif khusus yang selesai</p>
-                                    <p class="text-xs text-[#777682]">Tarif khusus yang telah lewat tanggalnya akan otomatis masuk ke sini.</p>
+                                    <p class="text-xs text-[#474651]">Tarif khusus yang telah lewat tanggalnya akan otomatis masuk ke sini.</p>
                                 </div>
                             </td>
                         </tr>

@@ -3,7 +3,7 @@
 @section('title', 'Kelola Akun Pegawai & Kasir - Admin LapangIn')
 
 @section('content')
-<div class="w-full px-8 py-8 flex flex-col gap-8" x-data="{
+<div class="w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col gap-6 sm:gap-8" x-data="{
     searchKasir: '',
     tabKasir: 'all'
 }">
@@ -50,7 +50,7 @@
         <button type="button" @click="document.getElementById('form-tambah-kasir').scrollIntoView({ behavior: 'smooth' })"
                 class="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1a146b] hover:bg-[#312e81] text-white font-headline font-bold text-xs shadow-md transition-all shrink-0">
             <x-lucide-circle-plus class="w-4 h-4 text-[#acf847] shrink-0" />
-            <span>+ Tambah Kasir Baru</span>
+            <span>Tambah Kasir Baru</span>
         </button>
     </div>
 
@@ -62,7 +62,7 @@
                     <x-lucide-badge-check class="w-6 h-6 shrink-0" />
                 </div>
                 <div>
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-[#777682]">TOTAL AKUN PEGAWAI</span>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">TOTAL AKUN PEGAWAI</span>
                     <p class="text-xl font-headline font-extrabold text-[#0b1c30] mt-0.5">{{ $pegawais->count() }} Staf Terdaftar</p>
                 </div>
             </div>
@@ -95,7 +95,7 @@
                     <x-lucide-shield-check class="w-6 h-6 shrink-0" />
                 </div>
                 <div>
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-[#777682]">ADMINISTRATOR SISTEM</span>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">ADMINISTRATOR SISTEM</span>
                     <p class="text-xl font-headline font-extrabold text-[#0b1c30] mt-0.5">{{ $totalAdmin }} Admin Utama</p>
                 </div>
             </div>
@@ -114,7 +114,7 @@
                 </div>
                 <div>
                     <h2 class="text-base font-bold text-[#0b1c30]">Daftar Akun Pegawai &amp; Kasir POS</h2>
-                    <p class="text-xs text-[#777682]">Hak akses operasional meja kasir, shift kerja, dan pengelolaan kredensial</p>
+                    <p class="text-xs text-[#474651]">Hak akses operasional meja kasir, shift kerja, dan pengelolaan kredensial</p>
                 </div>
             </div>
 
@@ -184,7 +184,7 @@
                                                 </span>
                                             @endif
                                         </div>
-                                        <p class="text-[11px] text-[#777682]">{{ $pegawai->email }}</p>
+                                        <p class="text-[11px] text-[#474651]">{{ $pegawai->email }}</p>
                                     </div>
                                 </div>
                             </td>
@@ -195,7 +195,7 @@
                                         action="{{ route('admin.pegawai.update-role', $pegawai->id) }}"
                                         method="POST"
                                         class="flex items-center gap-2"
-                                        onsubmit="return confirm('Yakin ingin mengubah role pegawai ini?')"
+                                        data-confirm="Yakin ingin mengubah role pegawai ini?"
                                     >
                                         @csrf
                                         @method('PATCH')
@@ -224,15 +224,15 @@
                                     <span class="px-2.5 py-1 rounded-md bg-[#e2dfff] text-[#100563] font-bold text-[11px]">
                                         Pemilik / Super Admin
                                     </span>
-                                    <p class="mt-1 text-[10px] text-[#777682]">Role akun sendiri terkunci</p>
+                                    <p class="mt-1 text-[10px] text-[#474651]">Role akun sendiri terkunci</p>
                                 @endif
                             </td>
                             <td class="px-5 py-4 text-[#474651] font-medium">
                                 <span class="flex items-center gap-1.5">
                                     @if ($isAdmin)
-                                        <x-lucide-shield class="w-4 h-4 text-[#777682] shrink-0" />
+                                        <x-lucide-shield class="w-4 h-4 text-[#474651] shrink-0" />
                                     @else
-                                        <x-lucide-monitor class="w-4 h-4 text-[#777682] shrink-0" />
+                                        <x-lucide-monitor class="w-4 h-4 text-[#474651] shrink-0" />
                                     @endif
                                     {{ $terminal }}
                                 </span>
@@ -255,7 +255,7 @@
 
                             <td class="px-5 py-4 text-right">
                                 @if ($isAdmin)
-                                    <span class="text-[#777682] text-[11px] font-bold">
+                                    <span class="text-[#474651] text-[11px] font-bold">
                                         Akses Utama
                                     </span>
                                 @else
@@ -263,7 +263,7 @@
                                         action="{{ route('admin.pegawai.toggle-status', $pegawai->id) }}"
                                         method="POST"
                                         class="flex justify-end"
-                                        onsubmit="return confirm('Yakin ingin {{ $pegawai->is_active ? 'menonaktifkan' : 'mengaktifkan' }} akun kasir ini?')"
+                                        data-confirm="Yakin ingin {{ $pegawai->is_active ? 'menonaktifkan' : 'mengaktifkan' }} akun kasir ini?"
                                     >
                                         @csrf
                                         @method('PATCH')
@@ -280,7 +280,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-5 py-6 text-center text-[#777682]">Belum ada staf kasir terdaftar.</td>
+                            <td colspan="5" class="px-5 py-6 text-center text-[#474651]">Belum ada staf kasir terdaftar.</td>
                         </tr>
                     @endforelse
                 </tbody>

@@ -3,7 +3,7 @@
 @section('title', 'Laporan Rekonsiliasi Finansial - Admin LapangIn')
 
 @section('content')
-<div class="px-8 py-8 flex flex-col gap-8 max-w-[1400px]">
+<div class="w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 print:p-0 flex flex-col gap-6 sm:gap-8 max-w-[1400px]">
     {{-- Header --}}
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
@@ -22,13 +22,13 @@
         </div>
 
         {{-- Tombol Aksi Ekspor PDF & Print --}}
-        <div class="flex items-center gap-3">
+        <div class="print:hidden flex flex-wrap items-center gap-2.5 sm:gap-3">
             <a href="{{ route('admin.laporan.exportPdf', request()->query()) }}" 
                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1a146b] hover:bg-[#120c52] text-xs font-bold text-white shadow-sm transition hover:shadow-md">
                 <x-lucide-file-text class="w-4 h-4 shrink-0" />
                 <span>Unduh Laporan PDF</span>
             </a>
-            <button onclick="window.print()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-bold text-gray-700 shadow-xs transition">
+            <button type="button" onclick="window.print()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-bold text-gray-700 shadow-xs transition cursor-pointer">
                 <x-lucide-printer class="w-4 h-4 shrink-0" />
                 <span>Cetak Web</span>
             </button>
@@ -36,11 +36,11 @@
     </div>
 
     {{-- Filter Bar Dinamis --}}
-    <div class="bg-white rounded-2xl border border-[#e5eeff] p-5 shadow-xs">
+    <div class="print:hidden bg-white rounded-2xl border border-[#e5eeff] p-4 sm:p-5 shadow-xs">
         <form method="GET" action="{{ route('admin.laporan.index') }}" class="flex flex-col gap-4">
             {{-- Quick Filter Buttons & Custom Toggle --}}
             <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-gray-100">
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
                     <span class="text-xs font-bold text-gray-500 uppercase tracking-wider mr-1">Periode:</span>
                     <a href="{{ route('admin.laporan.index', ['periode' => 'hari_ini', 'metode' => $metodeFilter]) }}"
                        class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition {{ $periode === 'hari_ini' ? 'bg-[#1a146b] text-white shadow-xs' : 'bg-gray-100 text-gray-600 hover:bg-gray-200' }}">
@@ -253,8 +253,8 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="px-6 py-12 text-center text-gray-500">
-                                <x-lucide-receipt-text class="w-9 h-9 text-gray-300 block mb-2 shrink-0" />
+                            <td colspan="8" class="px-6 py-12 text-center text-[#474651]">
+                                <x-lucide-receipt-text class="w-9 h-9 text-slate-400 mx-auto block mb-2 shrink-0" />
                                 Tidak ada transaksi yang sesuai dengan filter periode ini.
                             </td>
                         </tr>
@@ -265,7 +265,7 @@
 
         {{-- Pagination Footer --}}
         @if ($transaksiTerbaru->hasPages())
-            <div class="px-6 py-4 border-t border-[#e5eeff] bg-gray-50/50">
+            <div class="print:hidden px-6 py-4 border-t border-[#e5eeff] bg-gray-50/50">
                 {{ $transaksiTerbaru->links() }}
             </div>
         @endif

@@ -1,9 +1,9 @@
-  @extends('layouts.admin')
+@extends('layouts.admin')
 
 @section('title', 'Kelola Perlengkapan - Admin LapangIn')
 
 @section('content')
-<div class="w-full px-8 py-8 flex flex-col gap-6">
+<div class="w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col gap-6">
 
     {{-- Header --}}
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -47,25 +47,25 @@
     {{-- Ringkasan --}}
     <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
         <div class="p-5 rounded-2xl bg-white shadow-sm border border-[#e5eeff]">
-            <span class="text-xs font-bold tracking-wider text-[#777682]">
+            <span class="text-xs font-bold tracking-wider text-[#474651]">
                 TOTAL PERLENGKAPAN
             </span>
             <div class="text-3xl font-black text-[#0b1c30] mt-2">
                 {{ $perlengkapans->total() }}
             </div>
-            <p class="text-xs text-[#777682] mt-2">
+            <p class="text-xs text-[#474651] mt-2">
                 Data perlengkapan terdaftar
             </p>
         </div>
 
         <div class="p-5 rounded-2xl bg-white shadow-sm border border-[#e5eeff]">
-            <span class="text-xs font-bold tracking-wider text-[#777682]">
+            <span class="text-xs font-bold tracking-wider text-[#474651]">
                 PERLENGKAPAN AKTIF DI HALAMAN INI
             </span>
             <div class="text-3xl font-black text-[#416900] mt-2">
                 {{ $perlengkapans->where('is_active', true)->count() }}
             </div>
-            <p class="text-xs text-[#777682] mt-2">
+            <p class="text-xs text-[#474651] mt-2">
                 Siap dipilih oleh petugas kasir
             </p>
         </div>
@@ -77,7 +77,7 @@
             <h2 class="font-bold text-[#0b1c30]">
                 Daftar Perlengkapan
             </h2>
-            <p class="text-xs text-[#777682] mt-1">
+            <p class="text-xs text-[#474651] mt-1">
                 Harga di sini menjadi acuan untuk penyewaan perlengkapan tambahan.
             </p>
         </div>
@@ -112,6 +112,10 @@
                                     <img
                                         src="{{ asset('storage/' . $item->gambar) }}"
                                         alt="{{ $item->nama }}"
+                                        width="64"
+                                        height="64"
+                                        loading="lazy"
+                                        decoding="async"
                                         class="h-16 w-16 rounded-lg object-cover"
                                     >
                                 @else
@@ -127,7 +131,7 @@
                             </td>
 
                             {{-- Deskripsi --}}
-                            <td class="px-5 py-4 text-[#777682]">
+                            <td class="px-5 py-4 text-[#474651]">
                                 {{ $item->deskripsi ?: '-' }}
                             </td>
 
@@ -181,7 +185,7 @@
                                     {{-- Tombol Hapus --}}
                                     <form action="{{ route('admin.perlengkapan.destroy', $item) }}"
                                           method="POST"
-                                          onsubmit="return confirm('Yakin ingin menghapus perlengkapan ini?')">
+                                          data-confirm="Yakin ingin menghapus perlengkapan ini?">
                                         @csrf
                                         @method('DELETE')
 
@@ -208,9 +212,11 @@
         </div>
 
         {{-- Pagination --}}
-        <div class="px-5 py-4">
-            {{ $perlengkapans->links() }}
-        </div>
+        @if ($perlengkapans->hasPages())
+            <div class="px-5 py-4 border-t border-[#e5eeff] bg-[#f8faff]">
+                {{ $perlengkapans->links() }}
+            </div>
+        @endif
     </div>
 
 </div>
