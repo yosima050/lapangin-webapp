@@ -6,6 +6,10 @@
     'required' => false,
     'clearable' => false,
     'xModel' => null,
+    'min' => null,
+    'max' => null,
+    'autoSubmit' => false,
+    'onPick' => null,
     'variant' => 'tinted', // 'tinted' | 'white'
     'size' => 'md', // 'sm' | 'md'
 ])
@@ -28,6 +32,8 @@
         monthNames: ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'],
         shortMonths: ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'],
         dayNames: ['Min','Sen','Sel','Rab','Kam','Jum','Sab'],
+        minDate: @js($min),
+        maxDate: @js($max),
         todayIso: '',
         init() {
             const now = new Date();
@@ -81,12 +87,30 @@
             if (this.viewMonth === 11) { this.viewMonth = 0; this.viewYear++; }
             else { this.viewMonth++; }
         },
+        isDisabled(iso) {
+            if (!iso) return true;
+            if (this.minDate && iso < this.minDate) return true;
+            if (this.maxDate && iso > this.maxDate) return true;
+            return false;
+        },
         pick(iso) {
+            if (this.isDisabled(iso)) return;
             this.setValue(iso);
             this.open = false;
+            @if($onPick)
+                this.$nextTick(() => { {!! $onPick !!} });
+            @endif
+            @if($autoSubmit)
+                this.$nextTick(() => {
+                    const form = this.$el.closest('form');
+                    if (form) form.submit();
+                });
+            @endif
         },
         pickToday() {
-            this.pick(this.todayIso);
+            if (!this.isDisabled(this.todayIso)) {
+                this.pick(this.todayIso);
+            }
         },
         clearDate() {
             this.setValue('');
@@ -151,14 +175,15 @@
             <template x-for="(cell, idx) in calendarCells" :key="idx">
                 <button
                     type="button"
-                    :disabled="!cell.day"
-                    @click="cell.day ? pick(cell.iso) : null"
+                    :disabled="!cell.day || isDisabled(cell.iso)"
+                    @click="cell.day && !isDisabled(cell.iso) ? pick(cell.iso) : null"
                     class="h-8 w-full rounded-lg text-xs font-bold flex items-center justify-center transition"
                     :class="{
                         'invisible pointer-events-none': !cell.day,
-                        'bg-[#1a146b] text-white shadow-xs': cell.day && val === cell.iso,
-                        'bg-[#eaf7d8] text-[#102000] ring-1 ring-[#416900]/40 hover:bg-[#acf847]': cell.day && val !== cell.iso && cell.iso === todayIso,
-                        'text-[#0b1c30] hover:bg-[#eff4ff] hover:text-[#1a146b] cursor-pointer': cell.day && val !== cell.iso && cell.iso !== todayIso
+                        'text-gray-300 cursor-not-allowed': cell.day && isDisabled(cell.iso),
+                        'bg-[#1a146b] text-white shadow-xs': cell.day && !isDisabled(cell.iso) && val === cell.iso,
+                        'bg-[#eaf7d8] text-[#102000] ring-1 ring-[#416900]/40 hover:bg-[#acf847] cursor-pointer': cell.day && !isDisabled(cell.iso) && val !== cell.iso && cell.iso === todayIso,
+                        'text-[#0b1c30] hover:bg-[#eff4ff] hover:text-[#1a146b] cursor-pointer': cell.day && !isDisabled(cell.iso) && val !== cell.iso && cell.iso !== todayIso
                     }"
                     x-text="cell.day || ''"
                 ></button>

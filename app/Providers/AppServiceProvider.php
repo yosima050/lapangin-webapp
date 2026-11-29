@@ -133,5 +133,18 @@ class AppServiceProvider extends ServiceProvider
 
             $view->with($payload);
         });
+
+        // View Composer ber-cache (30 detik) untuk badge pending reschedule di panel Kasir
+        View::composer('layouts.kasir', function (\Illuminate\View\View $view) {
+            $pendingCount = (int) Cache::remember('kasir_layout_pending_reschedule_v1', now()->addSeconds(30), function () {
+                try {
+                    return Reschedule::where('status', 'pending')->count();
+                } catch (\Throwable $e) {
+                    return 0;
+                }
+            });
+
+            $view->with('kasirPendingRescheduleCount', $pendingCount);
+        });
     }
 }

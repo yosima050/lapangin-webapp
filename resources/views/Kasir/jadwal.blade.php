@@ -74,16 +74,21 @@
 
         <!-- Date Selector & Quick Action Button -->
         <div class="flex flex-wrap items-center gap-3">
-            <form method="GET" action="{{ route('kasir.jadwal') }}" class="flex items-center bg-[#eff4ff] px-2 py-1.5 rounded-2xl border border-[#dce9ff] gap-1 shadow-sm">
+            <form method="GET" action="{{ route('kasir.jadwal') }}" class="flex items-center gap-2">
                 <input type="hidden" name="lapangan_id" value="{{ $selectedCourtId }}">
-                <div class="flex items-center gap-2 px-3 py-1 bg-white rounded-xl shadow-xs">
-                    <x-lucide-calendar class="text-[#1a146b] w-4 h-4 shrink-0" />
-                    <input type="date" name="tanggal" value="{{ $selectedDate }}" onchange="this.form.submit()"
-                           class="text-xs font-bold text-[#0b1c30] border-none bg-transparent p-0 focus:ring-0">
-                    @if ($selectedDate === now()->toDateString())
-                        <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-[#acf847] text-[#102000]">HARI INI</span>
-                    @endif
+                <div class="w-48">
+                    <x-admin.date-picker
+                        id="kasir_filter_tanggal"
+                        name="tanggal"
+                        :value="$selectedDate"
+                        variant="white"
+                        size="sm"
+                        :auto-submit="true"
+                    />
                 </div>
+                @if ($selectedDate === now()->toDateString())
+                    <span class="px-2 py-1 rounded-lg text-[10px] font-extrabold bg-[#acf847] text-[#102000] shrink-0">HARI INI</span>
+                @endif
             </form>
 
             <button type="button" @click="document.getElementById('input-pemesan').focus(); document.getElementById('walkin-form-card').scrollIntoView({ behavior: 'smooth' });"
@@ -302,35 +307,61 @@
                         </div>
                     </div>
 
-                    <!-- Pilihan Lapangan (Real from Database) -->
-                    <div class="flex flex-col gap-1.5">
-                        <label class="text-xs font-bold text-[#0b1c30]">Pilihan Lapangan</label>
-                        <select name="lapangan_id" x-model="selectedCourtId"
-                                @change="
-                                    let opt = $event.target.selectedOptions[0];
-                                    selectedCourtName = opt.getAttribute('data-name');
-                                    ratePerHour = parseInt(opt.getAttribute('data-rate'));
-                                "
-                                class="w-full px-3.5 py-2.5 rounded-xl bg-[#eff4ff] text-[#0b1c30] text-xs font-semibold border border-[#e5eeff] focus:bg-white focus:ring-2 focus:ring-[#acf847] outline-none transition-all">
-                            @foreach ($lapangans as $lap)
-                                @php
-                                    $courtRate = $lap->hargaMasters->whereNull('tanggal_khusus')->where('jenis_hari', 'weekday')->first()?->harga ?? 120000;
-                                @endphp
-                                <option value="{{ $lap->id }}" data-name="{{ $lap->nama }}" data-rate="{{ (int)$courtRate }}">
-                                    {{ $lap->nama }} - Rp {{ number_format($courtRate, 0, ',', '.') }}/jam
-                                </option>
-                            @endforeach
-                        </select>
+                    <!-- Pilihan Lapangan (Custom Dropdown LapangIn) -->
+                    @php
+                        $walkinCourts = $lapangans->map(function ($lap) {
+                            $courtRate = (int) ($lap->hargaMasters->whereNull('tanggal_khusus')->where('jenis_hari', 'weekday')->first()?->harga ?? 120000);
+                            return [
+                                'id' => (string) $lap->id,
+                                'nama' => $lap->nama,
+                                'rate' => $courtRate,
+                                'label' => $lap->nama . ' - Rp ' . number_format($courtRate, 0, ',', '.') . '/jam',
+                            ];
+                        })->values()->all();
+                    @endphp
+                    <div class="flex flex-col gap-1.5 relative" x-data="{ courtOpen: false, courts: @js($walkinCourts) }" @click.outside="courtOpen = false" @keydown.escape.window="courtOpen = false">
+                        <label for="walkin_lapangan_id" class="text-xs font-bold text-[#0b1c30]">Pilihan Lapangan</label>
+                        <input type="hidden" id="walkin_lapangan_id" name="lapangan_id" :value="selectedCourtId">
+                        <button type="button"
+                                @click="courtOpen = !courtOpen"
+                                :aria-expanded="courtOpen"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-[#eff4ff] border border-[#dce9ff] hover:border-[#1a146b] text-[#0b1c30] text-xs font-semibold flex items-center justify-between gap-2 transition cursor-pointer text-left">
+                            <span class="truncate" x-text="(courts.find(c => String(c.id) === String(selectedCourtId))?.label) || selectedCourtName || 'Pilih Lapangan'"></span>
+                            <span class="text-[#474651] transition-transform duration-150 shrink-0" :class="courtOpen ? 'rotate-180 text-[#1a146b]' : ''">
+                                <x-lucide-chevron-down class="w-4 h-4" />
+                            </span>
+                        </button>
+                        <div x-show="courtOpen"
+                             x-cloak
+                             x-transition:enter="transition ease-out duration-150"
+                             x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
+                             x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                             class="absolute left-0 right-0 top-full mt-1.5 rounded-2xl bg-white border border-[#e5eeff] shadow-2xl py-1.5 z-50 max-h-56 overflow-y-auto scrollbar-none">
+                            <template x-for="c in courts" :key="c.id">
+                                <button type="button"
+                                        @click="selectCourt(c.id, c.nama, c.rate); courtOpen = false"
+                                        class="w-full px-3.5 py-2 text-left text-xs font-semibold flex items-center justify-between gap-2 transition cursor-pointer"
+                                        :class="String(selectedCourtId) === String(c.id) ? 'bg-[#1a146b] text-white font-bold' : 'text-[#0b1c30] hover:bg-[#eff4ff] hover:text-[#1a146b]'">
+                                    <span class="truncate" x-text="c.label"></span>
+                                    <span x-show="String(selectedCourtId) === String(c.id)" class="text-[#acf847] shrink-0">
+                                        <x-lucide-check class="w-3.5 h-3.5" />
+                                    </span>
+                                </button>
+                            </template>
+                        </div>
                     </div>
 
                     <!-- Jam Mulai & Pilihan Durasi -->
                     <div class="grid grid-cols-2 gap-3">
                         <div class="flex flex-col gap-1.5">
-                            <label class="text-xs font-bold text-[#0b1c30]">Jam Mulai</label>
-                            <div class="relative">
-                                <input type="time" name="jam_mulai" x-model="startTime" required
-                                       class="w-full px-3 py-2 rounded-xl bg-[#eff4ff] text-[#0b1c30] text-xs font-bold border border-[#e5eeff] outline-none">
-                            </div>
+                            <label for="walkin_jam_mulai" class="text-xs font-bold text-[#0b1c30]">Jam Mulai</label>
+                            <x-admin.time-picker
+                                id="walkin_jam_mulai"
+                                name="jam_mulai"
+                                x-model="startTime"
+                                :required="true"
+                                size="sm"
+                            />
                         </div>
 
                         <div class="flex flex-col gap-1.5">

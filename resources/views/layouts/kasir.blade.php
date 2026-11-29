@@ -37,14 +37,7 @@
 </head>
 
 @php
-    $pendingRescheduleCount = $kasirPendingRescheduleCount ?? null;
-    if ($pendingRescheduleCount === null) {
-        try {
-            $pendingRescheduleCount = \App\Models\Reschedule::where('status', 'pending')->count();
-        } catch (\Throwable $e) {
-            $pendingRescheduleCount = 0;
-        }
-    }
+    $pendingRescheduleCount = (int) ($kasirPendingRescheduleCount ?? 0);
     $currentHour = (int) now()->timezone('Asia/Jakarta')->format('H');
     if ($currentHour >= 7 && $currentHour < 15) {
         $shiftLabel = 'Shift Pagi (07:00 – 15:00 WIB)';
