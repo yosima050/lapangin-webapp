@@ -116,7 +116,7 @@
 
         <div class="flex items-center gap-3 px-4 py-2 bg-[#eff4ff] rounded-xl border border-[#dce9ff] shrink-0">
             <div class="flex flex-col">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-[#777682]">OKUPANSI HARI INI</span>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-[#474651]">OKUPANSI HARI INI</span>
                 <span class="text-xs font-extrabold text-[#1a146b]">{{ $occupancyRate }}% Terisi ({{ $occupancyCount }} Slot)</span>
             </div>
             <div class="w-16 h-2 bg-[#dce9ff] rounded-full overflow-hidden">
@@ -145,7 +145,7 @@
         </div>
         <div class="flex items-center gap-2">
             <span class="w-3 h-3 rounded-full bg-[#777682]"></span>
-            <span class="font-medium text-[#777682]">Selesai Main</span>
+            <span class="font-medium text-[#474651]">Selesai Main</span>
         </div>
     </div>
 
@@ -170,7 +170,7 @@
                             <span class="text-lg font-headline font-extrabold {{ $isCancelled ? 'text-red-700 line-through' : 'text-[#0b1c30]' }} tracking-tight">
                                 {{ substr($jadwal->jam_mulai, 0, 5) }}
                             </span>
-                            <span class="text-[10px] font-bold {{ $isCancelled ? 'text-red-500' : 'text-[#777682]' }} uppercase">
+                            <span class="text-[10px] font-bold {{ $isCancelled ? 'text-red-500' : 'text-[#474651]' }} uppercase">
                                 s/d {{ substr($jadwal->jam_selesai, 0, 5) }}
                             </span>
                         </div>
@@ -193,7 +193,7 @@
                                         DRAFT PESANAN
                                     </span>
                                 @endif
-                                <span class="text-xs text-[#777682]">{{ $jadwal->lapangan->nama ?? 'Lapangan' }}</span>
+                                <span class="text-xs text-[#474651]">{{ $jadwal->lapangan->nama ?? 'Lapangan' }}</span>
                             </div>
                             <h3 class="text-sm font-bold {{ $isCancelled ? 'text-red-900 line-through' : 'text-[#0b1c30]' }}">{{ $namaPenyewa }}</h3>
                             <p class="text-xs text-[#474651]">
@@ -230,7 +230,7 @@
                     @endif
                 </div>
             @empty
-                <div class="bg-white p-8 rounded-2xl border border-[#e5eeff] text-center text-[#777682]">
+                <div class="bg-white p-8 rounded-2xl border border-[#e5eeff] text-center text-[#474651]">
                     <x-lucide-calendar-check class="w-9 h-9 text-[#acf847] mb-2 shrink-0" />
                     <p class="font-bold text-[#0b1c30]">Belum ada jadwal booking pada tanggal ini.</p>
                     <p class="text-xs text-[#474651] mt-1">Gunakan formulir di samping untuk membuat booking walk-in baru langsung di meja kasir.</p>
@@ -240,7 +240,7 @@
             <!-- Dynamic Available Slots Pickers from Database -->
             @if (!empty($availableSlots))
                 <div class="mt-2 flex flex-col gap-2">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-[#777682]">SLOT KOSONG TERSEDIA HARI INI:</span>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">SLOT KOSONG TERSEDIA HARI INI:</span>
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                         @foreach ($availableSlots as $slotTime)
                             @php
@@ -251,7 +251,7 @@
                                     class="p-3 rounded-xl bg-white hover:bg-[#acf847]/20 border border-[#e5eeff] hover:border-[#acf847] text-left transition-all group cursor-pointer shadow-xs">
                                 <span class="text-[10px] font-bold text-[#416900] block">TERSEDIA</span>
                                 <span class="text-sm font-headline font-black text-[#0b1c30] group-hover:text-[#1a146b]">{{ $slotTime }}</span>
-                                <span class="text-[10px] text-[#777682] block mt-0.5">Pilih Slot →</span>
+                                <span class="text-[10px] text-[#474651] block mt-0.5">Pilih Slot →</span>
                             </button>
                         @endforeach
                     </div>
@@ -269,7 +269,7 @@
                     </div>
                     <div>
                         <h2 class="text-base font-bold text-[#0b1c30] leading-tight">Form Booking Tamu Walk-in</h2>
-                        <p class="text-xs text-[#777682]">Input Langsung dari Meja Resepsionis ke PostgreSQL</p>
+                        <p class="text-xs text-[#474651]">Input Langsung dari Meja Resepsionis ke PostgreSQL</p>
                     </div>
                 </div>
 
@@ -283,10 +283,10 @@
                     <div class="flex flex-col gap-1.5">
                         <div class="flex items-center justify-between">
                             <label class="text-xs font-bold text-[#0b1c30]">Nama Pemesan / Tim *</label>
-                            <span class="text-[10px] text-[#777682]">Wajib diisi</span>
+                            <span class="text-[10px] text-[#474651]">Wajib diisi</span>
                         </div>
                         <div class="relative">
-                            <x-lucide-users class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#777682] w-5 h-5 shrink-0" />
+                            <x-lucide-users class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#474651] w-5 h-5 shrink-0" />
                             <input type="text" name="nama_tamu" id="input-pemesan" x-model="customerName" required
                                    placeholder="Contoh: Spartan Futsal Club"
                                    class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#eff4ff] text-[#0b1c30] text-xs font-semibold border border-[#e5eeff] focus:bg-white focus:ring-2 focus:ring-[#acf847] outline-none transition-all">
@@ -297,10 +297,10 @@
                     <div class="flex flex-col gap-1.5">
                         <div class="flex items-center justify-between">
                             <label class="text-xs font-bold text-[#0b1c30]">No. WhatsApp Pemesan *</label>
-                            <span class="text-[10px] text-[#777682]">Konfirmasi struk digital</span>
+                            <span class="text-[10px] text-[#474651]">Konfirmasi struk digital</span>
                         </div>
                         <div class="relative">
-                            <x-lucide-message-circle class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#777682] w-5 h-5 shrink-0" />
+                            <x-lucide-message-circle class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#474651] w-5 h-5 shrink-0" />
                             <input type="tel" name="no_wa_tamu" x-model="whatsapp" required
                                    placeholder="0812xxxxxxx"
                                    class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#eff4ff] text-[#0b1c30] text-xs font-semibold border border-[#e5eeff] focus:bg-white focus:ring-2 focus:ring-[#acf847] outline-none transition-all">
@@ -392,7 +392,7 @@
                                     <span class="text-xs font-bold text-[#0b1c30]">
                                         {{ $perlengkapan->nama }}
                                     </span>
-                                    <span class="text-[10px] text-[#777682]">
+                                    <span class="text-[10px] text-[#474651]">
                                         Rp {{ number_format($perlengkapan->harga, 0, ',', '.') }} / unit
                                     </span>
                                 </div>
@@ -415,7 +415,7 @@
                             </div>
                             </div>
                         @empty
-                            <p class="rounded-xl bg-[#eff4ff] p-3 text-xs text-[#777682]">
+                            <p class="rounded-xl bg-[#eff4ff] p-3 text-xs text-[#474651]">
                                 Belum ada perlengkapan aktif.
                             </p>
                         @endforelse
@@ -430,7 +430,7 @@
                                 <input type="radio" value="full" x-model="payType" class="mt-0.5 text-[#1a146b]">
                                 <div>
                                     <p class="text-xs font-bold text-[#0b1c30]">Bayar Lunas (100%)</p>
-                                    <p class="text-[10px] text-[#777682]">Langsung beres di kasir</p>
+                                    <p class="text-[10px] text-[#474651]">Langsung beres di kasir</p>
                                 </div>
                             </label>
                             <label class="flex items-start gap-2.5 p-3 rounded-xl border border-[#e5eeff] cursor-pointer transition-all"
@@ -438,7 +438,7 @@
                                 <input type="radio" value="dp" x-model="payType" class="mt-0.5 text-[#1a146b]">
                                 <div>
                                     <p class="text-xs font-bold text-[#0b1c30]">Bayar DP 50%</p>
-                                    <p class="text-[10px] text-[#777682]">Sisa dilunasi sebelum main</p>
+                                    <p class="text-[10px] text-[#474651]">Sisa dilunasi sebelum main</p>
                                 </div>
                             </label>
                         </div>

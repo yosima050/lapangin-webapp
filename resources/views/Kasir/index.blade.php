@@ -257,7 +257,7 @@
                         </div>
                         <div>
                             <h2 class="text-sm font-bold text-[#0b1c30]">Cari Tiket / Pesanan</h2>
-                            <p class="text-[11px] text-[#777682]">Menyaring langsung saat diketik (Nama, WhatsApp, Token, QR)</p>
+                            <p class="text-[11px] text-[#474651]">Menyaring langsung saat diketik (Nama, WhatsApp, Token, QR)</p>
                         </div>
                     </div>
                     <template x-if="searchQuery.trim().length > 0">
@@ -267,13 +267,13 @@
                         </button>
                     </template>
                     <template x-if="searchQuery.trim().length === 0">
-                        <span class="text-[10px] text-[#777682] bg-[#eff4ff] px-2.5 py-1 rounded-lg font-mono font-bold">F2 Shortcut</span>
+                        <span class="text-[10px] text-[#474651] bg-[#eff4ff] px-2.5 py-1 rounded-lg font-mono font-bold">F2 Shortcut</span>
                     </template>
                 </div>
 
                 <!-- Live Search Input (Realtime Filter, 0ms latency, Tanpa Reload Halaman) -->
                 <div class="relative">
-                    <x-lucide-search class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#777682] w-5 h-5 pointer-events-none shrink-0" />
+                    <x-lucide-search class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#474651] w-5 h-5 pointer-events-none shrink-0" />
                     <input
                     x-ref="searchInput"
                     type="text"
@@ -293,7 +293,7 @@
                     </button>
                 </div>
 
-                <div class="flex items-center justify-between text-[11px] text-[#777682] px-0.5">
+                <div class="flex items-center justify-between text-[11px] text-[#474651] px-0.5">
                     <div class="flex items-center gap-1.5">
                         <template x-if="!searchQuery.trim()">
                             <span>Ketik nama atau kode tiket untuk menyaring realtime (0ms).</span>
@@ -343,7 +343,7 @@
                                             <span class="w-2.5 h-2.5 rounded-full {{ $fallback['is_selected'] ? 'bg-[#416900]' : 'bg-[#1a146b]' }}"></span>
                                             <span class="text-xs font-bold text-[#0b1c30]">{{ $fallback['nama'] }}</span>
                                             @if($fallback['phone'] && $fallback['phone'] !== '-')
-                                                <span class="text-[10px] font-mono text-[#777682]">({{ $fallback['phone'] }})</span>
+                                                <span class="text-[10px] font-mono text-[#474651]">({{ $fallback['phone'] }})</span>
                                             @endif
                                         </div>
                                         <span class="px-2 py-0.5 rounded-md text-[10px] font-bold {{ $fallback['is_lunas'] ? 'bg-white text-[#416900]' : 'bg-[#ffdad6] text-[#ba1a1a]' }}">
@@ -381,7 +381,7 @@
                                     <span class="text-xs font-bold"
                                           :class="item.is_cancelled ? 'text-[#ba1a1a] line-through' : 'text-[#0b1c30]'"
                                           x-text="item.nama"></span>
-                                    <span class="text-[10px] font-mono text-[#777682]" x-show="item.phone && item.phone !== '-'" x-text="'(' + item.phone + ')'"></span>
+                                    <span class="text-[10px] font-mono text-[#474651]" x-show="item.phone && item.phone !== '-'" x-text="'(' + item.phone + ')'"></span>
                                 </div>
                                 <div>
                                     <template x-if="item.is_cancelled">
@@ -422,7 +422,7 @@
                     </template>
 
                     <!-- Empty State -->
-                    <div x-show="visibleItems.length === 0" x-cloak style="display: none;" class="py-8 text-center text-xs text-[#777682] space-y-2.5">
+                    <div x-show="visibleItems.length === 0" x-cloak style="display: none;" class="py-8 text-center text-xs text-[#474651] space-y-2.5">
                         <x-lucide-search-x class="w-7 h-7 text-gray-300 shrink-0" />
                         <p>Tidak ada tiket atau pesanan yang cocok dengan "<strong class="text-[#0b1c30]" x-text="searchQuery"></strong>".</p>
                         <div>
@@ -571,7 +571,7 @@
                     <!-- 2 Columns: Pemesan vs Spesifikasi Lapangan -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div class="p-4 rounded-xl {{ $isCancelled ? 'bg-red-50/50 border border-red-200' : 'bg-[#eff4ff] border border-[#e5eeff]' }} flex flex-col gap-1.5">
-                            <span class="text-[10px] font-bold uppercase tracking-wider {{ $isCancelled ? 'text-red-700' : 'text-[#777682]' }}">PEMESAN</span>
+                            <span class="text-[10px] font-bold uppercase tracking-wider {{ $isCancelled ? 'text-red-700' : 'text-[#474651]' }}">PEMESAN</span>
                             <div class="text-base font-bold text-[#0b1c30]">{{ $customerName }}</div>
                             <div class="flex items-center gap-2 text-xs {{ $isCancelled ? 'text-red-700' : 'text-[#416900]' }} font-semibold mt-0.5">
                                 <x-lucide-message-circle class="w-4 h-4 shrink-0" />
@@ -585,7 +585,7 @@
 
                         <div class="p-4 rounded-xl {{ $isCancelled ? 'bg-red-50/70 border-2 border-red-300' : 'bg-[#eff4ff] border border-[#e5eeff]' }} flex flex-col gap-1.5">
                             <div class="flex items-center justify-between">
-                                <span class="text-[10px] font-bold uppercase tracking-wider {{ $isCancelled ? 'text-red-700' : 'text-[#777682]' }}">SPESIFIKASI LAPANGAN</span>
+                                <span class="text-[10px] font-bold uppercase tracking-wider {{ $isCancelled ? 'text-red-700' : 'text-[#474651]' }}">SPESIFIKASI LAPANGAN</span>
                                 @if ($isCancelled)
                                     <span class="px-2 py-0.5 rounded-md bg-red-600 text-white text-[9px] font-black uppercase">
                                         DIBATALKAN
@@ -763,7 +763,7 @@
                             <div class="flex flex-col gap-2">
                                 <label class="text-xs font-semibold text-[#474651]">Uang Diterima dari Tamu</label>
                                 <div class="relative">
-                                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-[#777682]">Rp</span>
+                                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-[#474651]">Rp</span>
                                     <input type="number" x-model.number="receivedAmount"
                                            class="w-full pl-11 pr-4 py-3 rounded-xl bg-[#eff4ff] text-[#0b1c30] text-lg font-extrabold outline-none focus:bg-white focus:ring-2 focus:ring-[#acf847] border border-[#e5eeff] transition-all">
                                 </div>
@@ -790,7 +790,7 @@
                             <!-- Display Kembalian -->
                             <div class="p-4 rounded-xl bg-[#eff4ff] border border-[#e5eeff] flex flex-col justify-between">
                                 <div>
-                                    <span class="text-[10px] font-bold uppercase tracking-wider text-[#777682]">KEMBALIAN KASIR</span>
+                                    <span class="text-[10px] font-bold uppercase tracking-wider text-[#474651]">KEMBALIAN KASIR</span>
                                     <div class="text-2xl lg:text-3xl font-headline font-black text-[#416900] mt-1 tracking-tight">
                                         Rp <span x-text="formatRupiah(changeAmount)">0</span>
                                     </div>
@@ -885,7 +885,7 @@
                                 </form>
                             @else
                                 <button type="button" disabled
-                                        class="w-full py-4 px-6 rounded-2xl bg-[#eff4ff] text-[#777682] font-headline font-bold text-base flex items-center justify-center gap-2">
+                                        class="w-full py-4 px-6 rounded-2xl bg-[#eff4ff] text-[#474651] font-headline font-bold text-base flex items-center justify-center gap-2">
                                     <span>Pilih Tiket Reservasi Terlebih Dahulu</span>
                                 </button>
                             @endif

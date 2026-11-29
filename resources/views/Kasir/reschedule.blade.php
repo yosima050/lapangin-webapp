@@ -67,7 +67,7 @@
         <!-- Card 1: Perlu Tindakan -->
         <div class="p-5 rounded-2xl bg-white shadow-sm border border-[#e5eeff] flex flex-col justify-between">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-[#777682]">PERLU TINDAKAN</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">PERLU TINDAKAN</span>
                 <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#acf847] text-[#102000]">URGENT</span>
             </div>
             <div class="flex items-baseline gap-2 mt-3">
@@ -79,7 +79,7 @@
         <!-- Card 2: Disetujui Hari Ini -->
         <div class="p-5 rounded-2xl bg-white shadow-sm border border-[#e5eeff] flex flex-col justify-between">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-[#777682]">DISETUJUI</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">DISETUJUI</span>
                 <span class="w-6 h-6 rounded-lg bg-[#eff4ff] text-[#416900] flex items-center justify-center">
                     <x-lucide-circle-check class="w-4 h-4 shrink-0" />
                 </span>
@@ -88,13 +88,13 @@
                 <span class="text-3xl font-headline font-black text-[#0b1c30]">{{ $approvedCount }}</span>
                 <span class="text-xs font-semibold text-[#474651]">Jadwal Berhasil Diubah</span>
             </div>
-            <span class="text-[10px] text-[#777682] mt-1">Total e-ticket re-issued</span>
+            <span class="text-[10px] text-[#474651] mt-1">Total e-ticket re-issued</span>
         </div>
 
         <!-- Card 3: Ditolak / Bentrok -->
         <div class="p-5 rounded-2xl bg-white shadow-sm border border-[#e5eeff] flex flex-col justify-between">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-[#777682]">DITOLAK / BENTROK</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">DITOLAK / BENTROK</span>
                 <span class="w-6 h-6 rounded-lg bg-[#ffdad6] text-[#ba1a1a] flex items-center justify-center">
                     <x-lucide-circle-x class="w-4 h-4 shrink-0" />
                 </span>
@@ -103,13 +103,13 @@
                 <span class="text-3xl font-headline font-black text-[#0b1c30]">{{ $rejectedCount }}</span>
                 <span class="text-xs font-semibold text-[#474651]">Permintaan Ditolak</span>
             </div>
-            <span class="text-[10px] text-[#777682] mt-1">{{ $rejectedCount }} permohonan tidak memenuhi syarat</span>
+            <span class="text-[10px] text-[#474651] mt-1">{{ $rejectedCount }} permohonan tidak memenuhi syarat</span>
         </div>
 
         <!-- Card 4: Slot Pengganti -->
         <div class="p-5 rounded-2xl bg-white shadow-sm border border-[#e5eeff] flex flex-col justify-between">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-[#777682]">SLOT PENGGANTI</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">SLOT PENGGANTI</span>
                 <span class="w-6 h-6 rounded-lg bg-[#eff4ff] text-[#416900] flex items-center justify-center">
                     <x-lucide-calendar-check class="w-4 h-4 shrink-0" />
                 </span>
@@ -149,7 +149,7 @@
 
         <div class="flex items-center gap-2">
             <div class="relative">
-                <x-lucide-search class="absolute left-3 top-1/2 -translate-y-1/2 text-[#777682] w-4 h-4 shrink-0" />
+                <x-lucide-search class="absolute left-3 top-1/2 -translate-y-1/2 text-[#474651] w-4 h-4 shrink-0" />
                 <input type="text" placeholder="Cari nama pemesan..."
                        class="pl-9 pr-3 py-1.5 rounded-xl bg-[#eff4ff] text-xs text-[#0b1c30] font-bold border border-[#e5eeff] outline-none focus:bg-white focus:ring-1 focus:ring-[#1a146b] transition-all">
             </div>
@@ -162,7 +162,7 @@
         <!-- LEFT COLUMN: Requests Queue (Real from Database) -->
         <div class="xl:col-span-7 flex flex-col gap-4">
             <div class="flex items-center justify-between px-1">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-[#777682]">DAFTAR ANTREAN PERMINTAAN PEMINDAHAN JADWAL ({{ $reschedules->count() }})</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">DAFTAR ANTREAN PERMINTAAN PEMINDAHAN JADWAL ({{ $reschedules->count() }})</span>
                 <span class="text-xs text-[#474651]">Klik kartu untuk evaluasi</span>
             </div>
 
@@ -194,7 +194,7 @@
                             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold {{ $item->status === 'diajukan' ? 'bg-[#acf847] text-[#102000]' : ($item->status === 'disetujui' ? 'bg-[#1a146b] text-white' : 'bg-[#ffdad6] text-[#ba1a1a]') }}">
                                 {{ strtoupper($item->status === 'diajukan' ? 'Menunggu Approval' : $item->status) }}
                             </span>
-                            <div class="flex items-center gap-2 text-xs text-[#777682]">
+                            <div class="flex items-center gap-2 text-xs text-[#474651]">
                                 <x-lucide-clock class="w-4 h-4 shrink-0" />
                                 <span>{{ $item->created_at ? $item->created_at->diffForHumans() : 'Baru saja' }}</span>
                                 <span>•</span>
@@ -227,7 +227,7 @@
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-3 {{ $isItemActive ? 'ml-2' : '' }}">
                             <!-- Jadwal Semula -->
                             <div class="p-3.5 rounded-xl bg-[#eff4ff] border border-[#e5eeff] flex flex-col gap-1">
-                                <div class="flex items-center justify-between text-[10px] font-bold uppercase text-[#777682]">
+                                <div class="flex items-center justify-between text-[10px] font-bold uppercase text-[#474651]">
                                     <span>JADWAL SEMULA</span>
                                     <x-lucide-history class="w-4 h-4 shrink-0" />
                                 </div>
@@ -235,7 +235,7 @@
                                 <span class="text-xs font-extrabold text-[#1a146b]">{{ $item->jadwal?->tanggal ? $item->jadwal->tanggal->format('d M Y') : '-' }}</span>
                                 <span class="text-xs text-[#474651]">{{ substr($item->jadwal?->jam_mulai ?? '', 0, 5) }} - {{ substr($item->jadwal?->jam_selesai ?? '', 0, 5) }} WIB</span>
                                 <div class="pt-2 mt-1 border-t border-[#dce9ff] flex items-center justify-between text-xs">
-                                    <span class="text-[#777682]">Tarif Awal:</span>
+                                    <span class="text-[#474651]">Tarif Awal:</span>
                                     <span class="font-bold text-[#0b1c30]">Rp {{ number_format($item->jadwal?->harga_disepakati ?? 0, 0, ',', '.') }}</span>
                                 </div>
                             </div>
@@ -264,7 +264,7 @@
                     </a>
                 </div>
             @empty
-                <div class="bg-white p-8 rounded-2xl border border-[#e5eeff] text-center text-[#777682]">
+                <div class="bg-white p-8 rounded-2xl border border-[#e5eeff] text-center text-[#474651]">
                     <x-lucide-clock class="w-9 h-9 text-[#acf847] mb-2 shrink-0" />
                     <p class="font-bold text-[#0b1c30]">Tidak ada pengajuan reschedule dalam database.</p>
                 </div>
@@ -278,7 +278,7 @@
                     <div class="pb-3 border-b border-[#eff4ff]">
                         <span class="text-[10px] font-bold uppercase tracking-wider text-[#416900]">KEPUTUSAN OPERASIONAL</span>
                         <h2 class="text-lg font-headline font-extrabold text-[#0b1c30]">Evaluasi Kasir Reschedule</h2>
-                        <p class="text-xs text-[#777682] mt-0.5">Pemohon: <span class="font-bold text-[#0b1c30]">{{ $custName }}</span></p>
+                        <p class="text-xs text-[#474651] mt-0.5">Pemohon: <span class="font-bold text-[#0b1c30]">{{ $custName }}</span></p>
                     </div>
 
                     <!-- Green/Red Banner: Slot Availability Check from DB -->
@@ -336,7 +336,7 @@
                     <div class="flex flex-col gap-1.5">
                         <div class="flex items-center justify-between">
                             <label class="text-xs font-bold text-[#0b1c30]">Catatan Kasir untuk Pemesan:</label>
-                            <span class="text-[10px] text-[#777682]">Tercatat pada histori</span>
+                            <span class="text-[10px] text-[#474651]">Tercatat pada histori</span>
                         </div>
                         <textarea x-model="approvalNote" rows="3"
                                   class="w-full p-3 rounded-xl bg-[#eff4ff] text-xs text-[#0b1c30] border border-[#e5eeff] focus:bg-white focus:ring-2 focus:ring-[#acf847] outline-none transition-all"></textarea>
@@ -344,7 +344,7 @@
 
                     <!-- Opsi Cepat Jika Ingin Tolak -->
                     <div class="flex flex-col gap-2">
-                        <span class="text-[10px] font-bold uppercase tracking-wider text-[#777682]">PRESET ALASAN TOLAK:</span>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-[#474651]">PRESET ALASAN TOLAK:</span>
                         <div class="flex flex-wrap gap-1.5">
                             <button type="button" @click="setRejectPreset('Slot Bentrok dengan Reservasi Lain')"
                                     class="px-2.5 py-1 rounded-lg bg-[#eff4ff] hover:bg-[#ffdad6] hover:text-[#ba1a1a] text-[11px] font-semibold text-[#474651] transition-colors border border-[#e5eeff]">
@@ -404,7 +404,7 @@
                     </div>
                 </div>
             @else
-                <div class="bg-white rounded-2xl p-6 border border-[#e5eeff] text-center text-[#777682]">
+                <div class="bg-white rounded-2xl p-6 border border-[#e5eeff] text-center text-[#474651]">
                     <p class="text-sm font-bold text-[#0b1c30]">Pilih salah satu permohonan di sebelah kiri untuk melihat evaluasi.</p>
                 </div>
             @endif

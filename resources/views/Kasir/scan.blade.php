@@ -79,7 +79,7 @@
                         </div>
                         <div>
                             <h2 class="text-base font-bold text-[#0b1c30] leading-tight">Pemindai Kamera Aktif</h2>
-                            <p class="text-xs text-[#777682]">Deteksi otomatis via Web Camera / Barcode Reader</p>
+                            <p class="text-xs text-[#474651]">Deteksi otomatis via Web Camera / Barcode Reader</p>
                         </div>
                     </div>
 
@@ -139,7 +139,7 @@
                         </div>
                         <div>
                             <h2 class="text-sm font-bold text-[#0b1c30]">Opsi Cadangan: Token Manual 6 Karakter</h2>
-                            <p class="text-xs text-[#777682]">Gunakan jika kamera kasir terkendala atau QR tiket rusak</p>
+                            <p class="text-xs text-[#474651]">Gunakan jika kamera kasir terkendala atau QR tiket rusak</p>
                         </div>
                     </div>
                     <span class="text-[10px] font-mono font-bold text-[#474651] bg-[#eff4ff] px-2.5 py-1 rounded-lg">F2 Shortcut</span>
@@ -147,7 +147,7 @@
 
                 <form id="form-token-manual" class="flex flex-col sm:flex-row gap-3 items-stretch">
                     <div class="relative flex-1">
-                        <x-lucide-key-round class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#777682] w-5 h-5 shrink-0" />
+                        <x-lucide-key-round class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#474651] w-5 h-5 shrink-0" />
                         <input type="text" id="manual-token-input" maxlength="6"
                                placeholder="Contoh: TEST99"
                                autocomplete="off"
@@ -235,8 +235,8 @@
                             </div>
                         </div>
                     @empty
-                        <div class="py-6 text-center text-xs text-[#777682] flex flex-col items-center gap-1.5">
-                            <x-lucide-receipt-text class="w-7 h-7 text-[#777682]/40 shrink-0" />
+                        <div class="py-6 text-center text-xs text-[#474651] flex flex-col items-center gap-1.5">
+                            <x-lucide-receipt-text class="w-7 h-7 text-[#474651]/40 shrink-0" />
                             <span>Belum ada check-in yang dicatat kasir hari ini.</span>
                         </div>
                     @endforelse
@@ -259,7 +259,7 @@
                     </div>
                     <div>
                         <h3 class="text-base font-bold text-[#0b1c30]">Detail Booking Reservasi</h3>
-                        <p class="text-xs text-[#777682]">Verifikasi identitas dan rincian e-tiket pelanggan</p>
+                        <p class="text-xs text-[#474651]">Verifikasi identitas dan rincian e-tiket pelanggan</p>
                     </div>
                 </div>
 
@@ -288,7 +288,7 @@
                 <!-- Info Grid: Tamu & Lapangan -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div class="p-4 rounded-2xl bg-[#eff4ff] border border-[#e5eeff] flex flex-col gap-1.5">
-                        <span class="text-[10px] font-bold uppercase tracking-wider text-[#777682]">IDENTITAS PEMESAN</span>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-[#474651]">IDENTITAS PEMESAN</span>
                         <div id="modal-customer-name" class="text-base font-extrabold text-[#0b1c30]">-</div>
                         <div class="flex items-center gap-1.5 text-xs text-[#416900] font-semibold mt-0.5">
                             <x-lucide-phone class="w-4 h-4 shrink-0" />
@@ -301,7 +301,7 @@
                     </div>
 
                     <div class="p-4 rounded-2xl bg-[#eff4ff] border border-[#e5eeff] flex flex-col gap-1.5">
-                        <span class="text-[10px] font-bold uppercase tracking-wider text-[#777682]">SPESIFIKASI JADWAL &amp; LAPANGAN</span>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-[#474651]">SPESIFIKASI JADWAL &amp; LAPANGAN</span>
                         <div class="flex items-center justify-between">
                             <div id="modal-court-name" class="text-base font-extrabold text-[#0b1c30]">-</div>
                             <span id="modal-court-category" class="px-2 py-0.5 rounded-md bg-[#dce9ff] text-[#1a146b] text-[10px] font-bold">-</span>

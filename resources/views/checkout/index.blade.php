@@ -29,8 +29,8 @@
 
                 <span class="h-0.5 flex-1 sm:flex-none sm:w-8 bg-[#d3e4fe] rounded-full"></span>
 
-                <div class="flex items-center gap-1.5 sm:gap-2 text-gray-400 shrink-0">
-                    <span class="flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-full bg-[#dce9ff] text-xs sm:text-sm shrink-0">3</span>
+                <div class="flex items-center gap-1.5 sm:gap-2 text-gray-600 shrink-0">
+                    <span class="flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-full bg-[#dce9ff] text-[#1a146b] font-bold text-xs sm:text-sm shrink-0">3</span>
                     <span class="whitespace-nowrap">E-Tiket<span class="hidden sm:inline"> Siap</span></span>
                 </div>
             </div>

@@ -35,7 +35,7 @@
     <!-- Summary KPI Cards (Real Dynamic from Database) -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="p-5 rounded-2xl bg-white shadow-sm border border-[#e5eeff] flex flex-col justify-between">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-[#777682]">TOTAL TRANSAKSI SHIFT</span>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">TOTAL TRANSAKSI SHIFT</span>
             <div class="flex items-baseline gap-2 mt-2">
                 <span class="text-3xl font-headline font-black text-[#0b1c30]">{{ $totalTransaksi }}</span>
                 <span class="text-xs font-semibold text-[#416900]">Pesanan</span>
@@ -44,7 +44,7 @@
         </div>
 
         <div class="p-5 rounded-2xl bg-white shadow-sm border border-[#e5eeff] flex flex-col justify-between">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-[#777682]">TOTAL TUNAI DITERIMA</span>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">TOTAL TUNAI DITERIMA</span>
             <div class="flex items-baseline gap-2 mt-2">
                 <span class="text-2xl font-headline font-black text-[#1a146b]">Rp {{ number_format($totalTunai, 0, ',', '.') }}</span>
             </div>
@@ -52,15 +52,15 @@
         </div>
 
         <div class="p-5 rounded-2xl bg-white shadow-sm border border-[#e5eeff] flex flex-col justify-between">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-[#777682]">NON-TUNAI (QRIS &amp; ONLINE)</span>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">NON-TUNAI (QRIS &amp; ONLINE)</span>
             <div class="flex items-baseline gap-2 mt-2">
                 <span class="text-2xl font-headline font-black text-[#0b1c30]">Rp {{ number_format($totalNonTunai, 0, ',', '.') }}</span>
             </div>
-            <span class="text-[10px] text-[#777682] mt-1">Transfer &amp; Midtrans</span>
+            <span class="text-[10px] text-[#474651] mt-1">Transfer &amp; Midtrans</span>
         </div>
 
         <div class="p-5 rounded-2xl bg-white shadow-sm border border-[#e5eeff] flex flex-col justify-between">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-[#777682]">TOTAL OMSET KASIR</span>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">TOTAL OMSET KASIR</span>
             <div class="flex items-baseline gap-2 mt-2">
                 <span class="text-2xl font-headline font-black text-[#416900]">Rp {{ number_format($totalOmset, 0, ',', '.') }}</span>
             </div>
@@ -108,7 +108,7 @@
                                 <td class="px-4 py-3">
                                     <div class="font-mono font-bold text-[#1a146b]">{{ $trxCode }}</div>
                                     @if ($trx->jadwal?->token_manual && $trx->jadwal?->token_manual !== $trxCode)
-                                        <div class="text-[10px] text-[#777682] font-mono">Token: {{ $trx->jadwal->token_manual }}</div>
+                                        <div class="text-[10px] text-[#474651] font-mono">Token: {{ $trx->jadwal->token_manual }}</div>
                                     @endif
                                 </td>
                                 <td class="px-4 py-3 font-bold text-[#0b1c30]">{{ $trxNama }}</td>
@@ -127,9 +127,9 @@
                                 <td class="px-4 py-3 text-right">
                                     @if ($trx->dibayar_pada)
                                         <div class="font-bold text-[#0b1c30]">{{ $trx->dibayar_pada->format('H:i') }} WIB</div>
-                                        <div class="text-[10px] text-[#777682]">{{ $trx->dibayar_pada->format('d/m/Y') }}</div>
+                                        <div class="text-[10px] text-[#474651]">{{ $trx->dibayar_pada->format('d/m/Y') }}</div>
                                     @else
-                                        <span class="text-[#777682]">-</span>
+                                        <span class="text-[#474651]">-</span>
                                     @endif
                                 </td>
                                 <td class="px-4 py-3 text-center print:hidden">
@@ -160,7 +160,7 @@
         <div class="xl:col-span-4 bg-white rounded-2xl p-6 shadow-sm border border-[#e5eeff] flex flex-col gap-4">
             <div class="pb-2 border-b border-[#eff4ff]">
                 <h3 class="text-sm font-bold text-[#0b1c30]">Formulir Rekonsiliasi Tutup Shift</h3>
-                <p class="text-xs text-[#777682]">Pastikan nominal fisik kas cocok dengan sistem.</p>
+                <p class="text-xs text-[#474651]">Pastikan nominal fisik kas cocok dengan sistem.</p>
             </div>
 
             <div class="p-4 rounded-xl bg-[#eff4ff] border border-[#e5eeff] flex flex-col gap-2 text-xs">

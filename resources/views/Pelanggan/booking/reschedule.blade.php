@@ -258,7 +258,7 @@
                                 <span class="inline-flex items-center gap-1 text-amber-700">
                                     <span class="h-2 w-2 rounded-full bg-amber-400"></span> Mepet (&lt; 24 Jam)
                                 </span>
-                                <span class="inline-flex items-center gap-1 text-gray-400">
+                                <span class="inline-flex items-center gap-1 text-gray-600">
                                     <span class="h-2 w-2 rounded-full bg-gray-300"></span> Terisi / Bentrok
                                 </span>
                             </div>

@@ -20,7 +20,7 @@
             <div class="px-4 py-2 rounded-2xl bg-white border border-gray-200 shadow-2xs flex items-center gap-3">
                 <x-lucide-receipt-text class="w-6 h-6 text-[#1a146b] shrink-0" />
                 <div>
-                    <p class="text-[10px] uppercase font-bold text-gray-400">Total Check-In Hari Ini</p>
+                    <p class="text-[10px] uppercase font-bold text-[#474651]">Total Check-In Hari Ini</p>
                     <p class="text-lg font-headline font-black text-[#1a146b]">{{ $totalCheckInToday ?? 0 }} Tiket</p>
                 </div>
             </div>
