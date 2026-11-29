@@ -3,7 +3,7 @@
 @section('title', 'Scanner Barcode & Check-in Kasir • LapangIn')
 
 @section('content')
-<div class="w-full px-6 lg:px-8 py-8 flex flex-col gap-6">
+<div class="w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col gap-6">
 
     {{-- Top Heading & Status Indicator --}}
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-200">

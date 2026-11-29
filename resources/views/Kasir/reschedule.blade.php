@@ -12,7 +12,7 @@
     $originPrice = $currentReschedule?->jadwal?->harga_disepakati ?? 0;
 @endphp
 
-<div class="w-full px-8 py-8 flex flex-col gap-6" x-data="{
+<div class="w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col gap-6" x-data="{
     activeTab: 'pending',
     approvalNote: 'Jadwal baru disetujui kasir. Silakan gunakan E-Tiket dengan QR Code yang telah diperbarui di pintu akses lapangan.',
     setRejectPreset(reason) {

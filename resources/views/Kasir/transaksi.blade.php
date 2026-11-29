@@ -3,7 +3,7 @@
 @section('title', 'Transaksi & Rekonsiliasi Tutup Shift - LapangIn')
 
 @section('content')
-<div class="w-full px-8 py-8 flex flex-col gap-6" x-data="{
+<div class="w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 print:p-0 flex flex-col gap-6" x-data="{
     shiftStatus: 'open',
     cashExpected: {{ (int) $totalTunai }},
     cashActual: {{ (int) $totalTunai }},
