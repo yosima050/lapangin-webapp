@@ -1,8 +1,8 @@
 @php
-    $logoPath = public_path('images/logo-email-pill.png');
+    $logoPath = public_path('images/logo-email-dark.png');
     $logoSrc = (isset($message) && file_exists($logoPath))
         ? $message->embed($logoPath)
-        : asset('images/logo-email-pill.png');
+        : asset('images/logo-email-dark.png');
 @endphp
 <!DOCTYPE html>
 <html lang="id" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
@@ -35,10 +35,10 @@
         <tr>
             <td align="center">
                 <table role="presentation" class="email-card" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:520px; background-color:#ffffff; border-radius:20px; overflow:hidden; border:1px solid #e2e8f0; box-shadow:0 12px 30px rgba(11,28,48,0.06);">
-                    {{-- Brand Header (Navy + Crisp White Pill Logo — Dark-Mode Safe) --}}
+                    {{-- Brand Header (Navy + Crisp White-Lime Vector PNG — Dark-Mode Safe) --}}
                     <tr>
-                        <td align="center" style="background-color:#1a146b; padding:28px 24px 22px 24px;">
-                            <img src="{{ $logoSrc }}" alt="LapangIn" height="52" style="height:52px; width:auto; display:block; border:0; margin:0 auto;">
+                        <td align="center" style="background-color:#1a146b; padding:30px 24px 24px 24px;">
+                            <img src="{{ $logoSrc }}" alt="LapangIn" height="44" style="height:44px; width:auto; display:block; border:0; margin:0 auto;">
                             <p style="margin:12px 0 0 0; font-size:12px; line-height:1.4; color:#cbd5e1; font-weight:500; letter-spacing:0.2px;">
                                 Platform Reservasi Lapangan Olahraga
                             </p>
