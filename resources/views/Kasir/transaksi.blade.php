@@ -134,7 +134,7 @@
                                 </td>
                                 <td class="px-4 py-3 text-center print:hidden">
                                     @if ($trx->jadwal_id)
-                                        <a href="{{ route('kasir.struk', $trx->jadwal_id) }}" target="_blank"
+                                        <a href="{{ route('kasir.struk', $trx->jadwal_id) }}" target="_blank" rel="noopener noreferrer"
                                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#eff4ff] hover:bg-[#1a146b] text-[#1a146b] hover:text-white text-[11px] font-bold border border-[#dce9ff] transition-colors shadow-2xs">
                                             <x-lucide-receipt-text class="w-4 h-4 shrink-0" />
                                             <span>Struk</span>

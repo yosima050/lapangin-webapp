@@ -226,7 +226,7 @@
                                 <span>{{ $item->lapangan->nama ?? 'Lapangan' }} • {{ substr($item->jam_mulai, 0, 5) }} WIB</span>
                                 <div class="flex items-center gap-2">
                                     <span class="font-mono text-[11px] text-[#1a146b] font-bold">{{ $item->token_manual ?: substr($item->id, 0, 8) }}</span>
-                                    <a href="{{ route('kasir.struk', $item->id) }}" target="_blank"
+                                    <a href="{{ route('kasir.struk', $item->id) }}" target="_blank" rel="noopener noreferrer"
                                        class="px-2 py-0.5 rounded-md bg-white hover:bg-gray-50 border border-gray-200 text-[10px] font-bold text-[#1a146b] flex items-center gap-0.5 shadow-2xs">
                                         <x-lucide-printer class="w-3.5 h-3.5 shrink-0" />
                                         <span>Struk</span>
@@ -368,7 +368,7 @@
 
                     <!-- Modal Action Buttons -->
                     <div class="pt-2 flex items-center justify-end gap-3 border-t border-[#eff4ff]">
-                        <a id="modal-btn-print-struk" href="#" target="_blank"
+                        <a id="modal-btn-print-struk" href="#" target="_blank" rel="noopener noreferrer"
                            class="hidden px-5 py-3 rounded-xl bg-[#1a146b] hover:bg-[#25207c] text-white text-xs font-bold transition-all shadow-md flex items-center gap-2">
                             <x-lucide-receipt-text class="w-5 h-5 shrink-0" />
                             <span>Cetak Struk Thermal</span>

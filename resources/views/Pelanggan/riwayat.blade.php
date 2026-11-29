@@ -865,13 +865,13 @@
             {{-- Tombol Action --}}
             <div class="no-print grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-center gap-2 sm:gap-3 pt-1">
                 <a href="https://wa.me/?text={{ urlencode('E-Tiket LapangIn untuk ' . $jadwal->lapangan?->nama . ' - Kode Booking: ' . ($jadwal->kode_booking ?? $displayKode)) }}"
-                   target="_blank"
+                   target="_blank" rel="noopener noreferrer"
                    class="inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 rounded-xl sm:rounded-2xl bg-[#acf847] hover:bg-[#9be338] text-[#1a146b] font-extrabold text-xs transition active:scale-[0.98] shadow-xs whitespace-nowrap">
                     <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a.75.75 0 01-1.074-.75 6.47 6.47 0 00.384-2.548C3.606 16.353 3 14.28 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z"/></svg>
                     <span>Bagikan WA</span>
                 </a>
                 <a href="{{ route('pelanggan.booking.tiketPdf', $jadwal->id) }}"
-                   target="_blank"
+                   target="_blank" rel="noopener noreferrer"
                    class="inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-xl sm:rounded-2xl bg-[#1a146b] hover:bg-[#25207c] px-3 sm:px-5 py-2.5 text-xs font-bold text-white transition active:scale-[0.98] shadow-xs whitespace-nowrap">
                     <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
                     <span>Unduh PDF</span>
@@ -891,7 +891,7 @@
                         </div>
                     </div>
                     <a href="https://maps.google.com/?q={{ urlencode(($jadwal->lapangan?->nama ?? 'Lapangan') . ' ' . ($jadwal->lapangan?->alamat ?? '')) }}" 
-                       target="_blank" 
+                       target="_blank" rel="noopener noreferrer" 
                        class="px-4 py-2 rounded-xl bg-white border border-gray-200 text-[#1a146b] font-bold text-xs hover:bg-gray-50 transition shrink-0">
                         Buka Google Maps ↗
                     </a>

@@ -41,7 +41,7 @@
         </div>
     </section>
 
-    <main class="mx-auto max-w-7xl px-4 py-5 sm:px-8 sm:py-8 lg:py-10">
+    <div class="mx-auto max-w-7xl px-4 py-5 sm:px-8 sm:py-8 lg:py-10">
 
         {{-- Judul halaman --}}
         <div class="mb-4 sm:mb-7">
@@ -107,28 +107,34 @@
 
                     <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
                         <div class="rounded-xl bg-[#eff4ff] p-3 sm:p-4">
-                            <p class="text-[10px] sm:text-xs font-bold uppercase tracking-wide text-[#474651]">
-                                Nama Pemesan
-                            </p>
                             @if($pelanggan)
+                                <p class="text-[10px] sm:text-xs font-bold uppercase tracking-wide text-[#474651]">
+                                    Nama Pemesan
+                                </p>
                                 <p class="mt-1 sm:mt-2 break-words text-xs sm:text-sm font-bold text-[#0b1c30]">
                                     {{ $pelanggan->nama ?? $pelanggan->name ?? 'Belum tersedia' }}
                                 </p>
                             @else
+                                <label for="guest_nama" class="block text-[10px] sm:text-xs font-bold uppercase tracking-wide text-[#474651]">
+                                    Nama Pemesan <span class="text-rose-600">*</span>
+                                </label>
                                 <input type="text" id="guest_nama" name="guest_nama" placeholder="Contoh: Budi Santoso"
                                     class="mt-1.5 w-full rounded-lg border border-blue-200 bg-white px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-semibold text-[#0b1c30] placeholder-gray-400 focus:border-[#416900] focus:outline-none focus:ring-1 focus:ring-[#416900]" required>
                             @endif
                         </div>
 
                         <div class="rounded-xl bg-[#eff4ff] p-3 sm:p-4">
-                            <p class="text-[10px] sm:text-xs font-bold uppercase tracking-wide text-[#474651]">
-                                Nomor WhatsApp
-                            </p>
                             @if($pelanggan)
+                                <p class="text-[10px] sm:text-xs font-bold uppercase tracking-wide text-[#474651]">
+                                    Nomor WhatsApp
+                                </p>
                                 <p class="mt-1 sm:mt-2 break-words text-xs sm:text-sm font-bold text-[#0b1c30]">
                                     {{ $pelanggan->no_hp ?? $pelanggan->no_telp ?? 'Belum tersedia' }}
                                 </p>
                             @else
+                                <label for="guest_no_hp" class="block text-[10px] sm:text-xs font-bold uppercase tracking-wide text-[#474651]">
+                                    Nomor WhatsApp <span class="text-rose-600">*</span>
+                                </label>
                                 <input type="tel" id="guest_no_hp" name="guest_no_hp" placeholder="Contoh: 08123456789"
                                     class="mt-1.5 w-full rounded-lg border border-blue-200 bg-white px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-semibold text-[#0b1c30] placeholder-gray-400 focus:border-[#416900] focus:outline-none focus:ring-1 focus:ring-[#416900]" required>
                             @endif
@@ -676,18 +682,18 @@
                 </section>
             </aside>
         </div>
-    </main>
+    </div>
 
     {{-- Modal Pop-up Custom Bertema LapangIn --}}
-    <div id="theme-alert-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div id="theme-alert-modal" role="dialog" aria-modal="true" aria-labelledby="theme-alert-title" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
         <!-- Backdrop Blur -->
-        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" onclick="closeNotificationModal()"></div>
+        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" onclick="closeNotificationModal()" aria-hidden="true"></div>
 
         <!-- Modal Dialog Card -->
         <div class="relative w-full max-w-sm sm:max-w-md transform overflow-hidden rounded-3xl bg-white p-6 sm:p-7 text-center shadow-2xl border border-[#e5eeff] transition-all z-10 animate-in fade-in zoom-in-95">
             <!-- Close Button (X) -->
-            <button type="button" onclick="closeNotificationModal()"
-                    class="absolute right-4 top-4 p-2 text-gray-400 hover:text-gray-600 rounded-xl hover:bg-gray-100 transition">
+            <button type="button" onclick="closeNotificationModal()" aria-label="Tutup dialog"
+                    class="absolute right-4 top-4 p-2 text-gray-500 hover:text-gray-800 rounded-xl hover:bg-gray-100 transition cursor-pointer">
                 <svg class="w-5 h-5 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                 </svg>
@@ -809,7 +815,9 @@
         const btn = document.getElementById('theme-alert-btn');
 
         if (!modal) {
-            alert(message);
+            if (typeof window.lapanginNotify === 'function') {
+                window.lapanginNotify(message, type === 'error' ? 'error' : 'info');
+            }
             if (typeof onConfirm === 'function') onConfirm();
             return;
         }
@@ -1226,6 +1234,33 @@
                 payButton.classList.remove('opacity-70', 'cursor-not-allowed');
                 buttonText.innerText = originalText;
             });
+        });
+
+        // Keyboard accessibility untuk seluruh kartu channel pembayaran & modal notifikasi
+        document.querySelectorAll('.payment-channel-card').forEach(function (card) {
+            card.setAttribute('role', 'radio');
+            card.setAttribute('tabindex', '0');
+            card.setAttribute('aria-checked', 'false');
+            card.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    card.click();
+                }
+            });
+            card.addEventListener('click', function () {
+                document.querySelectorAll('.payment-channel-card').forEach(function (c) {
+                    c.setAttribute('aria-checked', c === card ? 'true' : 'false');
+                });
+            });
+        });
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                const modal = document.getElementById('theme-alert-modal');
+                if (modal && !modal.classList.contains('hidden')) {
+                    closeNotificationModal();
+                }
+            }
         });
     });
 </script>

@@ -821,7 +821,7 @@
                                         <p class="text-[11px] text-emerald-800 mt-0.5">Divalidasi pada {{ \Carbon\Carbon::parse($activeBooking->checked_in_at)->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i') }} WIB.</p>
                                     </div>
                                 </div>
-                                <a href="{{ route('kasir.struk', $activeBooking->id) }}" target="_blank"
+                                <a href="{{ route('kasir.struk', $activeBooking->id) }}" target="_blank" rel="noopener noreferrer"
                                    class="px-4 py-2.5 rounded-xl bg-[#1a146b] hover:bg-[#25207c] text-white text-xs font-bold flex items-center gap-2 shadow-xs transition">
                                     <x-lucide-receipt-text class="w-4 h-4 shrink-0" />
                                     <span>Cetak Ulang Struk Thermal</span>
@@ -892,7 +892,7 @@
 
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 @if($activeBooking)
-                                    <a href="{{ route('kasir.struk', $activeBooking->id) }}" target="_blank"
+                                    <a href="{{ route('kasir.struk', $activeBooking->id) }}" target="_blank" rel="noopener noreferrer"
                                        class="print:hidden py-3 px-4 rounded-xl bg-[#1a146b] hover:bg-[#25207c] text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors shadow-xs">
                                         <x-lucide-receipt-text class="w-5 h-5 shrink-0" />
                                         <span>Cetak Struk Thermal (58/80mm)</span>
