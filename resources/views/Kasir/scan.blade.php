@@ -44,20 +44,11 @@
     <!-- Subheader Strip -->
     <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
-            <div class="flex items-center gap-2 mb-1.5">
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#acf847] text-[#102000] text-[11px] font-extrabold uppercase tracking-wider">
-                    SPRINT 4 • CHECK-IN POS
-                </span>
-                <span class="text-xs text-[#474651] flex items-center gap-1 font-medium">
-                    <x-lucide-camera class="w-4 h-4 text-[#416900] shrink-0" />
-                    HTML5-QRCode Camera Scanner
-                </span>
-            </div>
             <h1 class="text-2xl lg:text-3xl font-headline font-extrabold text-[#0b1c30] tracking-tight">
                 Pemindai Kamera QR Code &amp; Check-in
             </h1>
             <p class="text-sm text-[#474651] mt-1 max-w-2xl">
-                Arahkan kamera ke QR Code tiket e-booking pelanggan untuk deteksi instan, atau gunakan opsi input alternatif token manual 6 karakter.
+                Arahkan kamera ke QR Code tiket pelanggan untuk deteksi instan, atau masukkan token manual 6 karakter.
             </p>
         </div>
 

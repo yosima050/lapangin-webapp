@@ -17,17 +17,11 @@
     <!-- Subheader Strip -->
     <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
-            <div class="flex items-center gap-2 mb-1.5">
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#acf847] text-[#102000] text-[11px] font-extrabold uppercase tracking-wider">
-                    OPERASIONAL KASIR POS
-                </span>
-                <span class="text-xs text-[#474651]">Meja Resepsionis #01 • Sesi Kasir Berjalan</span>
-            </div>
             <h1 class="text-2xl lg:text-3xl font-headline font-extrabold text-[#0b1c30] tracking-tight">
                 Transaksi &amp; Rekonsiliasi Tutup Shift
             </h1>
             <p class="text-sm text-[#474651] mt-1">
-                Pantau seluruh penerimaan kas masuk, pembayaran QRIS/EDC, dan lakukan verifikasi fisik uang kas sebelum pergantian shift.
+                Pantau penerimaan kas tunai maupun non-tunai, lalu cocokkan uang fisik laci kas sebelum pergantian shift.
             </p>
         </div>
 
@@ -46,7 +40,7 @@
                 <span class="text-3xl font-headline font-black text-[#0b1c30]">{{ $totalTransaksi }}</span>
                 <span class="text-xs font-semibold text-[#416900]">Pesanan</span>
             </div>
-            <span class="text-[10px] text-[#777682] mt-1">100% tersimpan di database</span>
+            <span class="text-[10px] text-[#474651] mt-1">Tercatat pada sesi ini</span>
         </div>
 
         <div class="p-5 rounded-2xl bg-white shadow-sm border border-[#e5eeff] flex flex-col justify-between">
@@ -80,7 +74,7 @@
         <div class="xl:col-span-8 bg-white rounded-2xl p-6 shadow-sm border border-[#e5eeff] flex flex-col gap-4">
             <div class="flex items-center justify-between pb-3 border-b border-[#eff4ff]">
                 <h2 class="text-base font-bold text-[#0b1c30]">Daftar Transaksi Sesi Kasir ({{ $transaksis->count() }})</h2>
-                <span class="text-xs text-[#777682]">Live Data PostgreSQL</span>
+                <span class="text-xs text-[#474651]">Diperbarui otomatis</span>
             </div>
 
             <div class="overflow-x-auto">
@@ -152,8 +146,8 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="px-4 py-6 text-center text-[#777682]">
-                                    Belum ada transaksi tercatat dalam database.
+                                <td colspan="7" class="px-4 py-6 text-center text-[#474651]">
+                                    Belum ada transaksi tercatat pada sesi ini.
                                 </td>
                             </tr>
                         @endforelse

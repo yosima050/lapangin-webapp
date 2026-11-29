@@ -8,17 +8,11 @@
     {{-- Top Heading & Status Indicator --}}
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-200">
         <div>
-            <div class="flex items-center gap-2 mb-1">
-                <span class="w-2.5 h-2.5 rounded-full bg-[#416900]"></span>
-                <span class="text-xs font-black uppercase tracking-wider text-[#416900]">
-                    TERMINAL POS SCANNER AKTIF
-                </span>
-            </div>
             <h1 class="text-2xl sm:text-3xl font-headline font-black text-[#0b1c30] tracking-tight">
                 Scan Tiket &amp; Validasi Pelunasan
             </h1>
-            <p class="text-xs sm:text-sm text-gray-500 mt-1">
-                Arahkan barcode scanner USB/Wireless HID ke tiket pelanggan. Sistem otomatis mendeteksi kode dan mencetak struk thermal.
+            <p class="text-xs sm:text-sm text-[#474651] mt-1">
+                Arahkan pemindai barcode ke tiket pelanggan untuk memvalidasi kehadiran dan mencetak struk secara langsung.
             </p>
         </div>
 

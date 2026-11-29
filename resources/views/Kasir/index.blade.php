@@ -75,15 +75,6 @@
     <!-- Subheader Strip -->
     <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
-            <div class="flex items-center gap-2 mb-1.5">
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#acf847] text-[#102000] text-[11px] font-extrabold uppercase tracking-wider">
-                    POS OPERASIONAL
-                </span>
-                <span class="text-xs text-[#474651] flex items-center gap-1 font-medium">
-                    <x-lucide-refresh-cw class="w-4 h-4 text-[#416900] shrink-0" />
-                    Database Real-Time LapangIn
-                </span>
-            </div>
             <h1 class="text-2xl lg:text-3xl font-headline font-extrabold text-[#0b1c30] tracking-tight">
                 Validasi Check-in &amp; Pelunasan Kasir
             </h1>

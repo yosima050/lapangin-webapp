@@ -219,15 +219,17 @@ html {
     background-color: rgba(26, 20, 107, 0.42);
 }
 
-/* Hilangkan background biru/kuning pucat bawaan Chrome Autofill */
+/* Hilangkan background biru/kuning pucat bawaan Chrome Autofill tanpa mematahkan sudut rounded */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
 textarea:-webkit-autofill,
 select:-webkit-autofill {
     -webkit-text-fill-color: #0b1c30;
-    -webkit-box-shadow: 0 0 0 1000px #eff4ff inset;
-    transition: background-color 9999s ease-in-out 0s;
+    caret-color: #0b1c30;
+    border-radius: inherit;
+    background-clip: padding-box;
+    transition: background-color 999999s ease-in-out 0s, color 999999s ease-in-out 0s;
 }
 
 /* Global Custom Toast Notification (Pengganti alert() bawaan browser) */

@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Kasir • LapangIn')</title>
-    <link rel="icon" type="image/png" href="{{ asset('images/02_Icon_App.png') }}">
-    <link rel="shortcut icon" href="{{ asset('images/02_Icon_App.png') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('images/02_Icon_App.svg') }}">
+    <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('images/02_Icon_App.png') }}">
     <link rel="apple-touch-icon" href="{{ asset('images/02_Icon_App.png') }}">
 
     <!-- Google Fonts -->
@@ -97,7 +97,7 @@
                     <span :class="sidebarCollapsed ? 'lg:hidden' : ''">
                         <x-application-logo class="h-8 w-auto" />
                     </span>
-                    <img src="{{ asset('images/02_Icon_App.png') }}"
+                    <img src="{{ asset('images/02_Icon_App.svg') }}"
                          alt="LapangIn"
                          width="36"
                          height="36"

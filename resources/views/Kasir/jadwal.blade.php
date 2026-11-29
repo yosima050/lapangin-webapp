@@ -64,11 +64,6 @@
     <!-- Subheader Strip -->
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-            <div class="flex items-center gap-2 mb-1.5">
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#acf847] text-[#102000] text-[11px] font-extrabold uppercase tracking-wider">
-                    POS OPERASIONAL MEJA DEPAN
-                </span>
-            </div>
             <h1 class="text-2xl lg:text-3xl font-headline font-extrabold text-[#0b1c30] tracking-tight">
                 Jadwal Lapangan &amp; Booking Walk-in
             </h1>
@@ -94,7 +89,7 @@
             <button type="button" @click="document.getElementById('input-pemesan').focus(); document.getElementById('walkin-form-card').scrollIntoView({ behavior: 'smooth' });"
                     class="flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#acf847] text-[#102000] hover:bg-[#91db2a] font-headline font-extrabold text-xs shadow-md transition-all active:scale-95 cursor-pointer">
                 <x-lucide-circle-plus class="w-5 h-5 font-bold shrink-0" />
-                <span>+ Buat Booking Walk-in Baru</span>
+                <span>Buat Booking Walk-in</span>
             </button>
         </div>
     </div>
