@@ -222,8 +222,9 @@
                 @php
                     $adminNotifPendingReschedule = $adminNotifPendingReschedule ?? 0;
                     $adminNotifTodayCount = $adminNotifTodayCount ?? 0;
-                    $adminNotifRecentBookings = $adminNotifRecentBookings ?? collect();
+                    $adminNotifRecentBookings = is_array($adminNotifRecentBookings ?? null) ? $adminNotifRecentBookings : [];
                     $adminNotifTotalBadge = $adminNotifTotalBadge ?? 0;
+                    $adminNotifLatestId = $adminNotifRecentBookings[0]['id'] ?? 'none';
                 @endphp
 
                 <div class="flex items-center gap-1 text-[#474651]">
@@ -232,7 +233,7 @@
                          x-data="{
                              notifOpen: false,
                              badgeCount: {{ $adminNotifTotalBadge }},
-                             seenKey: 'lapangin_admin_notif_seen_{{ $adminNotifRecentBookings->first()?->id ?? 'none' }}_{{ $adminNotifPendingReschedule }}',
+                             seenKey: 'lapangin_admin_notif_seen_{{ $adminNotifLatestId }}_{{ $adminNotifPendingReschedule }}',
                              hasUnread: false,
                              init() {
                                  this.hasUnread = this.badgeCount > 0 && localStorage.getItem(this.seenKey) !== '1';
@@ -301,35 +302,27 @@
 
                             <div class="max-h-72 overflow-y-auto divide-y divide-gray-100 scrollbar-none">
                                 @forelse ($adminNotifRecentBookings as $nb)
-                                    @php
-                                        $nbCustomer = $nb->pelanggan?->nama ?? $nb->nama_tamu ?? 'Pelanggan';
-                                        $nbCourt = $nb->lapangan?->nama ?? 'Lapangan';
-                                        $nbStatus = $nb->status_pembayaran ?? $nb->status;
-                                        $nbIsPaid = in_array($nbStatus, ['lunas_online', 'lunas_kasir', 'lunas'], true);
-                                        $nbIsDp = in_array($nbStatus, ['dp_terverifikasi', 'dp_lunas'], true);
-                                        $nbIsCancelled = ($nb->status === 'dibatalkan');
-                                    @endphp
                                     <a href="{{ route('admin.laporan.index') }}"
                                        class="flex items-start justify-between gap-3 px-4 py-3 hover:bg-[#f8faff] transition">
                                         <div class="min-w-0">
-                                            <p class="text-xs font-bold text-[#0b1c30] truncate">{{ $nbCustomer }}</p>
-                                            <p class="text-[11px] text-gray-600 truncate mt-0.5">{{ $nbCourt }}</p>
+                                            <p class="text-xs font-bold text-[#0b1c30] truncate">{{ $nb['customer'] ?? 'Pelanggan' }}</p>
+                                            <p class="text-[11px] text-gray-600 truncate mt-0.5">{{ $nb['court'] ?? 'Lapangan' }}</p>
                                             <p class="text-[10px] text-gray-500 mt-0.5">
-                                                {{ \Carbon\Carbon::parse($nb->tanggal)->locale('id')->translatedFormat('d M Y') }} &middot; {{ substr((string) $nb->jam_mulai, 0, 5) }}–{{ substr((string) $nb->jam_selesai, 0, 5) }} WIB
+                                                {{ $nb['tanggal_label'] ?? '-' }} &middot; {{ $nb['jam_label'] ?? '-' }}
                                             </p>
                                         </div>
                                         <div class="text-right shrink-0">
-                                            @if ($nbIsCancelled)
+                                            @if (($nb['status_type'] ?? '') === 'cancelled')
                                                 <span class="inline-block px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 text-[10px] font-bold">Batal</span>
-                                            @elseif ($nbIsPaid)
+                                            @elseif (($nb['status_type'] ?? '') === 'paid')
                                                 <span class="inline-block px-2 py-0.5 rounded-md bg-[#eaf7d8] text-[#416900] text-[10px] font-bold">Lunas</span>
-                                            @elseif ($nbIsDp)
+                                            @elseif (($nb['status_type'] ?? '') === 'dp')
                                                 <span class="inline-block px-2 py-0.5 rounded-md bg-[#eff4ff] text-[#1a146b] text-[10px] font-bold">DP 50%</span>
                                             @else
                                                 <span class="inline-block px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 text-[10px] font-bold">Menunggu</span>
                                             @endif
                                             <p class="text-[10px] text-gray-600 mt-1">
-                                                {{ $nb->created_at?->locale('id')->diffForHumans() }}
+                                                {{ $nb['time_ago'] ?? '' }}
                                             </p>
                                         </div>
                                     </a>

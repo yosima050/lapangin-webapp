@@ -89,10 +89,9 @@
             this.selectedCalendarDate = dateObj.dateStr;
             this.selectedDateEvents = dateObj.events || [];
             
-            const dateInput = document.getElementById('tanggal');
-            if (dateInput) {
-                dateInput.value = dateObj.dateStr;
-            }
+            window.dispatchEvent(new CustomEvent('set-admin-date', {
+                detail: { id: 'tanggal', value: dateObj.dateStr }
+            }));
         }
     }">
 
@@ -307,6 +306,12 @@
             </p>
         </div>
 
+        @php
+            $hkLapanganCreateOptions = collect([
+                ['value' => 'all', 'label' => 'Semua Lapangan (Terapkan ke Semua)'],
+            ])->merge($lapangans->map(fn($l) => ['value' => (string) $l->id, 'label' => $l->nama]))->values()->all();
+            $hkLapanganEditOptions = $lapangans->map(fn($l) => ['value' => (string) $l->id, 'label' => $l->nama])->values()->all();
+        @endphp
         <form action="{{ route('admin.harga-khusus.store') }}" method="POST" class="p-6">
             @csrf
 
@@ -316,26 +321,29 @@
                     <label for="lapangan_id" class="block text-sm font-semibold text-[#474651] mb-2">
                         Lapangan
                     </label>
-                    <select name="lapangan_id" id="lapangan_id" required
-                        class="w-full rounded-xl border border-[#d8deeb] bg-white px-4 py-3 text-sm text-[#0b1c30] focus:outline-none focus:ring-2 focus:ring-[#1a146b]">
-                        <option value="">Pilih lapangan</option>
-                        <option value="all" class="font-bold text-[#1a146b]" @selected(old('lapangan_id') == 'all')>⭐ Semua Lapangan (Terapkan ke Semua)</option>
-                        @foreach ($lapangans as $lapangan)
-                            <option value="{{ $lapangan->id }}"
-                                @selected(old('lapangan_id') == $lapangan->id)>
-                                {{ $lapangan->nama }}
-                            </option>
-                        @endforeach
-                    </select>
+                    <x-admin.select
+                        id="lapangan_id"
+                        name="lapangan_id"
+                        :value="old('lapangan_id', '')"
+                        placeholder="Pilih lapangan"
+                        :required="true"
+                        variant="white"
+                        :options="$hkLapanganCreateOptions"
+                    />
                 </div>
 
                 <div>
                     <label for="tanggal" class="block text-sm font-semibold text-[#474651] mb-2">
                         Tanggal
                     </label>
-                    <input type="date" name="tanggal" id="tanggal"
-                        value="{{ old('tanggal') }}" required
-                        class="w-full rounded-xl border border-[#d8deeb] bg-white px-4 py-3 text-sm text-[#0b1c30] focus:outline-none focus:ring-2 focus:ring-[#1a146b]">
+                    <x-admin.date-picker
+                        id="tanggal"
+                        name="tanggal"
+                        :value="old('tanggal', '')"
+                        placeholder="Pilih tanggal"
+                        :required="true"
+                        variant="white"
+                    />
                 </div>
 
                 <div>
@@ -346,25 +354,33 @@
                         min="0" max="9999999999.99" step="0.01"
                         value="{{ old('harga') }}"
                         placeholder="Contoh: 175000" required
-                        class="w-full rounded-xl border border-[#d8deeb] bg-white px-4 py-3 text-sm text-[#0b1c30] focus:outline-none focus:ring-2 focus:ring-[#1a146b]">
+                        class="w-full rounded-xl border border-[#d8deeb] bg-white px-4 py-2.5 text-sm text-[#0b1c30] focus:outline-none focus:ring-2 focus:ring-[#1a146b]">
                 </div>
 
                 <div>
                     <label for="jam_mulai" class="block text-sm font-semibold text-[#474651] mb-2">
                         Jam Mulai
                     </label>
-                    <input type="time" name="jam_mulai" id="jam_mulai"
-                        value="{{ old('jam_mulai', '07:00') }}" required
-                        class="w-full rounded-xl border border-[#d8deeb] bg-white px-4 py-3 text-sm text-[#0b1c30] focus:outline-none focus:ring-2 focus:ring-[#1a146b]">
+                    <x-admin.time-picker
+                        id="jam_mulai"
+                        name="jam_mulai"
+                        :value="old('jam_mulai', '07:00')"
+                        :required="true"
+                        variant="white"
+                    />
                 </div>
 
                 <div>
                     <label for="jam_selesai" class="block text-sm font-semibold text-[#474651] mb-2">
                         Jam Selesai
                     </label>
-                    <input type="time" name="jam_selesai" id="jam_selesai"
-                        value="{{ old('jam_selesai', '23:00') }}" required
-                        class="w-full rounded-xl border border-[#d8deeb] bg-white px-4 py-3 text-sm text-[#0b1c30] focus:outline-none focus:ring-2 focus:ring-[#1a146b]">
+                    <x-admin.time-picker
+                        id="jam_selesai"
+                        name="jam_selesai"
+                        :value="old('jam_selesai', '23:00')"
+                        :required="true"
+                        variant="white"
+                    />
                 </div>
 
                 <div>
@@ -654,31 +670,48 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                         <label for="edit_lapangan_id" class="block text-xs font-semibold text-[#474651] mb-1.5">Lapangan</label>
-                        <select id="edit_lapangan_id" name="lapangan_id" x-model="editData.lapangan_id" required
-                                class="w-full rounded-xl border border-[#d8deeb] bg-white px-3 py-2.5 text-sm text-[#0b1c30] focus:ring-2 focus:ring-[#1a146b] outline-none">
-                            <option value="">Pilih lapangan</option>
-                            @foreach ($lapangans as $lapangan)
-                                <option value="{{ $lapangan->id }}">{{ $lapangan->nama }}</option>
-                            @endforeach
-                        </select>
+                        <x-admin.select
+                            id="edit_lapangan_id"
+                            name="lapangan_id"
+                            x-model="editData.lapangan_id"
+                            placeholder="Pilih lapangan"
+                            :required="true"
+                            variant="white"
+                            :options="$hkLapanganEditOptions"
+                        />
                     </div>
 
                     <div>
                         <label for="edit_tanggal" class="block text-xs font-semibold text-[#474651] mb-1.5">Tanggal</label>
-                        <input id="edit_tanggal" type="date" name="tanggal" x-model="editData.tanggal" required
-                               class="w-full rounded-xl border border-[#d8deeb] bg-white px-3 py-2.5 text-sm text-[#0b1c30] focus:ring-2 focus:ring-[#1a146b] outline-none">
+                        <x-admin.date-picker
+                            id="edit_tanggal"
+                            name="tanggal"
+                            x-model="editData.tanggal"
+                            :required="true"
+                            variant="white"
+                        />
                     </div>
 
                     <div>
                         <label for="edit_jam_mulai" class="block text-xs font-semibold text-[#474651] mb-1.5">Jam Mulai</label>
-                        <input id="edit_jam_mulai" type="time" name="jam_mulai" x-model="editData.jam_mulai" required
-                               class="w-full rounded-xl border border-[#d8deeb] bg-white px-3 py-2.5 text-sm text-[#0b1c30] focus:ring-2 focus:ring-[#1a146b] outline-none">
+                        <x-admin.time-picker
+                            id="edit_jam_mulai"
+                            name="jam_mulai"
+                            x-model="editData.jam_mulai"
+                            :required="true"
+                            variant="white"
+                        />
                     </div>
 
                     <div>
                         <label for="edit_jam_selesai" class="block text-xs font-semibold text-[#474651] mb-1.5">Jam Selesai</label>
-                        <input id="edit_jam_selesai" type="time" name="jam_selesai" x-model="editData.jam_selesai" required
-                               class="w-full rounded-xl border border-[#d8deeb] bg-white px-3 py-2.5 text-sm text-[#0b1c30] focus:ring-2 focus:ring-[#1a146b] outline-none">
+                        <x-admin.time-picker
+                            id="edit_jam_selesai"
+                            name="jam_selesai"
+                            x-model="editData.jam_selesai"
+                            :required="true"
+                            variant="white"
+                        />
                     </div>
 
                     <div>

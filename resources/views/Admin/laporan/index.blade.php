@@ -72,23 +72,40 @@
 
                 <div>
                     <label for="laporan_start_date" class="block text-[11px] font-bold text-gray-600 uppercase tracking-wider mb-1">Dari Tanggal</label>
-                    <input id="laporan_start_date" type="date" name="start_date" value="{{ request('start_date', $startDate) }}"
-                           class="w-full text-xs font-medium px-3 py-2 rounded-xl border border-gray-200 focus:outline-none focus:border-[#1a146b] focus:ring-1 focus:ring-[#1a146b]">
+                    <x-admin.date-picker
+                        id="laporan_start_date"
+                        name="start_date"
+                        :value="request('start_date', $startDate)"
+                        variant="white"
+                        size="sm"
+                    />
                 </div>
 
                 <div>
                     <label for="laporan_end_date" class="block text-[11px] font-bold text-gray-600 uppercase tracking-wider mb-1">Sampai Tanggal</label>
-                    <input id="laporan_end_date" type="date" name="end_date" value="{{ request('end_date', $endDate) }}"
-                           class="w-full text-xs font-medium px-3 py-2 rounded-xl border border-gray-200 focus:outline-none focus:border-[#1a146b] focus:ring-1 focus:ring-[#1a146b]">
+                    <x-admin.date-picker
+                        id="laporan_end_date"
+                        name="end_date"
+                        :value="request('end_date', $endDate)"
+                        variant="white"
+                        size="sm"
+                    />
                 </div>
 
                 <div>
                     <label for="laporan_metode" class="block text-[11px] font-bold text-gray-600 uppercase tracking-wider mb-1">Saluran Pembayaran</label>
-                    <select id="laporan_metode" name="metode" class="w-full text-xs font-medium px-3 py-2 rounded-xl border border-gray-200 focus:outline-none focus:border-[#1a146b] focus:ring-1 focus:ring-[#1a146b]">
-                        <option value="all" {{ $metodeFilter === 'all' ? 'selected' : '' }}>Semua Saluran (Online &amp; Tunai)</option>
-                        <option value="online" {{ $metodeFilter === 'online' ? 'selected' : '' }}>Hanya Midtrans Online</option>
-                        <option value="tunai" {{ $metodeFilter === 'tunai' ? 'selected' : '' }}>Hanya Kas Meja Kasir (Tunai)</option>
-                    </select>
+                    <x-admin.select
+                        id="laporan_metode"
+                        name="metode"
+                        :value="$metodeFilter"
+                        variant="white"
+                        size="sm"
+                        :options="[
+                            ['value' => 'all', 'label' => 'Semua Saluran (Online & Tunai)'],
+                            ['value' => 'online', 'label' => 'Hanya Midtrans Online'],
+                            ['value' => 'tunai', 'label' => 'Hanya Kas Meja Kasir (Tunai)'],
+                        ]"
+                    />
                 </div>
 
                 <div class="flex items-center gap-2">

@@ -43,26 +43,29 @@ class PegawaiController extends Controller
             'nama' => 'required|string|max:100',
             'email' => 'required|email|unique:pelanggans,email',
             'password' => 'required|string|min:8',
+            'role' => ['nullable', 'in:kasir,admin'],
             'no_hp' => 'nullable|string|max:20',
         ]);
 
-        $kasir = new Pelanggan();
-        $kasir->nama = $validated['nama'];
-        $kasir->email = $validated['email'];
-        $kasir->password_hash = Hash::make($validated['password']);
-        $kasir->role = 'kasir';
+        $pegawai = new Pelanggan();
+        $pegawai->nama = $validated['nama'];
+        $pegawai->email = $validated['email'];
+        $pegawai->password_hash = Hash::make($validated['password']);
+        $pegawai->role = $validated['role'] ?? 'kasir';
 
         if (array_key_exists('no_hp', $validated)) {
-            $kasir->no_hp = $validated['no_hp'] ?: null;
+            $pegawai->no_hp = $validated['no_hp'] ?: null;
         }
 
-        $kasir->save();
+        $pegawai->save();
+
+        $roleLabel = $pegawai->role === 'admin' ? 'admin' : 'kasir';
 
         return redirect()
             ->route('admin.pegawai.index')
             ->with(
                 'success',
-                "Akun kasir {$kasir->nama} berhasil dibuat."
+                "Akun {$roleLabel} {$pegawai->nama} berhasil dibuat."
             );
     }
 

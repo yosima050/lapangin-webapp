@@ -18,23 +18,28 @@
             <p class="text-sm text-[#474651] mt-1">Tentukan tarif sewa per jam untuk jadwal weekday, weekend, atau tanggal khusus.</p>
         </div>
 
+        @php
+            $lapanganSelectOptions = $lapangans->map(fn($lap) => [
+                'value' => (string) $lap->id,
+                'label' => $lap->nama . ' (' . $lap->kategori . ')',
+            ])->values()->all();
+        @endphp
         <div class="bg-white rounded-2xl border border-[#e5eeff] shadow-sm p-6 sm:p-8">
             <form action="{{ route('admin.harga.store') }}" method="POST" class="space-y-5" x-data="{ submitting: false }" @submit="submitting = true">
                 @csrf
 
                 <div>
-                    <label for="lapangan_id" class="block text-xs font-bold uppercase tracking-wider text-[#0b1c30]">
+                    <label for="lapangan_id" class="block text-xs font-bold uppercase tracking-wider text-[#0b1c30] mb-2">
                         Pilih Lapangan <span class="text-rose-600">*</span>
                     </label>
-                    <select name="lapangan_id" id="lapangan_id" required
-                            class="mt-2 w-full rounded-xl border border-[#dce9ff] bg-[#eff4ff] px-4 py-3 text-sm font-medium text-[#0b1c30] focus:bg-white focus:border-[#1a146b] focus:ring-2 focus:ring-[#acf847] outline-none transition @error('lapangan_id') border-rose-500 @enderror">
-                        <option value="">Pilih Lapangan</option>
-                        @foreach ($lapangans as $lap)
-                            <option value="{{ $lap->id }}" {{ (old('lapangan_id', $selectedLapanganId) == $lap->id) ? 'selected' : '' }}>
-                                {{ $lap->nama }} ({{ $lap->kategori }})
-                            </option>
-                        @endforeach
-                    </select>
+                    <x-admin.select
+                        id="lapangan_id"
+                        name="lapangan_id"
+                        :value="old('lapangan_id', $selectedLapanganId ?? '')"
+                        placeholder="Pilih Lapangan"
+                        :required="true"
+                        :options="$lapanganSelectOptions"
+                    />
                     @error('lapangan_id')
                         <p class="text-xs text-rose-600 mt-1 font-medium">{{ $message }}</p>
                     @enderror
@@ -42,25 +47,35 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label for="jenis_hari" class="block text-xs font-bold uppercase tracking-wider text-[#0b1c30]">
+                        <label for="jenis_hari" class="block text-xs font-bold uppercase tracking-wider text-[#0b1c30] mb-2">
                             Jenis Hari <span class="text-rose-600">*</span>
                         </label>
-                        <select name="jenis_hari" id="jenis_hari" required
-                                class="mt-2 w-full rounded-xl border border-[#dce9ff] bg-[#eff4ff] px-4 py-3 text-sm font-medium text-[#0b1c30] focus:bg-white focus:border-[#1a146b] focus:ring-2 focus:ring-[#acf847] outline-none transition @error('jenis_hari') border-rose-500 @enderror">
-                            <option value="weekday" {{ old('jenis_hari') == 'weekday' ? 'selected' : '' }}>Weekday (Senin–Jumat)</option>
-                            <option value="weekend" {{ old('jenis_hari') == 'weekend' ? 'selected' : '' }}>Weekend (Sabtu–Minggu)</option>
-                        </select>
+                        <x-admin.select
+                            id="jenis_hari"
+                            name="jenis_hari"
+                            :value="old('jenis_hari', 'weekday')"
+                            :required="true"
+                            :options="[
+                                ['value' => 'weekday', 'label' => 'Weekday (Senin–Jumat)'],
+                                ['value' => 'weekend', 'label' => 'Weekend (Sabtu–Minggu)'],
+                            ]"
+                        />
                         @error('jenis_hari')
                             <p class="text-xs text-rose-600 mt-1 font-medium">{{ $message }}</p>
                         @enderror
                     </div>
 
                     <div>
-                        <label for="tanggal_khusus" class="block text-xs font-bold uppercase tracking-wider text-[#0b1c30]">
+                        <label for="tanggal_khusus" class="block text-xs font-bold uppercase tracking-wider text-[#0b1c30] mb-2">
                             Tanggal Merah (Opsional)
                         </label>
-                        <input type="date" name="tanggal_khusus" id="tanggal_khusus" value="{{ old('tanggal_khusus') }}"
-                               class="mt-2 w-full rounded-xl border border-[#dce9ff] bg-[#eff4ff] px-4 py-2.5 text-sm font-medium text-[#0b1c30] focus:bg-white focus:border-[#1a146b] focus:ring-2 focus:ring-[#acf847] outline-none transition @error('tanggal_khusus') border-rose-500 @enderror">
+                        <x-admin.date-picker
+                            id="tanggal_khusus"
+                            name="tanggal_khusus"
+                            :value="old('tanggal_khusus', '')"
+                            placeholder="Opsional (Tanggal Merah)"
+                            :clearable="true"
+                        />
                         @error('tanggal_khusus')
                             <p class="text-xs text-rose-600 mt-1 font-medium">{{ $message }}</p>
                         @enderror
@@ -69,22 +84,30 @@
 
                 <div class="grid grid-cols-2 gap-4">
                     <div>
-                        <label for="jam_mulai" class="block text-xs font-bold uppercase tracking-wider text-[#0b1c30]">
+                        <label for="jam_mulai" class="block text-xs font-bold uppercase tracking-wider text-[#0b1c30] mb-2">
                             Jam Mulai <span class="text-rose-600">*</span>
                         </label>
-                        <input type="time" name="jam_mulai" id="jam_mulai" value="{{ old('jam_mulai', '08:00') }}" required
-                               class="mt-2 w-full rounded-xl border border-[#dce9ff] bg-[#eff4ff] px-4 py-3 text-sm font-medium text-[#0b1c30] focus:bg-white focus:border-[#1a146b] focus:ring-2 focus:ring-[#acf847] outline-none transition @error('jam_mulai') border-rose-500 @enderror">
+                        <x-admin.time-picker
+                            id="jam_mulai"
+                            name="jam_mulai"
+                            :value="old('jam_mulai', '08:00')"
+                            :required="true"
+                        />
                         @error('jam_mulai')
                             <p class="text-xs text-rose-600 mt-1 font-medium">{{ $message }}</p>
                         @enderror
                     </div>
 
                     <div>
-                        <label for="jam_selesai" class="block text-xs font-bold uppercase tracking-wider text-[#0b1c30]">
+                        <label for="jam_selesai" class="block text-xs font-bold uppercase tracking-wider text-[#0b1c30] mb-2">
                             Jam Selesai <span class="text-rose-600">*</span>
                         </label>
-                        <input type="time" name="jam_selesai" id="jam_selesai" value="{{ old('jam_selesai', '23:00') }}" required
-                               class="mt-2 w-full rounded-xl border border-[#dce9ff] bg-[#eff4ff] px-4 py-3 text-sm font-medium text-[#0b1c30] focus:bg-white focus:border-[#1a146b] focus:ring-2 focus:ring-[#acf847] outline-none transition @error('jam_selesai') border-rose-500 @enderror">
+                        <x-admin.time-picker
+                            id="jam_selesai"
+                            name="jam_selesai"
+                            :value="old('jam_selesai', '23:00')"
+                            :required="true"
+                        />
                         @error('jam_selesai')
                             <p class="text-xs text-rose-600 mt-1 font-medium">{{ $message }}</p>
                         @enderror

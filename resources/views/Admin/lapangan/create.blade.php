@@ -65,8 +65,13 @@
                             <label for="jam_buka" class="block font-bold text-[#0b1c30] uppercase text-[11px] tracking-wider mb-1.5">
                                 Jam Buka <span class="text-[#ba1a1a]">*</span>
                             </label>
-                            <input type="time" name="jam_buka" id="jam_buka" value="{{ old('jam_buka', '08:00') }}" required
-                                   class="w-full rounded-xl bg-[#eff4ff] border border-[#e5eeff] px-3 py-3 text-xs font-semibold text-[#0b1c30] focus:bg-white focus:ring-2 focus:ring-[#acf847] outline-none transition @error('jam_buka') border-[#ba1a1a] @enderror">
+                            <x-admin.time-picker
+                                id="jam_buka"
+                                name="jam_buka"
+                                :value="old('jam_buka', '08:00')"
+                                :required="true"
+                                size="sm"
+                            />
                             @error('jam_buka')
                                 <p class="text-xs text-[#ba1a1a] mt-1 font-medium">{{ $message }}</p>
                             @enderror
@@ -76,8 +81,13 @@
                             <label for="jam_tutup" class="block font-bold text-[#0b1c30] uppercase text-[11px] tracking-wider mb-1.5">
                                 Jam Tutup <span class="text-[#ba1a1a]">*</span>
                             </label>
-                            <input type="time" name="jam_tutup" id="jam_tutup" value="{{ old('jam_tutup', '23:00') }}" required
-                                   class="w-full rounded-xl bg-[#eff4ff] border border-[#e5eeff] px-3 py-3 text-xs font-semibold text-[#0b1c30] focus:bg-white focus:ring-2 focus:ring-[#acf847] outline-none transition @error('jam_tutup') border-[#ba1a1a] @enderror">
+                            <x-admin.time-picker
+                                id="jam_tutup"
+                                name="jam_tutup"
+                                :value="old('jam_tutup', '23:00')"
+                                :required="true"
+                                size="sm"
+                            />
                             @error('jam_tutup')
                                 <p class="text-xs text-[#ba1a1a] mt-1 font-medium">{{ $message }}</p>
                             @enderror
@@ -230,8 +240,15 @@
                         <label for="tanggal_khusus" class="block font-bold text-[#0b1c30] mb-1">
                             Pilih Tanggal Merah
                         </label>
-                        <input type="date" name="tanggal_khusus" id="tanggal_khusus" value="{{ old('tanggal_khusus') }}"
-                               class="w-full rounded-xl border border-[#dce9ff] px-4 py-2.5 text-xs bg-white text-[#0b1c30] font-semibold focus:ring-2 focus:ring-[#acf847] outline-none transition @error('tanggal_khusus') border-[#ba1a1a] @enderror">
+                        <x-admin.date-picker
+                            id="tanggal_khusus"
+                            name="tanggal_khusus"
+                            :value="old('tanggal_khusus', '')"
+                            placeholder="Opsional (Tanggal Merah)"
+                            :clearable="true"
+                            variant="white"
+                            size="sm"
+                        />
                         @error('tanggal_khusus')
                             <p class="text-xs text-[#ba1a1a] mt-1 font-medium">{{ $message }}</p>
                         @enderror

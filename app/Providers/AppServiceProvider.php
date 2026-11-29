@@ -63,9 +63,9 @@ class AppServiceProvider extends ServiceProvider
                     'nama' => $nama,
                 ]);
         });
-        // View Composer ber-cache (30 detik) untuk notifikasi header panel Admin
+        // View Composer ber-cache (30 detik) untuk notifikasi header panel Admin (pure array agar aman di Laravel 13 cache)
         View::composer('layouts.admin', function (\Illuminate\View\View $view) {
-            $payload = Cache::remember('admin_layout_notifications_v1', now()->addSeconds(30), function () {
+            $payload = Cache::remember('admin_layout_notifications_v2', now()->addSeconds(30), function () {
                 try {
                     $todayWibStr = Carbon::now('Asia/Jakarta')->toDateString();
                     $pendingReschedule = Reschedule::where('status', 'pending')->count();
@@ -89,7 +89,31 @@ class AppServiceProvider extends ServiceProvider
                         ])
                         ->orderByDesc('created_at')
                         ->limit(5)
-                        ->get();
+                        ->get()
+                        ->map(function (Jadwal $nb): array {
+                            $nbStatus = $nb->status_pembayaran ?? $nb->status;
+                            if ($nb->status === 'dibatalkan') {
+                                $statusType = 'cancelled';
+                            } elseif (in_array($nbStatus, ['lunas_online', 'lunas_kasir', 'lunas'], true)) {
+                                $statusType = 'paid';
+                            } elseif (in_array($nbStatus, ['dp_terverifikasi', 'dp_lunas'], true)) {
+                                $statusType = 'dp';
+                            } else {
+                                $statusType = 'pending';
+                            }
+
+                            return [
+                                'id' => (string) $nb->id,
+                                'customer' => (string) ($nb->pelanggan?->nama ?? $nb->nama_tamu ?? 'Pelanggan'),
+                                'court' => (string) ($nb->lapangan?->nama ?? 'Lapangan'),
+                                'tanggal_label' => Carbon::parse($nb->tanggal)->locale('id')->translatedFormat('d M Y'),
+                                'jam_label' => substr((string) $nb->jam_mulai, 0, 5) . '–' . substr((string) $nb->jam_selesai, 0, 5) . ' WIB',
+                                'status_type' => $statusType,
+                                'time_ago' => (string) ($nb->created_at?->locale('id')->diffForHumans() ?? ''),
+                            ];
+                        })
+                        ->values()
+                        ->all();
 
                     return [
                         'adminNotifPendingReschedule' => $pendingReschedule,
@@ -101,7 +125,7 @@ class AppServiceProvider extends ServiceProvider
                     return [
                         'adminNotifPendingReschedule' => 0,
                         'adminNotifTodayCount' => 0,
-                        'adminNotifRecentBookings' => collect(),
+                        'adminNotifRecentBookings' => [],
                         'adminNotifTotalBadge' => 0,
                     ];
                 }

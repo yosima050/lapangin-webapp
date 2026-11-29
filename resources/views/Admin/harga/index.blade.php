@@ -39,31 +39,40 @@
         </div>
 
         {{-- Filter Box --}}
+        @php
+            $lapanganFilterOptions = collect([['value' => '', 'label' => 'Semua Lapangan']])
+                ->merge($lapangans->map(fn($lap) => ['value' => (string) $lap->id, 'label' => $lap->nama . ' (' . $lap->kategori . ')']))
+                ->values()
+                ->all();
+        @endphp
         <div class="bg-white p-5 sm:p-6 rounded-2xl border border-[#e5eeff] shadow-sm">
             <form method="GET" action="{{ route('admin.harga.index') }}" class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
                 <div>
                     <label for="lapangan_id" class="block text-xs font-bold uppercase tracking-wider text-[#0b1c30] mb-2">
                         Filter Lapangan
                     </label>
-                    <select name="lapangan_id" id="lapangan_id" class="w-full rounded-xl border border-[#dce9ff] bg-[#eff4ff] px-4 py-2.5 text-sm font-medium text-[#0b1c30] focus:bg-white focus:border-[#1a146b] focus:ring-2 focus:ring-[#1a146b]/20 outline-none transition">
-                        <option value="">Semua Lapangan</option>
-                        @foreach ($lapangans as $lap)
-                            <option value="{{ $lap->id }}" {{ request('lapangan_id') == $lap->id ? 'selected' : '' }}>
-                                {{ $lap->nama }} ({{ $lap->kategori }})
-                            </option>
-                        @endforeach
-                    </select>
+                    <x-admin.select
+                        id="lapangan_id"
+                        name="lapangan_id"
+                        :value="request('lapangan_id', '')"
+                        :options="$lapanganFilterOptions"
+                    />
                 </div>
 
                 <div>
                     <label for="jenis_hari" class="block text-xs font-bold uppercase tracking-wider text-[#0b1c30] mb-2">
                         Filter Jenis Hari
                     </label>
-                    <select name="jenis_hari" id="jenis_hari" class="w-full rounded-xl border border-[#dce9ff] bg-[#eff4ff] px-4 py-2.5 text-sm font-medium text-[#0b1c30] focus:bg-white focus:border-[#1a146b] focus:ring-2 focus:ring-[#1a146b]/20 outline-none transition">
-                        <option value="">Semua Hari</option>
-                        <option value="weekday" {{ request('jenis_hari') == 'weekday' ? 'selected' : '' }}>Weekday (Senin–Jumat)</option>
-                        <option value="weekend" {{ request('jenis_hari') == 'weekend' ? 'selected' : '' }}>Weekend (Sabtu–Minggu)</option>
-                    </select>
+                    <x-admin.select
+                        id="jenis_hari"
+                        name="jenis_hari"
+                        :value="request('jenis_hari', '')"
+                        :options="[
+                            ['value' => '', 'label' => 'Semua Hari'],
+                            ['value' => 'weekday', 'label' => 'Weekday (Senin–Jumat)'],
+                            ['value' => 'weekend', 'label' => 'Weekend (Sabtu–Minggu)'],
+                        ]"
+                    />
                 </div>
 
                 <div class="flex items-center gap-2">

@@ -20,6 +20,18 @@
         </div>
     @endif
 
+    @if (session('error'))
+        <div class="p-4 rounded-2xl bg-[#ffdad6] border border-[#ffb4ab] flex items-center justify-between shadow-xs" role="alert">
+            <div class="flex items-center gap-3">
+                <x-lucide-circle-alert class="w-5 h-5 text-[#ba1a1a] shrink-0" />
+                <span class="text-xs font-bold text-[#ba1a1a]">{{ session('error') }}</span>
+            </div>
+            <button type="button" @click="$el.parentElement.remove()" aria-label="Tutup peringatan" class="text-[#ba1a1a] hover:text-rose-900 cursor-pointer">
+                <x-lucide-x class="w-4 h-4 shrink-0" />
+            </button>
+        </div>
+    @endif
+
     @if ($errors->any())
         <div class="p-4 rounded-2xl bg-[#ffdad6] border border-[#ffb4ab] flex flex-col gap-1 shadow-xs">
             @foreach ($errors->all() as $err)
@@ -48,9 +60,9 @@
         </div>
 
         <button type="button" @click="document.getElementById('form-tambah-kasir').scrollIntoView({ behavior: 'smooth' })"
-                class="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1a146b] hover:bg-[#312e81] text-white font-headline font-bold text-xs shadow-md transition-all shrink-0">
+                class="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1a146b] hover:bg-[#312e81] text-white font-headline font-bold text-xs shadow-md transition-all shrink-0 cursor-pointer">
             <x-lucide-circle-plus class="w-4 h-4 text-[#acf847] shrink-0" />
-            <span>Tambah Kasir Baru</span>
+            <span>Tambah Pegawai Baru</span>
         </button>
     </div>
 
@@ -200,22 +212,23 @@
                                         @csrf
                                         @method('PATCH')
 
-                                        <select
-                                            name="role"
-                                            aria-label="Role {{ $pegawai->nama }}"
-                                            class="max-w-[190px] px-2.5 py-2 rounded-lg border border-[#e5eeff] bg-white text-[11px] font-bold text-[#1a146b]"
-                                        >
-                                            <option value="kasir" @selected($pegawai->role === 'kasir')>
-                                                Kasir / Staf Operasional
-                                            </option>
-                                            <option value="admin" @selected($pegawai->role === 'admin')>
-                                                Pemilik / Super Admin
-                                            </option>
-                                        </select>
+                                        <div class="w-48">
+                                            <x-admin.select
+                                                :id="'role_' . $pegawai->id"
+                                                name="role"
+                                                :value="$pegawai->role"
+                                                variant="white"
+                                                size="xs"
+                                                :options="[
+                                                    ['value' => 'kasir', 'label' => 'Kasir / Staf Operasional'],
+                                                    ['value' => 'admin', 'label' => 'Pemilik / Super Admin'],
+                                                ]"
+                                            />
+                                        </div>
 
                                         <button
                                             type="submit"
-                                            class="px-3 py-2 rounded-lg bg-[#eff4ff] hover:bg-[#dce9ff] text-[#1a146b] text-[11px] font-bold"
+                                            class="px-3 py-1.5 rounded-lg bg-[#eff4ff] hover:bg-[#dce9ff] text-[#1a146b] text-[11px] font-bold cursor-pointer transition"
                                         >
                                             Simpan
                                         </button>
@@ -288,12 +301,12 @@
         </div>
     </div>
 
-    <!-- Section 2: Form Tambah Kasir Baru -->
+    <!-- Section 2: Form Tambah Pegawai / Kasir Baru -->
     <div class="bg-white rounded-2xl p-6 shadow-sm border border-[#e5eeff] flex flex-col gap-5" id="form-tambah-kasir">
         <div class="flex items-center justify-between pb-3 border-b border-[#eff4ff]">
             <div class="flex items-center gap-2.5">
                 <x-lucide-user-plus class="w-5 h-5 text-[#1a146b] shrink-0" />
-                <h2 class="text-base font-bold text-[#0b1c30]">Form Tambah Kasir Baru</h2>
+                <h2 class="text-base font-bold text-[#0b1c30]">Form Tambah Pegawai Baru</h2>
             </div>
         </div>
 
@@ -332,23 +345,29 @@
                 </div>
 
                 <div class="flex flex-col gap-1.5">
-                    <label for="pegawai_terminal" class="font-bold text-[#0b1c30]">Penempatan Meja Kasir</label>
-                    <select id="pegawai_terminal" name="terminal"
-                            class="w-full px-3.5 py-2.5 rounded-xl bg-[#eff4ff] text-[#0b1c30] font-bold border border-[#e5eeff] focus:bg-white focus:ring-2 focus:ring-[#acf847] outline-none transition-all">
-                        <option value="Kasir POS - Meja Resepsionis #01" @selected(old('terminal') === 'Kasir POS - Meja Resepsionis #01')>Kasir POS - Meja Resepsionis #01</option>
-                        <option value="Kasir POS - Meja Resepsionis #02" @selected(old('terminal') === 'Kasir POS - Meja Resepsionis #02')>Kasir POS - Meja Resepsionis #02</option>
-                    </select>
+                    <label for="pegawai_role" class="font-bold text-[#0b1c30]">Role Akun *</label>
+                    <x-admin.select
+                        id="pegawai_role"
+                        name="role"
+                        :value="old('role', 'kasir')"
+                        :required="true"
+                        size="sm"
+                        :options="[
+                            ['value' => 'kasir', 'label' => 'Kasir / Staf Operasional'],
+                            ['value' => 'admin', 'label' => 'Pemilik / Super Admin'],
+                        ]"
+                    />
                 </div>
             </div>
 
             <p class="text-[11px] text-[#474651]">
-                Akun kasir yang baru dibuat dapat langsung digunakan untuk login operasional POS.
+                Akun yang baru dibuat dapat langsung digunakan untuk login sesuai role yang dipilih.
             </p>
 
             <button type="submit" :disabled="submitting"
                     class="w-full py-3 px-4 rounded-xl bg-[#1a146b] hover:bg-[#312e81] disabled:opacity-60 disabled:cursor-not-allowed text-white font-headline font-bold text-xs flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer">
                 <x-lucide-save class="w-4 h-4 shrink-0" />
-                <span x-text="submitting ? 'Menyimpan...' : 'Simpan Akun Kasir'">Simpan Akun Kasir</span>
+                <span x-text="submitting ? 'Menyimpan...' : 'Simpan Akun Pegawai'">Simpan Akun Pegawai</span>
             </button>
         </form>
     </div>
