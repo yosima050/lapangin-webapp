@@ -152,7 +152,7 @@
                     {{-- Editorial Left-Aligned Copy Overlay (di atas foto arena) --}}
                     <div class="absolute inset-x-0 bottom-0 z-10 p-5 pb-12 sm:p-8 sm:pb-16 lg:p-10 lg:pb-16 flex flex-col justify-end pointer-events-none">
                         <div class="max-w-2xl space-y-2 sm:space-y-3">
-                            <h1 class="text-3xl sm:text-4xl lg:text-[52px] font-headline font-black text-white tracking-tight leading-[1.08]">
+                            <h1 class="text-3xl sm:text-4xl lg:text-5xl font-headline font-black text-white tracking-tight leading-[1.15] sm:leading-[1.14] lg:leading-[1.12]">
                                 Pesan Lapangan.<br>
                                 <span class="text-[#acf847]">Langsung Main.</span>
                             </h1>
