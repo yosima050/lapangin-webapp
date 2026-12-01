@@ -4,17 +4,19 @@
 @section('page-title', 'Edit Lapangan')
 
 @section('content')
-<div class="w-full px-8 py-8 max-w-5xl mx-auto flex flex-col gap-6">
+<div class="w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-5xl mx-auto flex flex-col gap-6">
 
     {{-- Breadcrumb & Back --}}
     <div class="flex items-center justify-between">
         <a href="{{ route('admin.lapangan.index') }}" class="inline-flex items-center gap-2 text-xs font-bold text-[#474651] hover:text-[#1a146b] transition-colors">
             <x-lucide-arrow-left class="w-4 h-4 shrink-0" />
-            <span>Kembali ke Master Data Lapangan</span>
+            <span>Kembali ke Daftar Lapangan</span>
         </a>
-        <span class="px-2.5 py-1 rounded-full text-[10px] font-mono text-[#777682] bg-[#eff4ff] border border-[#dce9ff]">
-            UUID: {{ $lapangan->id }}
-        </span>
+    </div>
+
+    <div>
+        <h1 class="text-2xl lg:text-3xl font-headline font-extrabold text-[#0b1c30] tracking-tight">Edit Lapangan</h1>
+        <p class="text-sm text-[#474651] mt-1">Perbarui detail spesifikasi, foto, jam operasional, atau tarif dasar {{ $lapangan->nama }}.</p>
     </div>
 
     {{-- Form Card --}}
@@ -48,17 +50,10 @@
 
                     {{-- Kategori --}}
                     <div>
-                        <label for="kategori" class="block font-bold text-[#0b1c30] uppercase text-[11px] tracking-wider mb-1.5">
+                        <label class="block font-bold text-[#0b1c30] uppercase text-[11px] tracking-wider mb-1.5">
                             Kategori Cabang Olahraga <span class="text-[#ba1a1a]">*</span>
                         </label>
-                        <select name="kategori" id="kategori" required
-                                class="w-full rounded-xl bg-[#eff4ff] border border-[#e5eeff] px-4 py-3 text-xs font-semibold text-[#0b1c30] focus:bg-white focus:ring-2 focus:ring-[#acf847] outline-none transition @error('kategori') border-[#ba1a1a] @enderror">
-                            @foreach (['Futsal', 'Badminton', 'Mini Soccer', 'Basket', 'Tenis', 'Padel'] as $cat)
-                                <option value="{{ $cat }}" {{ old('kategori', $lapangan->kategori) == $cat ? 'selected' : '' }}>
-                                    {{ $cat }}
-                                </option>
-                            @endforeach
-                        </select>
+                        <x-admin.kategori-select :value="old('kategori', $lapangan->kategori)" />
                         @error('kategori')
                             <p class="text-xs text-[#ba1a1a] mt-1 font-medium">{{ $message }}</p>
                         @enderror
@@ -70,8 +65,13 @@
                             <label for="jam_buka" class="block font-bold text-[#0b1c30] uppercase text-[11px] tracking-wider mb-1.5">
                                 Jam Buka <span class="text-[#ba1a1a]">*</span>
                             </label>
-                            <input type="time" name="jam_buka" id="jam_buka" value="{{ old('jam_buka', substr($lapangan->jam_buka, 0, 5)) }}" required
-                                   class="w-full rounded-xl bg-[#eff4ff] border border-[#e5eeff] px-3 py-3 text-xs font-semibold text-[#0b1c30] focus:bg-white focus:ring-2 focus:ring-[#acf847] outline-none transition @error('jam_buka') border-[#ba1a1a] @enderror">
+                            <x-admin.time-picker
+                                id="jam_buka"
+                                name="jam_buka"
+                                :value="old('jam_buka', substr($lapangan->jam_buka, 0, 5))"
+                                :required="true"
+                                size="sm"
+                            />
                             @error('jam_buka')
                                 <p class="text-xs text-[#ba1a1a] mt-1 font-medium">{{ $message }}</p>
                             @enderror
@@ -81,8 +81,13 @@
                             <label for="jam_tutup" class="block font-bold text-[#0b1c30] uppercase text-[11px] tracking-wider mb-1.5">
                                 Jam Tutup <span class="text-[#ba1a1a]">*</span>
                             </label>
-                            <input type="time" name="jam_tutup" id="jam_tutup" value="{{ old('jam_tutup', substr($lapangan->jam_tutup, 0, 5)) }}" required
-                                   class="w-full rounded-xl bg-[#eff4ff] border border-[#e5eeff] px-3 py-3 text-xs font-semibold text-[#0b1c30] focus:bg-white focus:ring-2 focus:ring-[#acf847] outline-none transition @error('jam_tutup') border-[#ba1a1a] @enderror">
+                            <x-admin.time-picker
+                                id="jam_tutup"
+                                name="jam_tutup"
+                                :value="old('jam_tutup', substr($lapangan->jam_tutup, 0, 5))"
+                                :required="true"
+                                size="sm"
+                            />
                             @error('jam_tutup')
                                 <p class="text-xs text-[#ba1a1a] mt-1 font-medium">{{ $message }}</p>
                             @enderror
@@ -95,15 +100,15 @@
                             Foto Lapangan
                         </label>
                         <div class="flex items-center gap-4 mb-3">
-                            <img src="{{ $lapangan->foto_url }}" alt="{{ $lapangan->nama }}" class="w-16 h-16 rounded-2xl object-cover border border-[#e5eeff] shadow-xs">
+                            <img src="{{ $lapangan->foto_url }}" alt="{{ $lapangan->nama }}" width="64" height="64" loading="lazy" decoding="async" class="w-16 h-16 rounded-2xl object-cover border border-[#e5eeff] shadow-xs">
                             <div>
                                 <p class="text-xs font-bold text-[#0b1c30]">Foto Saat Ini</p>
-                                <p class="text-[11px] text-[#777682]">Pilih file baru di bawah jika ingin mengganti gambar.</p>
+                                <p class="text-[11px] text-[#474651]">Pilih file baru di bawah jika ingin mengganti gambar.</p>
                             </div>
                         </div>
                         <input type="file" name="foto" id="foto" accept="image/jpeg,image/png,image/jpg,image/webp"
                                class="w-full rounded-xl bg-[#eff4ff] border border-[#e5eeff] px-4 py-2.5 text-xs file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#1a146b] file:text-white hover:file:bg-[#312e81] transition cursor-pointer @error('foto') border-[#ba1a1a] @enderror">
-                        <p class="text-[11px] text-[#777682] mt-1">Format: JPG, PNG, WEBP. Maksimal 3MB.</p>
+                        <p class="text-[11px] text-[#474651] mt-1">Format: JPG, PNG, WEBP. Maksimal 3MB.</p>
                         
                         {{-- Notifikasi Instan Client-side Validasi Ukuran File > 3MB --}}
                         <div id="foto-size-error" class="hidden mt-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold flex items-center gap-2"></div>
@@ -156,7 +161,7 @@
                                 Tarif Pagi – Siang (07:00 – 18:00)
                             </label>
                             <div class="relative">
-                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-xs font-bold text-[#777682]">Rp</span>
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-xs font-bold text-[#474651]">Rp</span>
                                 <input type="number" name="harga_weekday" id="harga_weekday" value="{{ old('harga_weekday', (int)$hargaWeekdayPagi) }}" min="0"
                                        class="w-full pl-11 pr-4 py-2.5 rounded-xl bg-white border border-[#dce9ff] text-xs font-bold text-[#0b1c30] focus:ring-2 focus:ring-[#acf847] outline-none transition @error('harga_weekday') border-[#ba1a1a] @enderror">
                             </div>
@@ -167,10 +172,10 @@
 
                         <div>
                             <label for="harga_weekday_malam" class="block font-bold text-[#0b1c30] text-[11px] mb-1">
-                                Tarif Malam (18:00 – 24:00) <span class="text-[10px] text-[#777682] font-normal">(Opsional)</span>
+                                Tarif Malam (18:00 – 24:00) <span class="text-[10px] text-[#474651] font-normal">(Opsional)</span>
                             </label>
                             <div class="relative">
-                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-xs font-bold text-[#777682]">Rp</span>
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-xs font-bold text-[#474651]">Rp</span>
                                 <input type="number" name="harga_weekday_malam" id="harga_weekday_malam" value="{{ old('harga_weekday_malam', $hargaWeekdayMalam ? (int)$hargaWeekdayMalam : '') }}" min="0"
                                        placeholder="Kosongkan jika sama dengan tarif pagi"
                                        class="w-full pl-11 pr-4 py-2.5 rounded-xl bg-white border border-[#dce9ff] text-xs font-bold text-[#0b1c30] focus:ring-2 focus:ring-[#acf847] outline-none transition @error('harga_weekday_malam') border-[#ba1a1a] @enderror">
@@ -194,7 +199,7 @@
                                 Tarif Pagi – Siang (07:00 – 18:00)
                             </label>
                             <div class="relative">
-                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-xs font-bold text-[#777682]">Rp</span>
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-xs font-bold text-[#474651]">Rp</span>
                                 <input type="number" name="harga_weekend" id="harga_weekend" value="{{ old('harga_weekend', (int)$hargaWeekendPagi) }}" min="0"
                                        class="w-full pl-11 pr-4 py-2.5 rounded-xl bg-white border border-[#dce9ff] text-xs font-bold text-[#0b1c30] focus:ring-2 focus:ring-[#acf847] outline-none transition @error('harga_weekend') border-[#ba1a1a] @enderror">
                             </div>
@@ -205,10 +210,10 @@
 
                         <div>
                             <label for="harga_weekend_malam" class="block font-bold text-[#0b1c30] text-[11px] mb-1">
-                                Tarif Malam (18:00 – 24:00) <span class="text-[10px] text-[#777682] font-normal">(Opsional)</span>
+                                Tarif Malam (18:00 – 24:00) <span class="text-[10px] text-[#474651] font-normal">(Opsional)</span>
                             </label>
                             <div class="relative">
-                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-xs font-bold text-[#777682]">Rp</span>
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-xs font-bold text-[#474651]">Rp</span>
                                 <input type="number" name="harga_weekend_malam" id="harga_weekend_malam" value="{{ old('harga_weekend_malam', $hargaWeekendMalam ? (int)$hargaWeekendMalam : '') }}" min="0"
                                        placeholder="Kosongkan jika sama dengan tarif pagi"
                                        class="w-full pl-11 pr-4 py-2.5 rounded-xl bg-white border border-[#dce9ff] text-xs font-bold text-[#0b1c30] focus:ring-2 focus:ring-[#acf847] outline-none transition @error('harga_weekend_malam') border-[#ba1a1a] @enderror">
@@ -234,9 +239,15 @@
                         <label for="tanggal_khusus" class="block font-bold text-[#0b1c30] mb-1">
                             Tanggal Merah / Libur
                         </label>
-                        <input type="date" name="tanggal_khusus" id="tanggal_khusus"
-                               value="{{ old('tanggal_khusus', $hargaKhusus?->tanggal_khusus?->format('Y-m-d')) }}"
-                               class="w-full rounded-xl border border-[#dce9ff] px-4 py-2.5 text-xs bg-white text-[#0b1c30] font-semibold focus:ring-2 focus:ring-[#acf847] outline-none transition @error('tanggal_khusus') border-[#ba1a1a] @enderror">
+                        <x-admin.date-picker
+                            id="tanggal_khusus"
+                            name="tanggal_khusus"
+                            :value="old('tanggal_khusus', $hargaKhusus?->tanggal_khusus?->format('Y-m-d') ?? '')"
+                            placeholder="Opsional (Tanggal Merah)"
+                            :clearable="true"
+                            variant="white"
+                            size="sm"
+                        />
                     </div>
 
                     <div>
@@ -244,7 +255,7 @@
                             Tarif Khusus Per Jam (Rp)
                         </label>
                         <div class="relative">
-                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-xs font-bold text-[#777682]">Rp</span>
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-xs font-bold text-[#474651]">Rp</span>
                             <input type="number" name="harga_tanggal_merah" id="harga_tanggal_merah"
                                    value="{{ old('harga_tanggal_merah', $hargaKhusus ? (int)$hargaKhusus->harga : '') }}" min="0"
                                    placeholder="200000"

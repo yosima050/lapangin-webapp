@@ -988,7 +988,7 @@
                             <x-lucide-headset class="w-4 h-4 shrink-0" />
                             <span>Butuh bantuan?</span>
                         </span>
-                        <a href="https://wa.me/{{ config('app.support_whatsapp', '6281234567890') }}" target="_blank" class="font-bold text-[#1a146b] hover:underline">
+                        <a href="https://wa.me/{{ config('app.support_whatsapp', '6281234567890') }}" target="_blank" rel="noopener noreferrer" class="font-bold text-[#1a146b] hover:underline">
                             Hubungi CS
                         </a>
                     </div>

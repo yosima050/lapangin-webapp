@@ -4,112 +4,138 @@
 @section('page-title', 'Edit Aturan Tarif Master')
 
 @section('content')
-    <div class="max-w-2xl mx-auto space-y-6">
+    <div class="w-full max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
 
-        <div class="flex items-center justify-between">
-            <a href="{{ route('admin.harga.index') }}" class="inline-flex items-center gap-2 text-sm font-semibold text-gray-500 hover:text-indigo-900 transition">
-                ← Kembali ke Manajemen Harga
+        <div class="flex items-center justify-between gap-3">
+            <a href="{{ route('admin.harga.index') }}" class="inline-flex items-center gap-2 text-xs font-bold text-[#474651] hover:text-[#1a146b] transition-colors">
+                <x-lucide-arrow-left class="w-4 h-4 shrink-0" />
+                <span>Kembali ke Manajemen Harga</span>
             </a>
-            <span class="text-xs font-mono text-gray-400">ID: {{ $hargaMaster->id }}</span>
         </div>
 
-        <div class="bg-white rounded-3xl border border-gray-100 shadow-sm p-8">
-            <form action="{{ route('admin.harga.update', $hargaMaster->id) }}" method="POST" class="space-y-6">
+        <div>
+            <h1 class="text-2xl font-headline font-extrabold text-[#0b1c30] tracking-tight">Edit Aturan Tarif Master</h1>
+            <p class="text-sm text-[#474651] mt-1">Perbarui rentang jam atau nominal tarif sewa lapangan.</p>
+        </div>
+
+        @php
+            $lapanganSelectOptions = $lapangans->map(fn($lap) => [
+                'value' => (string) $lap->id,
+                'label' => $lap->nama . ' (' . $lap->kategori . ')',
+            ])->values()->all();
+        @endphp
+        <div class="bg-white rounded-2xl border border-[#e5eeff] shadow-sm p-6 sm:p-8">
+            <form action="{{ route('admin.harga.update', $hargaMaster->id) }}" method="POST" class="space-y-5" x-data="{ submitting: false }" @submit="submitting = true">
                 @csrf
                 @method('PUT')
 
                 <div>
-                    <label for="lapangan_id" class="block text-xs font-bold uppercase tracking-wider text-gray-700">
-                        Pilih Lapangan <span class="text-red-500">*</span>
+                    <label for="lapangan_id" class="block text-xs font-bold uppercase tracking-wider text-[#0b1c30] mb-2">
+                        Pilih Lapangan <span class="text-rose-600">*</span>
                     </label>
-                    <select name="lapangan_id" id="lapangan_id" required
-                            class="mt-2 w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 outline-none transition @error('lapangan_id') border-red-500 @enderror">
-                        @foreach ($lapangans as $lap)
-                            <option value="{{ $lap->id }}" {{ old('lapangan_id', $hargaMaster->lapangan_id) == $lap->id ? 'selected' : '' }}>
-                                {{ $lap->nama }} ({{ $lap->kategori }})
-                            </option>
-                        @endforeach
-                    </select>
+                    <x-admin.select
+                        id="lapangan_id"
+                        name="lapangan_id"
+                        :value="old('lapangan_id', $hargaMaster->lapangan_id)"
+                        :required="true"
+                        :options="$lapanganSelectOptions"
+                    />
                     @error('lapangan_id')
-                        <p class="text-xs text-red-500 mt-1 font-medium">{{ $message }}</p>
+                        <p class="text-xs text-rose-600 mt-1 font-medium">{{ $message }}</p>
                     @enderror
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label for="jenis_hari" class="block text-xs font-bold uppercase tracking-wider text-gray-700">
-                            Jenis Hari <span class="text-red-500">*</span>
+                        <label for="jenis_hari" class="block text-xs font-bold uppercase tracking-wider text-[#0b1c30] mb-2">
+                            Jenis Hari <span class="text-rose-600">*</span>
                         </label>
-                        <select name="jenis_hari" id="jenis_hari" required
-                                class="mt-2 w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 outline-none transition @error('jenis_hari') border-red-500 @enderror">
-                            <option value="weekday" {{ old('jenis_hari', $hargaMaster->jenis_hari) == 'weekday' ? 'selected' : '' }}>Weekday (Senin - Jumat)</option>
-                            <option value="weekend" {{ old('jenis_hari', $hargaMaster->jenis_hari) == 'weekend' ? 'selected' : '' }}>Weekend (Sabtu - Minggu)</option>
-                        </select>
+                        <x-admin.select
+                            id="jenis_hari"
+                            name="jenis_hari"
+                            :value="old('jenis_hari', $hargaMaster->jenis_hari)"
+                            :required="true"
+                            :options="[
+                                ['value' => 'weekday', 'label' => 'Weekday (Senin–Jumat)'],
+                                ['value' => 'weekend', 'label' => 'Weekend (Sabtu–Minggu)'],
+                            ]"
+                        />
                         @error('jenis_hari')
-                            <p class="text-xs text-red-500 mt-1 font-medium">{{ $message }}</p>
+                            <p class="text-xs text-rose-600 mt-1 font-medium">{{ $message }}</p>
                         @enderror
                     </div>
 
                     <div>
-                        <label for="tanggal_khusus" class="block text-xs font-bold uppercase tracking-wider text-gray-700">
+                        <label for="tanggal_khusus" class="block text-xs font-bold uppercase tracking-wider text-[#0b1c30] mb-2">
                             Tanggal Merah (Opsional)
                         </label>
-                        <input type="date" name="tanggal_khusus" id="tanggal_khusus"
-                               value="{{ old('tanggal_khusus', $hargaMaster->tanggal_khusus?->format('Y-m-d')) }}"
-                               class="mt-2 w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 outline-none transition @error('tanggal_khusus') border-red-500 @enderror">
+                        <x-admin.date-picker
+                            id="tanggal_khusus"
+                            name="tanggal_khusus"
+                            :value="old('tanggal_khusus', $hargaMaster->tanggal_khusus?->format('Y-m-d') ?? '')"
+                            placeholder="Opsional (Tanggal Merah)"
+                            :clearable="true"
+                        />
                         @error('tanggal_khusus')
-                            <p class="text-xs text-red-500 mt-1 font-medium">{{ $message }}</p>
+                            <p class="text-xs text-rose-600 mt-1 font-medium">{{ $message }}</p>
                         @enderror
                     </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-4">
                     <div>
-                        <label for="jam_mulai" class="block text-xs font-bold uppercase tracking-wider text-gray-700">
-                            Jam Mulai <span class="text-red-500">*</span>
+                        <label for="jam_mulai" class="block text-xs font-bold uppercase tracking-wider text-[#0b1c30] mb-2">
+                            Jam Mulai <span class="text-rose-600">*</span>
                         </label>
-                        <input type="time" name="jam_mulai" id="jam_mulai"
-                               value="{{ old('jam_mulai', substr($hargaMaster->jam_mulai, 0, 5)) }}" required
-                               class="mt-2 w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 outline-none transition @error('jam_mulai') border-red-500 @enderror">
+                        <x-admin.time-picker
+                            id="jam_mulai"
+                            name="jam_mulai"
+                            :value="old('jam_mulai', substr($hargaMaster->jam_mulai, 0, 5))"
+                            :required="true"
+                        />
                         @error('jam_mulai')
-                            <p class="text-xs text-red-500 mt-1 font-medium">{{ $message }}</p>
+                            <p class="text-xs text-rose-600 mt-1 font-medium">{{ $message }}</p>
                         @enderror
                     </div>
 
                     <div>
-                        <label for="jam_selesai" class="block text-xs font-bold uppercase tracking-wider text-gray-700">
-                            Jam Selesai <span class="text-red-500">*</span>
+                        <label for="jam_selesai" class="block text-xs font-bold uppercase tracking-wider text-[#0b1c30] mb-2">
+                            Jam Selesai <span class="text-rose-600">*</span>
                         </label>
-                        <input type="time" name="jam_selesai" id="jam_selesai"
-                               value="{{ old('jam_selesai', substr($hargaMaster->jam_selesai, 0, 5)) }}" required
-                               class="mt-2 w-full rounded-xl border border-gray-200 px-4 py-3 text-sm focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 outline-none transition @error('jam_selesai') border-red-500 @enderror">
+                        <x-admin.time-picker
+                            id="jam_selesai"
+                            name="jam_selesai"
+                            :value="old('jam_selesai', substr($hargaMaster->jam_selesai, 0, 5))"
+                            :required="true"
+                        />
                         @error('jam_selesai')
-                            <p class="text-xs text-red-500 mt-1 font-medium">{{ $message }}</p>
+                            <p class="text-xs text-rose-600 mt-1 font-medium">{{ $message }}</p>
                         @enderror
                     </div>
                 </div>
 
                 <div>
-                    <label for="harga" class="block text-xs font-bold uppercase tracking-wider text-gray-700">
-                        Tarif Harga (Rp) <span class="text-red-500">*</span>
+                    <label for="harga" class="block text-xs font-bold uppercase tracking-wider text-[#0b1c30]">
+                        Tarif Harga (Rp) <span class="text-rose-600">*</span>
                     </label>
                     <div class="mt-2 relative">
-                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-sm font-bold text-gray-400">Rp</span>
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-sm font-bold text-[#474651]">Rp</span>
                         <input type="number" name="harga" id="harga"
                                value="{{ old('harga', (int)$hargaMaster->harga) }}" min="0" required
-                               class="w-full pl-11 pr-4 py-3 rounded-xl border border-gray-200 text-sm font-semibold focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 outline-none transition @error('harga') border-red-500 @enderror">
+                               class="w-full pl-11 pr-4 py-3 rounded-xl border border-[#dce9ff] bg-[#eff4ff] text-sm font-bold text-[#0b1c30] focus:bg-white focus:border-[#1a146b] focus:ring-2 focus:ring-[#acf847] outline-none transition @error('harga') border-rose-500 @enderror">
                     </div>
-                    <p class="text-xs text-gray-400 mt-1">Input harga divalidasi tidak boleh bernilai minus.</p>
+                    <p class="text-xs text-[#474651] mt-1">Nilai tarif minimal 0 (tidak boleh negatif).</p>
                     @error('harga')
-                        <p class="text-xs text-red-500 mt-1 font-medium">{{ $message }}</p>
+                        <p class="text-xs text-rose-600 mt-1 font-medium">{{ $message }}</p>
                     @enderror
                 </div>
 
-                <div class="pt-4 flex items-center justify-end gap-3 border-t border-gray-100">
-                    <a href="{{ route('admin.harga.index') }}" class="px-5 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold text-gray-600 hover:bg-gray-50 transition">
+                <div class="pt-4 flex items-center justify-end gap-3 border-t border-[#e5eeff]">
+                    <a href="{{ route('admin.harga.index') }}" class="px-5 py-2.5 rounded-xl bg-[#eff4ff] hover:bg-[#dce9ff] text-xs font-bold text-[#0b1c30] border border-[#dce9ff] transition">
                         Batal
                     </a>
-                    <button type="submit" class="px-6 py-2.5 bg-indigo-900 hover:bg-indigo-800 text-white font-bold text-sm rounded-xl transition shadow">
+                    <button type="submit" :disabled="submitting" class="px-6 py-2.5 bg-[#1a146b] hover:bg-[#312e81] disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-xs rounded-xl transition shadow-sm cursor-pointer"
+                            x-text="submitting ? 'Menyimpan...' : 'Perbarui Aturan Tarif'">
                         Perbarui Aturan Tarif
                     </button>
                 </div>

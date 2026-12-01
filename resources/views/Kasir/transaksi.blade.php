@@ -3,7 +3,7 @@
 @section('title', 'Transaksi & Rekonsiliasi Tutup Shift - LapangIn')
 
 @section('content')
-<div class="w-full px-8 py-8 flex flex-col gap-6" x-data="{
+<div class="w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 print:p-0 flex flex-col gap-6" x-data="{
     shiftStatus: 'open',
     cashExpected: {{ (int) $totalTunai }},
     cashActual: {{ (int) $totalTunai }},
@@ -17,17 +17,11 @@
     <!-- Subheader Strip -->
     <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
-            <div class="flex items-center gap-2 mb-1.5">
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#acf847] text-[#102000] text-[11px] font-extrabold uppercase tracking-wider">
-                    OPERASIONAL KASIR POS
-                </span>
-                <span class="text-xs text-[#474651]">Meja Resepsionis #01 • Sesi Kasir Berjalan</span>
-            </div>
             <h1 class="text-2xl lg:text-3xl font-headline font-extrabold text-[#0b1c30] tracking-tight">
                 Transaksi &amp; Rekonsiliasi Tutup Shift
             </h1>
             <p class="text-sm text-[#474651] mt-1">
-                Pantau seluruh penerimaan kas masuk, pembayaran QRIS/EDC, dan lakukan verifikasi fisik uang kas sebelum pergantian shift.
+                Pantau penerimaan kas tunai maupun non-tunai, lalu cocokkan uang fisik laci kas sebelum pergantian shift.
             </p>
         </div>
 
@@ -41,16 +35,16 @@
     <!-- Summary KPI Cards (Real Dynamic from Database) -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="p-5 rounded-2xl bg-white shadow-sm border border-[#e5eeff] flex flex-col justify-between">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-[#777682]">TOTAL TRANSAKSI SHIFT</span>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">TOTAL TRANSAKSI SHIFT</span>
             <div class="flex items-baseline gap-2 mt-2">
                 <span class="text-3xl font-headline font-black text-[#0b1c30]">{{ $totalTransaksi }}</span>
                 <span class="text-xs font-semibold text-[#416900]">Pesanan</span>
             </div>
-            <span class="text-[10px] text-[#777682] mt-1">100% tersimpan di database</span>
+            <span class="text-[10px] text-[#474651] mt-1">Tercatat pada sesi ini</span>
         </div>
 
         <div class="p-5 rounded-2xl bg-white shadow-sm border border-[#e5eeff] flex flex-col justify-between">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-[#777682]">TOTAL TUNAI DITERIMA</span>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">TOTAL TUNAI DITERIMA</span>
             <div class="flex items-baseline gap-2 mt-2">
                 <span class="text-2xl font-headline font-black text-[#1a146b]">Rp {{ number_format($totalTunai, 0, ',', '.') }}</span>
             </div>
@@ -58,15 +52,15 @@
         </div>
 
         <div class="p-5 rounded-2xl bg-white shadow-sm border border-[#e5eeff] flex flex-col justify-between">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-[#777682]">NON-TUNAI (QRIS &amp; ONLINE)</span>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">NON-TUNAI (QRIS &amp; ONLINE)</span>
             <div class="flex items-baseline gap-2 mt-2">
                 <span class="text-2xl font-headline font-black text-[#0b1c30]">Rp {{ number_format($totalNonTunai, 0, ',', '.') }}</span>
             </div>
-            <span class="text-[10px] text-[#777682] mt-1">Transfer &amp; Midtrans</span>
+            <span class="text-[10px] text-[#474651] mt-1">Transfer &amp; Midtrans</span>
         </div>
 
         <div class="p-5 rounded-2xl bg-white shadow-sm border border-[#e5eeff] flex flex-col justify-between">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-[#777682]">TOTAL OMSET KASIR</span>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">TOTAL OMSET KASIR</span>
             <div class="flex items-baseline gap-2 mt-2">
                 <span class="text-2xl font-headline font-black text-[#416900]">Rp {{ number_format($totalOmset, 0, ',', '.') }}</span>
             </div>
@@ -80,7 +74,7 @@
         <div class="xl:col-span-8 bg-white rounded-2xl p-6 shadow-sm border border-[#e5eeff] flex flex-col gap-4">
             <div class="flex items-center justify-between pb-3 border-b border-[#eff4ff]">
                 <h2 class="text-base font-bold text-[#0b1c30]">Daftar Transaksi Sesi Kasir ({{ $transaksis->count() }})</h2>
-                <span class="text-xs text-[#777682]">Live Data PostgreSQL</span>
+                <span class="text-xs text-[#474651]">Diperbarui otomatis</span>
             </div>
 
             <div class="overflow-x-auto">
@@ -114,7 +108,7 @@
                                 <td class="px-4 py-3">
                                     <div class="font-mono font-bold text-[#1a146b]">{{ $trxCode }}</div>
                                     @if ($trx->jadwal?->token_manual && $trx->jadwal?->token_manual !== $trxCode)
-                                        <div class="text-[10px] text-[#777682] font-mono">Token: {{ $trx->jadwal->token_manual }}</div>
+                                        <div class="text-[10px] text-[#474651] font-mono">Token: {{ $trx->jadwal->token_manual }}</div>
                                     @endif
                                 </td>
                                 <td class="px-4 py-3 font-bold text-[#0b1c30]">{{ $trxNama }}</td>
@@ -133,14 +127,14 @@
                                 <td class="px-4 py-3 text-right">
                                     @if ($trx->dibayar_pada)
                                         <div class="font-bold text-[#0b1c30]">{{ $trx->dibayar_pada->format('H:i') }} WIB</div>
-                                        <div class="text-[10px] text-[#777682]">{{ $trx->dibayar_pada->format('d/m/Y') }}</div>
+                                        <div class="text-[10px] text-[#474651]">{{ $trx->dibayar_pada->format('d/m/Y') }}</div>
                                     @else
-                                        <span class="text-[#777682]">-</span>
+                                        <span class="text-[#474651]">-</span>
                                     @endif
                                 </td>
                                 <td class="px-4 py-3 text-center print:hidden">
                                     @if ($trx->jadwal_id)
-                                        <a href="{{ route('kasir.struk', $trx->jadwal_id) }}" target="_blank"
+                                        <a href="{{ route('kasir.struk', $trx->jadwal_id) }}" target="_blank" rel="noopener noreferrer"
                                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#eff4ff] hover:bg-[#1a146b] text-[#1a146b] hover:text-white text-[11px] font-bold border border-[#dce9ff] transition-colors shadow-2xs">
                                             <x-lucide-receipt-text class="w-4 h-4 shrink-0" />
                                             <span>Struk</span>
@@ -152,8 +146,8 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="px-4 py-6 text-center text-[#777682]">
-                                    Belum ada transaksi tercatat dalam database.
+                                <td colspan="7" class="px-4 py-6 text-center text-[#474651]">
+                                    Belum ada transaksi tercatat pada sesi ini.
                                 </td>
                             </tr>
                         @endforelse
@@ -166,7 +160,7 @@
         <div class="xl:col-span-4 bg-white rounded-2xl p-6 shadow-sm border border-[#e5eeff] flex flex-col gap-4">
             <div class="pb-2 border-b border-[#eff4ff]">
                 <h3 class="text-sm font-bold text-[#0b1c30]">Formulir Rekonsiliasi Tutup Shift</h3>
-                <p class="text-xs text-[#777682]">Pastikan nominal fisik kas cocok dengan sistem.</p>
+                <p class="text-xs text-[#474651]">Pastikan nominal fisik kas cocok dengan sistem.</p>
             </div>
 
             <div class="p-4 rounded-xl bg-[#eff4ff] border border-[#e5eeff] flex flex-col gap-2 text-xs">

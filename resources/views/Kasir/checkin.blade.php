@@ -3,22 +3,16 @@
 @section('title', 'Scanner Barcode & Check-in Kasir • LapangIn')
 
 @section('content')
-<div class="w-full px-6 lg:px-8 py-8 flex flex-col gap-6">
+<div class="w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col gap-6">
 
     {{-- Top Heading & Status Indicator --}}
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-200">
         <div>
-            <div class="flex items-center gap-2 mb-1">
-                <span class="w-2.5 h-2.5 rounded-full bg-[#416900]"></span>
-                <span class="text-xs font-black uppercase tracking-wider text-[#416900]">
-                    TERMINAL POS SCANNER AKTIF
-                </span>
-            </div>
             <h1 class="text-2xl sm:text-3xl font-headline font-black text-[#0b1c30] tracking-tight">
                 Scan Tiket &amp; Validasi Pelunasan
             </h1>
-            <p class="text-xs sm:text-sm text-gray-500 mt-1">
-                Arahkan barcode scanner USB/Wireless HID ke tiket pelanggan. Sistem otomatis mendeteksi kode dan mencetak struk thermal.
+            <p class="text-xs sm:text-sm text-[#474651] mt-1">
+                Arahkan pemindai barcode ke tiket pelanggan untuk memvalidasi kehadiran dan mencetak struk secara langsung.
             </p>
         </div>
 
@@ -26,7 +20,7 @@
             <div class="px-4 py-2 rounded-2xl bg-white border border-gray-200 shadow-2xs flex items-center gap-3">
                 <x-lucide-receipt-text class="w-6 h-6 text-[#1a146b] shrink-0" />
                 <div>
-                    <p class="text-[10px] uppercase font-bold text-gray-400">Total Check-In Hari Ini</p>
+                    <p class="text-[10px] uppercase font-bold text-[#474651]">Total Check-In Hari Ini</p>
                     <p class="text-lg font-headline font-black text-[#1a146b]">{{ $totalCheckInToday ?? 0 }} Tiket</p>
                 </div>
             </div>

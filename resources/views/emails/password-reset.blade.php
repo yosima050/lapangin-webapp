@@ -1,3 +1,9 @@
+@php
+    $logoPath = public_path('images/logo-email-dark.png');
+    $logoSrc = (isset($message) && file_exists($logoPath))
+        ? $message->embed($logoPath)
+        : asset('images/logo-email-dark.png');
+@endphp
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -13,14 +19,15 @@
                 <table role="presentation" width="100%" style="max-width: 580px; background-color: #ffffff; border-radius: 20px; overflow: hidden; box-shadow: 0 10px 25px rgba(26, 20, 107, 0.06); border: 1px solid #e5eeff;" cellspacing="0" cellpadding="0">
                     <!-- Brand Header -->
                     <tr>
-                        <td style="background-color: #1a146b; padding: 32px 40px; text-align: center;">
-                            <h1 style="margin: 0; color: #ffffff; font-size: 26px; font-weight: 900; letter-spacing: -0.5px;">
-                                Lapang<span style="color: #acf847;">In</span>
-                            </h1>
-                            <p style="margin: 6px 0 0 0; color: #cbd5e1; font-size: 13px; font-weight: 500;">
-                                Sistem Informasi Reservasi & Manajemen Fasilitas Olahraga
+                        <td style="background-color: #1a146b; padding: 30px 40px 24px 40px; text-align: center;">
+                            <img src="{{ $logoSrc }}" alt="LapangIn" height="44" style="height: 44px; width: auto; display: block; border: 0; margin: 0 auto;">
+                            <p style="margin: 12px 0 0 0; color: #cbd5e1; font-size: 13px; font-weight: 500;">
+                                Sistem Informasi Reservasi &amp; Manajemen Fasilitas Olahraga
                             </p>
                         </td>
+                    </tr>
+                    <tr>
+                        <td style="height: 4px; background-color: #acf847; font-size: 0; line-height: 0;">&nbsp;</td>
                     </tr>
 
                     <!-- Email Content -->

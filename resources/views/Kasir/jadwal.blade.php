@@ -3,7 +3,7 @@
 @section('title', 'Jadwal Lapangan & Booking Walk-in - LapangIn')
 
 @section('content')
-<div class="w-full px-8 py-8 flex flex-col gap-6" x-data="{
+<div class="w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col gap-6" x-data="{
     filterCourt: '{{ $selectedCourtId }}',
     customerName: '',
     whatsapp: '',
@@ -64,11 +64,6 @@
     <!-- Subheader Strip -->
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-            <div class="flex items-center gap-2 mb-1.5">
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#acf847] text-[#102000] text-[11px] font-extrabold uppercase tracking-wider">
-                    POS OPERASIONAL MEJA DEPAN
-                </span>
-            </div>
             <h1 class="text-2xl lg:text-3xl font-headline font-extrabold text-[#0b1c30] tracking-tight">
                 Jadwal Lapangan &amp; Booking Walk-in
             </h1>
@@ -79,22 +74,27 @@
 
         <!-- Date Selector & Quick Action Button -->
         <div class="flex flex-wrap items-center gap-3">
-            <form method="GET" action="{{ route('kasir.jadwal') }}" class="flex items-center bg-[#eff4ff] px-2 py-1.5 rounded-2xl border border-[#dce9ff] gap-1 shadow-sm">
+            <form method="GET" action="{{ route('kasir.jadwal') }}" class="flex items-center gap-2">
                 <input type="hidden" name="lapangan_id" value="{{ $selectedCourtId }}">
-                <div class="flex items-center gap-2 px-3 py-1 bg-white rounded-xl shadow-xs">
-                    <x-lucide-calendar class="text-[#1a146b] w-4 h-4 shrink-0" />
-                    <input type="date" name="tanggal" value="{{ $selectedDate }}" onchange="this.form.submit()"
-                           class="text-xs font-bold text-[#0b1c30] border-none bg-transparent p-0 focus:ring-0">
-                    @if ($selectedDate === now()->toDateString())
-                        <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-[#acf847] text-[#102000]">HARI INI</span>
-                    @endif
+                <div class="w-48">
+                    <x-admin.date-picker
+                        id="kasir_filter_tanggal"
+                        name="tanggal"
+                        :value="$selectedDate"
+                        variant="white"
+                        size="sm"
+                        :auto-submit="true"
+                    />
                 </div>
+                @if ($selectedDate === now()->toDateString())
+                    <span class="px-2 py-1 rounded-lg text-[10px] font-extrabold bg-[#acf847] text-[#102000] shrink-0">HARI INI</span>
+                @endif
             </form>
 
             <button type="button" @click="document.getElementById('input-pemesan').focus(); document.getElementById('walkin-form-card').scrollIntoView({ behavior: 'smooth' });"
                     class="flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#acf847] text-[#102000] hover:bg-[#91db2a] font-headline font-extrabold text-xs shadow-md transition-all active:scale-95 cursor-pointer">
                 <x-lucide-circle-plus class="w-5 h-5 font-bold shrink-0" />
-                <span>+ Buat Booking Walk-in Baru</span>
+                <span>Buat Booking Walk-in</span>
             </button>
         </div>
     </div>
@@ -116,7 +116,7 @@
 
         <div class="flex items-center gap-3 px-4 py-2 bg-[#eff4ff] rounded-xl border border-[#dce9ff] shrink-0">
             <div class="flex flex-col">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-[#777682]">OKUPANSI HARI INI</span>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-[#474651]">OKUPANSI HARI INI</span>
                 <span class="text-xs font-extrabold text-[#1a146b]">{{ $occupancyRate }}% Terisi ({{ $occupancyCount }} Slot)</span>
             </div>
             <div class="w-16 h-2 bg-[#dce9ff] rounded-full overflow-hidden">
@@ -145,7 +145,7 @@
         </div>
         <div class="flex items-center gap-2">
             <span class="w-3 h-3 rounded-full bg-[#777682]"></span>
-            <span class="font-medium text-[#777682]">Selesai Main</span>
+            <span class="font-medium text-[#474651]">Selesai Main</span>
         </div>
     </div>
 
@@ -170,7 +170,7 @@
                             <span class="text-lg font-headline font-extrabold {{ $isCancelled ? 'text-red-700 line-through' : 'text-[#0b1c30]' }} tracking-tight">
                                 {{ substr($jadwal->jam_mulai, 0, 5) }}
                             </span>
-                            <span class="text-[10px] font-bold {{ $isCancelled ? 'text-red-500' : 'text-[#777682]' }} uppercase">
+                            <span class="text-[10px] font-bold {{ $isCancelled ? 'text-red-500' : 'text-[#474651]' }} uppercase">
                                 s/d {{ substr($jadwal->jam_selesai, 0, 5) }}
                             </span>
                         </div>
@@ -193,7 +193,7 @@
                                         DRAFT PESANAN
                                     </span>
                                 @endif
-                                <span class="text-xs text-[#777682]">{{ $jadwal->lapangan->nama ?? 'Lapangan' }}</span>
+                                <span class="text-xs text-[#474651]">{{ $jadwal->lapangan->nama ?? 'Lapangan' }}</span>
                             </div>
                             <h3 class="text-sm font-bold {{ $isCancelled ? 'text-red-900 line-through' : 'text-[#0b1c30]' }}">{{ $namaPenyewa }}</h3>
                             <p class="text-xs text-[#474651]">
@@ -230,7 +230,7 @@
                     @endif
                 </div>
             @empty
-                <div class="bg-white p-8 rounded-2xl border border-[#e5eeff] text-center text-[#777682]">
+                <div class="bg-white p-8 rounded-2xl border border-[#e5eeff] text-center text-[#474651]">
                     <x-lucide-calendar-check class="w-9 h-9 text-[#acf847] mb-2 shrink-0" />
                     <p class="font-bold text-[#0b1c30]">Belum ada jadwal booking pada tanggal ini.</p>
                     <p class="text-xs text-[#474651] mt-1">Gunakan formulir di samping untuk membuat booking walk-in baru langsung di meja kasir.</p>
@@ -240,7 +240,7 @@
             <!-- Dynamic Available Slots Pickers from Database -->
             @if (!empty($availableSlots))
                 <div class="mt-2 flex flex-col gap-2">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-[#777682]">SLOT KOSONG TERSEDIA HARI INI:</span>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">SLOT KOSONG TERSEDIA HARI INI:</span>
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                         @foreach ($availableSlots as $slotTime)
                             @php
@@ -251,7 +251,7 @@
                                     class="p-3 rounded-xl bg-white hover:bg-[#acf847]/20 border border-[#e5eeff] hover:border-[#acf847] text-left transition-all group cursor-pointer shadow-xs">
                                 <span class="text-[10px] font-bold text-[#416900] block">TERSEDIA</span>
                                 <span class="text-sm font-headline font-black text-[#0b1c30] group-hover:text-[#1a146b]">{{ $slotTime }}</span>
-                                <span class="text-[10px] text-[#777682] block mt-0.5">Pilih Slot →</span>
+                                <span class="text-[10px] text-[#474651] block mt-0.5">Pilih Slot →</span>
                             </button>
                         @endforeach
                     </div>
@@ -269,7 +269,7 @@
                     </div>
                     <div>
                         <h2 class="text-base font-bold text-[#0b1c30] leading-tight">Form Booking Tamu Walk-in</h2>
-                        <p class="text-xs text-[#777682]">Input Langsung dari Meja Resepsionis ke PostgreSQL</p>
+                        <p class="text-xs text-[#474651]">Input Langsung dari Meja Resepsionis ke PostgreSQL</p>
                     </div>
                 </div>
 
@@ -283,10 +283,10 @@
                     <div class="flex flex-col gap-1.5">
                         <div class="flex items-center justify-between">
                             <label class="text-xs font-bold text-[#0b1c30]">Nama Pemesan / Tim *</label>
-                            <span class="text-[10px] text-[#777682]">Wajib diisi</span>
+                            <span class="text-[10px] text-[#474651]">Wajib diisi</span>
                         </div>
                         <div class="relative">
-                            <x-lucide-users class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#777682] w-5 h-5 shrink-0" />
+                            <x-lucide-users class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#474651] w-5 h-5 shrink-0" />
                             <input type="text" name="nama_tamu" id="input-pemesan" x-model="customerName" required
                                    placeholder="Contoh: Spartan Futsal Club"
                                    class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#eff4ff] text-[#0b1c30] text-xs font-semibold border border-[#e5eeff] focus:bg-white focus:ring-2 focus:ring-[#acf847] outline-none transition-all">
@@ -297,45 +297,71 @@
                     <div class="flex flex-col gap-1.5">
                         <div class="flex items-center justify-between">
                             <label class="text-xs font-bold text-[#0b1c30]">No. WhatsApp Pemesan *</label>
-                            <span class="text-[10px] text-[#777682]">Konfirmasi struk digital</span>
+                            <span class="text-[10px] text-[#474651]">Konfirmasi struk digital</span>
                         </div>
                         <div class="relative">
-                            <x-lucide-message-circle class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#777682] w-5 h-5 shrink-0" />
+                            <x-lucide-message-circle class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#474651] w-5 h-5 shrink-0" />
                             <input type="tel" name="no_wa_tamu" x-model="whatsapp" required
                                    placeholder="0812xxxxxxx"
                                    class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#eff4ff] text-[#0b1c30] text-xs font-semibold border border-[#e5eeff] focus:bg-white focus:ring-2 focus:ring-[#acf847] outline-none transition-all">
                         </div>
                     </div>
 
-                    <!-- Pilihan Lapangan (Real from Database) -->
-                    <div class="flex flex-col gap-1.5">
-                        <label class="text-xs font-bold text-[#0b1c30]">Pilihan Lapangan</label>
-                        <select name="lapangan_id" x-model="selectedCourtId"
-                                @change="
-                                    let opt = $event.target.selectedOptions[0];
-                                    selectedCourtName = opt.getAttribute('data-name');
-                                    ratePerHour = parseInt(opt.getAttribute('data-rate'));
-                                "
-                                class="w-full px-3.5 py-2.5 rounded-xl bg-[#eff4ff] text-[#0b1c30] text-xs font-semibold border border-[#e5eeff] focus:bg-white focus:ring-2 focus:ring-[#acf847] outline-none transition-all">
-                            @foreach ($lapangans as $lap)
-                                @php
-                                    $courtRate = $lap->hargaMasters->whereNull('tanggal_khusus')->where('jenis_hari', 'weekday')->first()?->harga ?? 120000;
-                                @endphp
-                                <option value="{{ $lap->id }}" data-name="{{ $lap->nama }}" data-rate="{{ (int)$courtRate }}">
-                                    {{ $lap->nama }} - Rp {{ number_format($courtRate, 0, ',', '.') }}/jam
-                                </option>
-                            @endforeach
-                        </select>
+                    <!-- Pilihan Lapangan (Custom Dropdown LapangIn) -->
+                    @php
+                        $walkinCourts = $lapangans->map(function ($lap) {
+                            $courtRate = (int) ($lap->hargaMasters->whereNull('tanggal_khusus')->where('jenis_hari', 'weekday')->first()?->harga ?? 120000);
+                            return [
+                                'id' => (string) $lap->id,
+                                'nama' => $lap->nama,
+                                'rate' => $courtRate,
+                                'label' => $lap->nama . ' - Rp ' . number_format($courtRate, 0, ',', '.') . '/jam',
+                            ];
+                        })->values()->all();
+                    @endphp
+                    <div class="flex flex-col gap-1.5 relative" x-data="{ courtOpen: false, courts: @js($walkinCourts) }" @click.outside="courtOpen = false" @keydown.escape.window="courtOpen = false">
+                        <label for="walkin_lapangan_id" class="text-xs font-bold text-[#0b1c30]">Pilihan Lapangan</label>
+                        <input type="hidden" id="walkin_lapangan_id" name="lapangan_id" :value="selectedCourtId">
+                        <button type="button"
+                                @click="courtOpen = !courtOpen"
+                                :aria-expanded="courtOpen"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-[#eff4ff] border border-[#dce9ff] hover:border-[#1a146b] text-[#0b1c30] text-xs font-semibold flex items-center justify-between gap-2 transition cursor-pointer text-left">
+                            <span class="truncate" x-text="(courts.find(c => String(c.id) === String(selectedCourtId))?.label) || selectedCourtName || 'Pilih Lapangan'"></span>
+                            <span class="text-[#474651] transition-transform duration-150 shrink-0" :class="courtOpen ? 'rotate-180 text-[#1a146b]' : ''">
+                                <x-lucide-chevron-down class="w-4 h-4" />
+                            </span>
+                        </button>
+                        <div x-show="courtOpen"
+                             x-cloak
+                             x-transition:enter="transition ease-out duration-150"
+                             x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
+                             x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                             class="absolute left-0 right-0 top-full mt-1.5 rounded-2xl bg-white border border-[#e5eeff] shadow-2xl py-1.5 z-50 max-h-56 overflow-y-auto scrollbar-none">
+                            <template x-for="c in courts" :key="c.id">
+                                <button type="button"
+                                        @click="selectCourt(c.id, c.nama, c.rate); courtOpen = false"
+                                        class="w-full px-3.5 py-2 text-left text-xs font-semibold flex items-center justify-between gap-2 transition cursor-pointer"
+                                        :class="String(selectedCourtId) === String(c.id) ? 'bg-[#1a146b] text-white font-bold' : 'text-[#0b1c30] hover:bg-[#eff4ff] hover:text-[#1a146b]'">
+                                    <span class="truncate" x-text="c.label"></span>
+                                    <span x-show="String(selectedCourtId) === String(c.id)" class="text-[#acf847] shrink-0">
+                                        <x-lucide-check class="w-3.5 h-3.5" />
+                                    </span>
+                                </button>
+                            </template>
+                        </div>
                     </div>
 
                     <!-- Jam Mulai & Pilihan Durasi -->
                     <div class="grid grid-cols-2 gap-3">
                         <div class="flex flex-col gap-1.5">
-                            <label class="text-xs font-bold text-[#0b1c30]">Jam Mulai</label>
-                            <div class="relative">
-                                <input type="time" name="jam_mulai" x-model="startTime" required
-                                       class="w-full px-3 py-2 rounded-xl bg-[#eff4ff] text-[#0b1c30] text-xs font-bold border border-[#e5eeff] outline-none">
-                            </div>
+                            <label for="walkin_jam_mulai" class="text-xs font-bold text-[#0b1c30]">Jam Mulai</label>
+                            <x-admin.time-picker
+                                id="walkin_jam_mulai"
+                                name="jam_mulai"
+                                x-model="startTime"
+                                :required="true"
+                                size="sm"
+                            />
                         </div>
 
                         <div class="flex flex-col gap-1.5">
@@ -366,7 +392,7 @@
                                     <span class="text-xs font-bold text-[#0b1c30]">
                                         {{ $perlengkapan->nama }}
                                     </span>
-                                    <span class="text-[10px] text-[#777682]">
+                                    <span class="text-[10px] text-[#474651]">
                                         Rp {{ number_format($perlengkapan->harga, 0, ',', '.') }} / unit
                                     </span>
                                 </div>
@@ -389,7 +415,7 @@
                             </div>
                             </div>
                         @empty
-                            <p class="rounded-xl bg-[#eff4ff] p-3 text-xs text-[#777682]">
+                            <p class="rounded-xl bg-[#eff4ff] p-3 text-xs text-[#474651]">
                                 Belum ada perlengkapan aktif.
                             </p>
                         @endforelse
@@ -404,7 +430,7 @@
                                 <input type="radio" value="full" x-model="payType" class="mt-0.5 text-[#1a146b]">
                                 <div>
                                     <p class="text-xs font-bold text-[#0b1c30]">Bayar Lunas (100%)</p>
-                                    <p class="text-[10px] text-[#777682]">Langsung beres di kasir</p>
+                                    <p class="text-[10px] text-[#474651]">Langsung beres di kasir</p>
                                 </div>
                             </label>
                             <label class="flex items-start gap-2.5 p-3 rounded-xl border border-[#e5eeff] cursor-pointer transition-all"
@@ -412,7 +438,7 @@
                                 <input type="radio" value="dp" x-model="payType" class="mt-0.5 text-[#1a146b]">
                                 <div>
                                     <p class="text-xs font-bold text-[#0b1c30]">Bayar DP 50%</p>
-                                    <p class="text-[10px] text-[#777682]">Sisa dilunasi sebelum main</p>
+                                    <p class="text-[10px] text-[#474651]">Sisa dilunasi sebelum main</p>
                                 </div>
                             </label>
                         </div>

@@ -226,17 +226,18 @@
                         <label for="tanggal_baru" class="block text-xs font-bold uppercase tracking-wider text-gray-700">
                             1. Tanggal Pengganti <span class="text-red-500">*</span>
                         </label>
-                        <div class="mt-2 relative">
-                            <input type="date"
-                                   id="tanggal_baru"
-                                   name="tanggal_baru"
-                                   x-model="tanggal"
-                                   @change="fetchSlots()"
-                                   min="{{ $minDate }}"
-                                   max="{{ $maxDate }}"
-                                   required
-                                   class="w-full sm:w-80 rounded-xl border-gray-300 shadow-xs text-sm font-semibold focus:border-[#1a146b] focus:ring-[#1a146b]">
-                            <p class="mt-1.5 text-[11px] text-gray-400">
+                        <div class="mt-2 relative w-full sm:w-80">
+                            <x-admin.date-picker
+                                id="tanggal_baru"
+                                name="tanggal_baru"
+                                x-model="tanggal"
+                                :min="$minDate"
+                                :max="$maxDate"
+                                :required="true"
+                                variant="white"
+                                on-pick="fetchSlots()"
+                            />
+                            <p class="mt-1.5 text-[11px] text-gray-600">
                                 Tersedia untuk tanggal {{ \Carbon\Carbon::parse($minDate)->translatedFormat('d M Y') }} s.d. {{ \Carbon\Carbon::parse($maxDate)->translatedFormat('d M Y') }} (14 hari ke depan).
                             </p>
                         </div>
@@ -257,7 +258,7 @@
                                 <span class="inline-flex items-center gap-1 text-amber-700">
                                     <span class="h-2 w-2 rounded-full bg-amber-400"></span> Mepet (&lt; 24 Jam)
                                 </span>
-                                <span class="inline-flex items-center gap-1 text-gray-400">
+                                <span class="inline-flex items-center gap-1 text-gray-600">
                                     <span class="h-2 w-2 rounded-full bg-gray-300"></span> Terisi / Bentrok
                                 </span>
                             </div>

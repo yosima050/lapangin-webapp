@@ -3,7 +3,7 @@
 @section('title', 'Pengaturan Harga Khusus - Admin LapangIn')
 
 @section('content')
-<div class="w-full px-8 py-8 flex flex-col gap-6"
+<div class="w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col gap-6"
     x-data="{
         editModalOpen: false,
         activeTab: 'aktif',
@@ -89,10 +89,9 @@
             this.selectedCalendarDate = dateObj.dateStr;
             this.selectedDateEvents = dateObj.events || [];
             
-            const dateInput = document.getElementById('tanggal');
-            if (dateInput) {
-                dateInput.value = dateObj.dateStr;
-            }
+            window.dispatchEvent(new CustomEvent('set-admin-date', {
+                detail: { id: 'tanggal', value: dateObj.dateStr }
+            }));
         }
     }">
 
@@ -149,7 +148,7 @@
                     <x-lucide-calendar-days class="w-5 h-5 text-[#1a146b] shrink-0" />
                     <span>Kalender Tanggal Harga Khusus</span>
                 </h2>
-                <p class="text-xs text-[#777682] mt-0.5">
+                <p class="text-xs text-[#474651] mt-0.5">
                     Lihat jadwal hari libur atau tanggal khusus yang memiliki tarif berbeda.
                 </p>
             </div>
@@ -199,7 +198,7 @@
         <div class="overflow-x-auto">
             <div class="min-w-[680px]">
                 {{-- Nama Hari --}}
-                <div class="grid grid-cols-7 gap-2 mb-2 text-center text-xs font-bold text-[#777682] uppercase tracking-wider">
+                <div class="grid grid-cols-7 gap-2 mb-2 text-center text-xs font-bold text-[#474651] uppercase tracking-wider">
                     <template x-for="dname in dayNames" :key="dname">
                         <div class="py-1" x-text="dname"></div>
                     </template>
@@ -208,9 +207,14 @@
                 {{-- Kotak Tanggal --}}
                 <div class="grid grid-cols-7 gap-2">
                     <template x-for="(cell, idx) in daysInMonth" :key="idx">
-                        <div class="min-h-[86px] rounded-xl border p-2 flex flex-col justify-between transition relative text-xs"
+                        <button type="button"
+                             :disabled="!cell.day"
+                             :aria-hidden="!cell.day ? 'true' : null"
+                             :aria-label="cell.day ? ('Pilih tanggal ' + cell.dateStr + (cell.hasEvents ? ' (' + cell.events.length + ' tarif khusus)' : '')) : null"
+                             :aria-pressed="selectedCalendarDate === cell.dateStr ? 'true' : 'false'"
+                             class="min-h-[86px] w-full text-left rounded-xl border p-2 flex flex-col justify-between transition relative text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1a146b]"
                              :class="{
-                                 'bg-gray-50/50 border-dashed border-gray-200 opacity-40': !cell.day,
+                                 'bg-gray-50/50 border-dashed border-gray-200 opacity-40 cursor-default': !cell.day,
                                  'bg-white border-[#e5eeff] hover:border-[#1a146b] hover:shadow-xs cursor-pointer': cell.day && !cell.hasEvents,
                                  'bg-emerald-50/60 border-emerald-300 hover:border-emerald-500 cursor-pointer shadow-xs': cell.day && cell.hasEvents && !cell.isPast,
                                  'bg-slate-50 border-slate-200 hover:border-slate-400 cursor-pointer': cell.day && cell.hasEvents && cell.isPast,
@@ -220,7 +224,7 @@
                              @click="cell.day ? selectDate(cell) : null">
                             
                             {{-- Tanggal Number & Badge Hari Ini --}}
-                            <div class="flex items-center justify-between">
+                            <div class="flex items-center justify-between w-full">
                                 <span class="font-bold text-xs"
                                       :class="{
                                           'text-[#0b1c30]': cell.day && !cell.isToday,
@@ -236,7 +240,7 @@
                             </div>
 
                             {{-- Indikator Event Harga Khusus --}}
-                            <div class="mt-1 flex flex-col gap-1">
+                            <div class="mt-1 flex flex-col gap-1 w-full min-w-0">
                                 <template x-for="(ev, eidx) in cell.events.slice(0, 2)" :key="eidx">
                                     <div class="px-1.5 py-0.5 rounded text-[10px] font-bold truncate flex items-center gap-1"
                                          :class="cell.isPast ? 'bg-slate-200 text-slate-700' : 'bg-[#acf847] text-[#102000]'"
@@ -250,7 +254,7 @@
                                           x-text="'+' + (cell.events.length - 2) + ' tarif lagi'"></span>
                                 </template>
                             </div>
-                        </div>
+                        </button>
                     </template>
                 </div>
             </div>
@@ -276,7 +280,7 @@
                         </div>
                     </template>
                     <template x-if="selectedDateEvents.length === 0">
-                        <p class="text-xs text-[#777682] mt-0.5">
+                        <p class="text-xs text-[#474651] mt-0.5">
                             Belum ada tarif khusus pada tanggal ini. Klik tombol di kanan untuk mengisi tanggal ke form di bawah.
                         </p>
                     </template>
@@ -297,11 +301,17 @@
             <h2 class="text-lg font-bold text-[#0b1c30]">
                 Tambah Harga Khusus Baru
             </h2>
-            <p class="text-sm text-[#777682] mt-1">
+            <p class="text-sm text-[#474651] mt-1">
                 Tentukan lapangan, tanggal, tarif, dan jam berlakunya harga khusus.
             </p>
         </div>
 
+        @php
+            $hkLapanganCreateOptions = collect([
+                ['value' => 'all', 'label' => 'Semua Lapangan (Terapkan ke Semua)'],
+            ])->merge($lapangans->map(fn($l) => ['value' => (string) $l->id, 'label' => $l->nama]))->values()->all();
+            $hkLapanganEditOptions = $lapangans->map(fn($l) => ['value' => (string) $l->id, 'label' => $l->nama])->values()->all();
+        @endphp
         <form action="{{ route('admin.harga-khusus.store') }}" method="POST" class="p-6">
             @csrf
 
@@ -311,26 +321,29 @@
                     <label for="lapangan_id" class="block text-sm font-semibold text-[#474651] mb-2">
                         Lapangan
                     </label>
-                    <select name="lapangan_id" id="lapangan_id" required
-                        class="w-full rounded-xl border border-[#d8deeb] bg-white px-4 py-3 text-sm text-[#0b1c30] focus:outline-none focus:ring-2 focus:ring-[#1a146b]">
-                        <option value="">Pilih lapangan</option>
-                        <option value="all" class="font-bold text-[#1a146b]" @selected(old('lapangan_id') == 'all')>⭐ Semua Lapangan (Terapkan ke Semua)</option>
-                        @foreach ($lapangans as $lapangan)
-                            <option value="{{ $lapangan->id }}"
-                                @selected(old('lapangan_id') == $lapangan->id)>
-                                {{ $lapangan->nama }}
-                            </option>
-                        @endforeach
-                    </select>
+                    <x-admin.select
+                        id="lapangan_id"
+                        name="lapangan_id"
+                        :value="old('lapangan_id', '')"
+                        placeholder="Pilih lapangan"
+                        :required="true"
+                        variant="white"
+                        :options="$hkLapanganCreateOptions"
+                    />
                 </div>
 
                 <div>
                     <label for="tanggal" class="block text-sm font-semibold text-[#474651] mb-2">
                         Tanggal
                     </label>
-                    <input type="date" name="tanggal" id="tanggal"
-                        value="{{ old('tanggal') }}" required
-                        class="w-full rounded-xl border border-[#d8deeb] bg-white px-4 py-3 text-sm text-[#0b1c30] focus:outline-none focus:ring-2 focus:ring-[#1a146b]">
+                    <x-admin.date-picker
+                        id="tanggal"
+                        name="tanggal"
+                        :value="old('tanggal', '')"
+                        placeholder="Pilih tanggal"
+                        :required="true"
+                        variant="white"
+                    />
                 </div>
 
                 <div>
@@ -341,25 +354,33 @@
                         min="0" max="9999999999.99" step="0.01"
                         value="{{ old('harga') }}"
                         placeholder="Contoh: 175000" required
-                        class="w-full rounded-xl border border-[#d8deeb] bg-white px-4 py-3 text-sm text-[#0b1c30] focus:outline-none focus:ring-2 focus:ring-[#1a146b]">
+                        class="w-full rounded-xl border border-[#d8deeb] bg-white px-4 py-2.5 text-sm text-[#0b1c30] focus:outline-none focus:ring-2 focus:ring-[#1a146b]">
                 </div>
 
                 <div>
                     <label for="jam_mulai" class="block text-sm font-semibold text-[#474651] mb-2">
                         Jam Mulai
                     </label>
-                    <input type="time" name="jam_mulai" id="jam_mulai"
-                        value="{{ old('jam_mulai', '07:00') }}" required
-                        class="w-full rounded-xl border border-[#d8deeb] bg-white px-4 py-3 text-sm text-[#0b1c30] focus:outline-none focus:ring-2 focus:ring-[#1a146b]">
+                    <x-admin.time-picker
+                        id="jam_mulai"
+                        name="jam_mulai"
+                        :value="old('jam_mulai', '07:00')"
+                        :required="true"
+                        variant="white"
+                    />
                 </div>
 
                 <div>
                     <label for="jam_selesai" class="block text-sm font-semibold text-[#474651] mb-2">
                         Jam Selesai
                     </label>
-                    <input type="time" name="jam_selesai" id="jam_selesai"
-                        value="{{ old('jam_selesai', '23:00') }}" required
-                        class="w-full rounded-xl border border-[#d8deeb] bg-white px-4 py-3 text-sm text-[#0b1c30] focus:outline-none focus:ring-2 focus:ring-[#1a146b]">
+                    <x-admin.time-picker
+                        id="jam_selesai"
+                        name="jam_selesai"
+                        :value="old('jam_selesai', '23:00')"
+                        :required="true"
+                        variant="white"
+                    />
                 </div>
 
                 <div>
@@ -392,17 +413,21 @@
                 <h2 class="text-lg font-bold text-[#0b1c30]">
                     Daftar Aturan Harga Khusus
                 </h2>
-                <p class="text-sm text-[#777682] mt-0.5">
+                <p class="text-sm text-[#474651] mt-0.5">
                     Kelola tarif khusus aktif, mendatang, dan riwayat yang telah selesai.
                 </p>
             </div>
 
-            <div class="flex items-center gap-2 border-b sm:border-b-0 border-[#e5eeff] pb-3 sm:pb-0">
+            <div class="flex flex-wrap items-center gap-2 border-b sm:border-b-0 border-[#e5eeff] pb-3 sm:pb-0" role="tablist" aria-label="Filter status harga khusus">
                 <button type="button"
+                    role="tab"
+                    :aria-selected="activeTab === 'aktif'"
                     @click="activeTab = 'aktif'"
                     :class="activeTab === 'aktif' ? 'bg-[#1a146b] text-white font-extrabold shadow-sm' : 'bg-gray-100 text-[#474651] font-semibold hover:bg-gray-200'"
                     class="px-4 py-2 rounded-xl text-xs flex items-center gap-2 transition cursor-pointer">
-                    <x-lucide-calendar-check class="w-4 h-4 shrink-0" x-bind:class="w-5 h-5 activeTab === 'aktif' ? 'text-[#acf847]' : 'text-gray-500' shrink-0" />
+                    <span class="inline-flex shrink-0" :class="activeTab === 'aktif' ? 'text-[#acf847]' : 'text-gray-500'">
+                        <x-lucide-calendar-check class="w-4 h-4 shrink-0" />
+                    </span>
                     <span>Tarif Aktif &amp; Mendatang</span>
                     <span class="px-2 py-0.5 rounded-full text-[11px] font-bold"
                           :class="activeTab === 'aktif' ? 'bg-white/20 text-[#acf847]' : 'bg-white text-gray-700'">
@@ -411,10 +436,14 @@
                 </button>
 
                 <button type="button"
+                    role="tab"
+                    :aria-selected="activeTab === 'selesai'"
                     @click="activeTab = 'selesai'"
                     :class="activeTab === 'selesai' ? 'bg-[#1a146b] text-white font-extrabold shadow-sm' : 'bg-gray-100 text-[#474651] font-semibold hover:bg-gray-200'"
                     class="px-4 py-2 rounded-xl text-xs flex items-center gap-2 transition cursor-pointer">
-                    <x-lucide-history class="w-4 h-4 shrink-0" x-bind:class="w-5 h-5 activeTab === 'selesai' ? 'text-[#acf847]' : 'text-gray-500' shrink-0" />
+                    <span class="inline-flex shrink-0" :class="activeTab === 'selesai' ? 'text-[#acf847]' : 'text-gray-500'">
+                        <x-lucide-history class="w-4 h-4 shrink-0" />
+                    </span>
                     <span>Selesai (Riwayat)</span>
                     <span class="px-2 py-0.5 rounded-full text-[11px] font-bold"
                           :class="activeTab === 'selesai' ? 'bg-white/20 text-[#acf847]' : 'bg-white text-gray-700'">
@@ -459,7 +488,7 @@
                                 Rp {{ number_format((float) $item->harga, 0, ',', '.') }}
                             </td>
 
-                            <td class="px-5 py-4 text-[#777682]">
+                            <td class="px-5 py-4 text-[#474651]">
                                 {{ $item->keterangan ?: '—' }}
                             </td>
 
@@ -508,7 +537,7 @@
                                     <form
                                         action="{{ route('admin.harga-khusus.destroy', $item->id) }}"
                                         method="POST"
-                                        onsubmit="return confirm('Yakin ingin menghapus aturan harga ini?')">
+                                        data-confirm="Yakin ingin menghapus aturan harga ini?">
                                         @csrf
                                         @method('DELETE')
 
@@ -522,11 +551,11 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="px-5 py-10 text-center text-[#777682]">
+                            <td colspan="7" class="px-5 py-10 text-center text-[#474651]">
                                 <div class="flex flex-col items-center justify-center gap-2">
                                     <x-lucide-calendar-check class="w-7 h-7 text-gray-400 shrink-0" />
                                     <p class="font-bold text-sm text-[#0b1c30]">Belum ada jadwal tarif khusus mendatang</p>
-                                    <p class="text-xs text-[#777682]">Tarif khusus yang tanggalnya sudah lewat otomatis dipindahkan ke tab Riwayat "Selesai".</p>
+                                    <p class="text-xs text-[#474651]">Tarif khusus yang tanggalnya sudah lewat otomatis dipindahkan ke tab Riwayat "Selesai".</p>
                                 </div>
                             </td>
                         </tr>
@@ -570,7 +599,7 @@
                                 Rp {{ number_format((float) $item->harga, 0, ',', '.') }}
                             </td>
 
-                            <td class="px-5 py-4 text-[#777682]">
+                            <td class="px-5 py-4 text-[#474651]">
                                 <span>{{ $item->keterangan ?: 'Tarif Khusus Tanggal' }}</span>
                                 <span class="text-[11px] text-slate-400 block font-normal">(Telah Berakhir)</span>
                             </td>
@@ -587,7 +616,7 @@
                                     <form
                                         action="{{ route('admin.harga-khusus.destroy', $item->id) }}"
                                         method="POST"
-                                        onsubmit="return confirm('Hapus permanen riwayat harga khusus ini?')">
+                                        data-confirm="Hapus permanen riwayat harga khusus ini?">
                                         @csrf
                                         @method('DELETE')
 
@@ -601,11 +630,11 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="px-5 py-10 text-center text-[#777682]">
+                            <td colspan="7" class="px-5 py-10 text-center text-[#474651]">
                                 <div class="flex flex-col items-center justify-center gap-2">
                                     <x-lucide-history class="w-7 h-7 text-gray-400 shrink-0" />
                                     <p class="font-bold text-sm text-[#0b1c30]">Belum ada riwayat tarif khusus yang selesai</p>
-                                    <p class="text-xs text-[#777682]">Tarif khusus yang telah lewat tanggalnya akan otomatis masuk ke sini.</p>
+                                    <p class="text-xs text-[#474651]">Tarif khusus yang telah lewat tanggalnya akan otomatis masuk ke sini.</p>
                                 </div>
                             </td>
                         </tr>
@@ -618,74 +647,95 @@
     {{-- Modal Edit Harga Khusus --}}
     <div x-show="editModalOpen"
          x-cloak
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="modal-edit-harga-khusus-title"
+         @keydown.escape.window="editModalOpen = false"
          class="fixed inset-0 z-50 overflow-y-auto bg-black/60 flex items-center justify-center p-4">
         <div @click.away="editModalOpen = false"
              class="bg-white rounded-2xl shadow-xl border border-gray-100 max-w-2xl w-full p-6 transition-all transform">
             <div class="flex items-center justify-between pb-4 border-b border-gray-100">
-                <h3 class="text-lg font-bold text-[#0b1c30]">
+                <h3 id="modal-edit-harga-khusus-title" class="text-lg font-bold text-[#0b1c30]">
                     Edit Aturan Harga Khusus
                 </h3>
-                <button type="button" @click="editModalOpen = false" class="text-gray-400 hover:text-gray-600">
+                <button type="button" @click="editModalOpen = false" aria-label="Tutup modal edit" class="p-1.5 rounded-lg text-gray-500 hover:text-gray-800 hover:bg-gray-100 transition cursor-pointer">
                     <x-lucide-x class="w-5 h-5 shrink-0" />
                 </button>
             </div>
 
-            <form :action="'{{ url('admin/harga-khusus') }}/' + editData.id" method="POST" class="mt-5 space-y-4">
+            <form :action="'{{ url('admin/harga-khusus') }}/' + editData.id" method="POST" class="mt-5 space-y-4" x-data="{ submitting: false }" @submit="submitting = true">
                 @csrf
                 @method('PATCH')
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-xs font-semibold text-[#474651] mb-1.5">Lapangan</label>
-                        <select name="lapangan_id" x-model="editData.lapangan_id" required
-                                class="w-full rounded-xl border border-[#d8deeb] bg-white px-3 py-2.5 text-sm text-[#0b1c30] focus:ring-2 focus:ring-[#1a146b] outline-none">
-                            <option value="">Pilih lapangan</option>
-                            @foreach ($lapangans as $lapangan)
-                                <option value="{{ $lapangan->id }}">{{ $lapangan->nama }}</option>
-                            @endforeach
-                        </select>
+                        <label for="edit_lapangan_id" class="block text-xs font-semibold text-[#474651] mb-1.5">Lapangan</label>
+                        <x-admin.select
+                            id="edit_lapangan_id"
+                            name="lapangan_id"
+                            x-model="editData.lapangan_id"
+                            placeholder="Pilih lapangan"
+                            :required="true"
+                            variant="white"
+                            :options="$hkLapanganEditOptions"
+                        />
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-[#474651] mb-1.5">Tanggal</label>
-                        <input type="date" name="tanggal" x-model="editData.tanggal" required
+                        <label for="edit_tanggal" class="block text-xs font-semibold text-[#474651] mb-1.5">Tanggal</label>
+                        <x-admin.date-picker
+                            id="edit_tanggal"
+                            name="tanggal"
+                            x-model="editData.tanggal"
+                            :required="true"
+                            variant="white"
+                        />
+                    </div>
+
+                    <div>
+                        <label for="edit_jam_mulai" class="block text-xs font-semibold text-[#474651] mb-1.5">Jam Mulai</label>
+                        <x-admin.time-picker
+                            id="edit_jam_mulai"
+                            name="jam_mulai"
+                            x-model="editData.jam_mulai"
+                            :required="true"
+                            variant="white"
+                        />
+                    </div>
+
+                    <div>
+                        <label for="edit_jam_selesai" class="block text-xs font-semibold text-[#474651] mb-1.5">Jam Selesai</label>
+                        <x-admin.time-picker
+                            id="edit_jam_selesai"
+                            name="jam_selesai"
+                            x-model="editData.jam_selesai"
+                            :required="true"
+                            variant="white"
+                        />
+                    </div>
+
+                    <div>
+                        <label for="edit_harga" class="block text-xs font-semibold text-[#474651] mb-1.5">Tarif (Rp)</label>
+                        <input id="edit_harga" type="number" name="harga" x-model="editData.harga" min="0" step="0.01" required
                                class="w-full rounded-xl border border-[#d8deeb] bg-white px-3 py-2.5 text-sm text-[#0b1c30] focus:ring-2 focus:ring-[#1a146b] outline-none">
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-[#474651] mb-1.5">Jam Mulai</label>
-                        <input type="time" name="jam_mulai" x-model="editData.jam_mulai" required
-                               class="w-full rounded-xl border border-[#d8deeb] bg-white px-3 py-2.5 text-sm text-[#0b1c30] focus:ring-2 focus:ring-[#1a146b] outline-none">
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-semibold text-[#474651] mb-1.5">Jam Selesai</label>
-                        <input type="time" name="jam_selesai" x-model="editData.jam_selesai" required
-                               class="w-full rounded-xl border border-[#d8deeb] bg-white px-3 py-2.5 text-sm text-[#0b1c30] focus:ring-2 focus:ring-[#1a146b] outline-none">
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-semibold text-[#474651] mb-1.5">Tarif (Rp)</label>
-                        <input type="number" name="harga" x-model="editData.harga" min="0" step="0.01" required
-                               class="w-full rounded-xl border border-[#d8deeb] bg-white px-3 py-2.5 text-sm text-[#0b1c30] focus:ring-2 focus:ring-[#1a146b] outline-none">
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-semibold text-[#474651] mb-1.5">Keterangan (opsional)</label>
-                        <input type="text" name="keterangan" x-model="editData.keterangan" maxlength="150"
+                        <label for="edit_keterangan" class="block text-xs font-semibold text-[#474651] mb-1.5">Keterangan (opsional)</label>
+                        <input id="edit_keterangan" type="text" name="keterangan" x-model="editData.keterangan" maxlength="150"
                                class="w-full rounded-xl border border-[#d8deeb] bg-white px-3 py-2.5 text-sm text-[#0b1c30] focus:ring-2 focus:ring-[#1a146b] outline-none">
                     </div>
                 </div>
 
                 <div class="mt-6 flex justify-end gap-3 pt-4 border-t border-gray-100">
                     <button type="button" @click="editModalOpen = false"
-                            class="px-4 py-2.5 rounded-xl border border-gray-300 text-xs font-bold text-gray-700 hover:bg-gray-50 transition-colors">
+                            class="px-4 py-2.5 rounded-xl border border-gray-300 text-xs font-bold text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer">
                         Batal
                     </button>
-                    <button type="submit"
-                            class="px-5 py-2.5 rounded-xl bg-[#1a146b] text-xs font-bold text-white hover:bg-[#312e81] transition-colors inline-flex items-center gap-1.5">
+                    <button type="submit" :disabled="submitting"
+                            class="px-5 py-2.5 rounded-xl bg-[#1a146b] text-xs font-bold text-white hover:bg-[#312e81] disabled:opacity-60 disabled:cursor-not-allowed transition-colors inline-flex items-center gap-1.5 cursor-pointer">
                         <x-lucide-check class="w-4 h-4 text-[#acf847] shrink-0" />
-                        Simpan Perubahan
+                        <span x-text="submitting ? 'Menyimpan...' : 'Simpan Perubahan'">Simpan Perubahan</span>
                     </button>
                 </div>
             </form>

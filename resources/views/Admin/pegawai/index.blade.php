@@ -3,28 +3,30 @@
 @section('title', 'Kelola Akun Pegawai & Kasir - Admin LapangIn')
 
 @section('content')
-<div class="w-full px-8 py-8 flex flex-col gap-8" x-data="{
+<div class="w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col gap-6 sm:gap-8" x-data="{
     searchKasir: '',
-    tabKasir: 'all',
-    newKasirName: '',
-    newKasirEmail: '',
-    newKasirPassword: 'KasirLapangIn{{ date('Y') }}!',
-    newKasirTerminal: 'Kasir POS - Meja Resepsionis #01',
-    showAddModal: false,
-    saveKasir() {
-        alert('Akun kasir ' + this.newKasirName + ' berhasil dibuat! Kredensial telah disimpan ke database.');
-        this.newKasirName = '';
-        this.newKasirEmail = '';
-    }
+    tabKasir: 'all'
 }">
     <!-- Flash Notifications -->
     @if (session('success'))
-        <div class="p-4 rounded-2xl bg-[#acf847]/30 border border-[#acf847] flex items-center justify-between shadow-xs">
+        <div class="p-4 rounded-2xl bg-[#acf847]/30 border border-[#acf847] flex items-center justify-between shadow-xs" role="status">
             <div class="flex items-center gap-3">
                 <x-lucide-circle-check class="w-6 h-6 text-[#416900] shrink-0" />
                 <span class="text-xs font-bold text-[#102000]">{{ session('success') }}</span>
             </div>
-            <button type="button" @click="$el.parentElement.remove()" class="text-[#416900] hover:text-[#102000]">
+            <button type="button" @click="$el.parentElement.remove()" aria-label="Tutup notifikasi" class="text-[#416900] hover:text-[#102000] cursor-pointer">
+                <x-lucide-x class="w-4 h-4 shrink-0" />
+            </button>
+        </div>
+    @endif
+
+    @if (session('error'))
+        <div class="p-4 rounded-2xl bg-[#ffdad6] border border-[#ffb4ab] flex items-center justify-between shadow-xs" role="alert">
+            <div class="flex items-center gap-3">
+                <x-lucide-circle-alert class="w-5 h-5 text-[#ba1a1a] shrink-0" />
+                <span class="text-xs font-bold text-[#ba1a1a]">{{ session('error') }}</span>
+            </div>
+            <button type="button" @click="$el.parentElement.remove()" aria-label="Tutup peringatan" class="text-[#ba1a1a] hover:text-rose-900 cursor-pointer">
                 <x-lucide-x class="w-4 h-4 shrink-0" />
             </button>
         </div>
@@ -58,9 +60,9 @@
         </div>
 
         <button type="button" @click="document.getElementById('form-tambah-kasir').scrollIntoView({ behavior: 'smooth' })"
-                class="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1a146b] hover:bg-[#312e81] text-white font-headline font-bold text-xs shadow-md transition-all shrink-0">
+                class="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1a146b] hover:bg-[#312e81] text-white font-headline font-bold text-xs shadow-md transition-all shrink-0 cursor-pointer">
             <x-lucide-circle-plus class="w-4 h-4 text-[#acf847] shrink-0" />
-            <span>+ Tambah Kasir Baru</span>
+            <span>Tambah Pegawai Baru</span>
         </button>
     </div>
 
@@ -72,7 +74,7 @@
                     <x-lucide-badge-check class="w-6 h-6 shrink-0" />
                 </div>
                 <div>
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-[#777682]">TOTAL AKUN PEGAWAI</span>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">TOTAL AKUN PEGAWAI</span>
                     <p class="text-xl font-headline font-extrabold text-[#0b1c30] mt-0.5">{{ $pegawais->count() }} Staf Terdaftar</p>
                 </div>
             </div>
@@ -81,18 +83,21 @@
             </span>
         </div>
 
-        <div class="p-5 rounded-2xl bg-white shadow-sm border border-[#e5eeff] flex items-center justify-between">
-            <div class="flex items-center gap-3.5">
-                <div class="w-12 h-12 rounded-xl bg-[#eff4ff] flex items-center justify-center text-[#416900]">
+        @php
+            $kasirAktifCount = $pegawais->where('role', 'kasir')->where('is_active', true)->count();
+        @endphp
+        <div class="p-5 rounded-2xl bg-white shadow-sm border border-[#e5eeff] flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3.5 min-w-0">
+                <div class="w-12 h-12 rounded-xl bg-[#eff4ff] flex items-center justify-center text-[#416900] shrink-0">
                     <x-lucide-calculator class="w-6 h-6 shrink-0" />
                 </div>
-                <div>
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-[#777682]">KASIR STANDBY POS</span>
-                    <p class="text-xl font-headline font-extrabold text-[#0b1c30] mt-0.5">{{ $totalKasir }} Terminal Aktif</p>
+                <div class="min-w-0">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">AKUN KASIR POS</span>
+                    <p class="text-xl font-headline font-extrabold text-[#0b1c30] mt-0.5 truncate">{{ $totalKasir }} Akun Kasir</p>
                 </div>
             </div>
-            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-[#acf847] text-[#102000]">
-                Shift Berjalan
+            <span class="px-2.5 py-1 rounded-full text-xs font-bold shrink-0 {{ $kasirAktifCount > 0 ? 'bg-[#acf847] text-[#102000]' : 'bg-gray-100 text-gray-600' }}">
+                {{ $kasirAktifCount }} Aktif
             </span>
         </div>
 
@@ -102,7 +107,7 @@
                     <x-lucide-shield-check class="w-6 h-6 shrink-0" />
                 </div>
                 <div>
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-[#777682]">ADMINISTRATOR SISTEM</span>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">ADMINISTRATOR SISTEM</span>
                     <p class="text-xl font-headline font-extrabold text-[#0b1c30] mt-0.5">{{ $totalAdmin }} Admin Utama</p>
                 </div>
             </div>
@@ -121,7 +126,7 @@
                 </div>
                 <div>
                     <h2 class="text-base font-bold text-[#0b1c30]">Daftar Akun Pegawai &amp; Kasir POS</h2>
-                    <p class="text-xs text-[#777682]">Hak akses operasional meja kasir, shift kerja, dan pengelolaan kredensial</p>
+                    <p class="text-xs text-[#474651]">Hak akses operasional meja kasir, shift kerja, dan pengelolaan kredensial</p>
                 </div>
             </div>
 
@@ -141,9 +146,10 @@
 
         <!-- Search Bar -->
         <div class="relative">
-            <x-lucide-search class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#777682] w-4 h-4 shrink-0" />
+            <x-lucide-search class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#474651] w-4 h-4 shrink-0" />
             <input type="text" x-model="searchKasir"
-                   placeholder="Cari nama kasir, meja terminal, atau email..."
+                   aria-label="Cari nama pegawai, kasir, atau email"
+                   placeholder="Cari nama kasir atau email..."
                    class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#eff4ff] text-xs font-semibold text-[#0b1c30] border border-[#e5eeff] focus:bg-white focus:ring-2 focus:ring-[#acf847] outline-none transition-all">
         </div>
 
@@ -154,8 +160,8 @@
                     <tr>
                         <th class="px-5 py-3 rounded-l-xl">PEGAWAI &amp; KONTAK</th>
                         <th class="px-5 py-3">ROLE OTORITAS</th>
-                        <th class="px-5 py-3">PENEMPATAN TERMINAL</th>
-                        <th class="px-5 py-3">STATUS SHIFT</th>
+                        <th class="px-5 py-3">AKSES PANEL</th>
+                        <th class="px-5 py-3">STATUS AKUN</th>
                         <th class="px-5 py-3 rounded-r-xl text-right">AKSI</th>
                     </tr>
                 </thead>
@@ -164,7 +170,7 @@
                         @php
                             $initials = strtoupper(substr($pegawai->nama, 0, 2));
                             $isAdmin = $pegawai->role === 'admin';
-                            $terminal = $isAdmin ? 'Semua Terminal & Venue' : 'Meja Resepsionis #0' . ($index + 1);
+                            $terminal = $isAdmin ? 'Panel Admin & Semua Venue' : 'Meja Kasir POS';
                         @endphp
 
                 <tr
@@ -190,7 +196,7 @@
                                                 </span>
                                             @endif
                                         </div>
-                                        <p class="text-[11px] text-[#777682]">{{ $pegawai->email }}</p>
+                                        <p class="text-[11px] text-[#474651]">{{ $pegawai->email }}</p>
                                     </div>
                                 </div>
                             </td>
@@ -201,27 +207,28 @@
                                         action="{{ route('admin.pegawai.update-role', $pegawai->id) }}"
                                         method="POST"
                                         class="flex items-center gap-2"
-                                        onsubmit="return confirm('Yakin ingin mengubah role pegawai ini?')"
+                                        data-confirm="Yakin ingin mengubah role pegawai ini?"
                                     >
                                         @csrf
                                         @method('PATCH')
 
-                                        <select
-                                            name="role"
-                                            aria-label="Role {{ $pegawai->nama }}"
-                                            class="max-w-[190px] px-2.5 py-2 rounded-lg border border-[#e5eeff] bg-white text-[11px] font-bold text-[#1a146b]"
-                                        >
-                                            <option value="kasir" @selected($pegawai->role === 'kasir')>
-                                                Kasir / Staf Operasional
-                                            </option>
-                                            <option value="admin" @selected($pegawai->role === 'admin')>
-                                                Pemilik / Super Admin
-                                            </option>
-                                        </select>
+                                        <div class="w-48">
+                                            <x-admin.select
+                                                :id="'role_' . $pegawai->id"
+                                                name="role"
+                                                :value="$pegawai->role"
+                                                variant="white"
+                                                size="xs"
+                                                :options="[
+                                                    ['value' => 'kasir', 'label' => 'Kasir / Staf Operasional'],
+                                                    ['value' => 'admin', 'label' => 'Pemilik / Super Admin'],
+                                                ]"
+                                            />
+                                        </div>
 
                                         <button
                                             type="submit"
-                                            class="px-3 py-2 rounded-lg bg-[#eff4ff] hover:bg-[#dce9ff] text-[#1a146b] text-[11px] font-bold"
+                                            class="px-3 py-1.5 rounded-lg bg-[#eff4ff] hover:bg-[#dce9ff] text-[#1a146b] text-[11px] font-bold cursor-pointer transition"
                                         >
                                             Simpan
                                         </button>
@@ -230,15 +237,15 @@
                                     <span class="px-2.5 py-1 rounded-md bg-[#e2dfff] text-[#100563] font-bold text-[11px]">
                                         Pemilik / Super Admin
                                     </span>
-                                    <p class="mt-1 text-[10px] text-[#777682]">Role akun sendiri terkunci</p>
+                                    <p class="mt-1 text-[10px] text-[#474651]">Role akun sendiri terkunci</p>
                                 @endif
                             </td>
                             <td class="px-5 py-4 text-[#474651] font-medium">
                                 <span class="flex items-center gap-1.5">
                                     @if ($isAdmin)
-                                        <x-lucide-shield class="w-4 h-4 text-[#777682] shrink-0" />
+                                        <x-lucide-shield class="w-4 h-4 text-[#474651] shrink-0" />
                                     @else
-                                        <x-lucide-monitor class="w-4 h-4 text-[#777682] shrink-0" />
+                                        <x-lucide-monitor class="w-4 h-4 text-[#474651] shrink-0" />
                                     @endif
                                     {{ $terminal }}
                                 </span>
@@ -261,7 +268,7 @@
 
                             <td class="px-5 py-4 text-right">
                                 @if ($isAdmin)
-                                    <span class="text-[#777682] text-[11px] font-bold">
+                                    <span class="text-[#474651] text-[11px] font-bold">
                                         Akses Utama
                                     </span>
                                 @else
@@ -269,7 +276,7 @@
                                         action="{{ route('admin.pegawai.toggle-status', $pegawai->id) }}"
                                         method="POST"
                                         class="flex justify-end"
-                                        onsubmit="return confirm('Yakin ingin {{ $pegawai->is_active ? 'menonaktifkan' : 'mengaktifkan' }} akun kasir ini?')"
+                                        data-confirm="Yakin ingin {{ $pegawai->is_active ? 'menonaktifkan' : 'mengaktifkan' }} akun kasir ini?"
                                     >
                                         @csrf
                                         @method('PATCH')
@@ -286,7 +293,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-5 py-6 text-center text-[#777682]">Belum ada staf kasir terdaftar.</td>
+                            <td colspan="5" class="px-5 py-6 text-center text-[#474651]">Belum ada staf kasir terdaftar.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -294,66 +301,73 @@
         </div>
     </div>
 
-    <!-- Section 2: Form Tambah Kasir Baru -->
+    <!-- Section 2: Form Tambah Pegawai / Kasir Baru -->
     <div class="bg-white rounded-2xl p-6 shadow-sm border border-[#e5eeff] flex flex-col gap-5" id="form-tambah-kasir">
         <div class="flex items-center justify-between pb-3 border-b border-[#eff4ff]">
             <div class="flex items-center gap-2.5">
                 <x-lucide-user-plus class="w-5 h-5 text-[#1a146b] shrink-0" />
-                <h2 class="text-base font-bold text-[#0b1c30]">Form Tambah Kasir Baru</h2>
+                <h2 class="text-base font-bold text-[#0b1c30]">Form Tambah Pegawai Baru</h2>
             </div>
         </div>
 
-        <form method="POST" action="{{ route('admin.pegawai.store') }}" class="flex flex-col gap-4 text-xs">
+        <form method="POST" action="{{ route('admin.pegawai.store') }}" class="flex flex-col gap-4 text-xs" x-data="{ submitting: false }" @submit="submitting = true">
             @csrf
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div class="flex flex-col gap-1.5">
-                    <label class="font-bold text-[#0b1c30]">Nama Lengkap Pegawai *</label>
-                    <input type="text" name="nama" required placeholder="Contoh: Rian Anggara"
+                    <label for="pegawai_nama" class="font-bold text-[#0b1c30]">Nama Lengkap Pegawai *</label>
+                    <input id="pegawai_nama" type="text" name="nama" value="{{ old('nama') }}" required maxlength="100" placeholder="Contoh: Rian Anggara"
                            class="w-full px-3.5 py-2.5 rounded-xl bg-[#eff4ff] text-[#0b1c30] border border-[#e5eeff] focus:bg-white focus:ring-2 focus:ring-[#acf847] outline-none transition-all">
                 </div>
 
                 <div class="flex flex-col gap-1.5">
-                    <label class="font-bold text-[#0b1c30]">Email Kerja (@lapangin.id) *</label>
-                    <input type="email" name="email" required placeholder="rian.kasir@lapangin.id"
+                    <label for="pegawai_email" class="font-bold text-[#0b1c30]">Email Kerja (@lapangin.id) *</label>
+                    <input id="pegawai_email" type="email" name="email" value="{{ old('email') }}" required maxlength="150" placeholder="rian.kasir@lapangin.id"
                            class="w-full px-3.5 py-2.5 rounded-xl bg-[#eff4ff] text-[#0b1c30] border border-[#e5eeff] focus:bg-white focus:ring-2 focus:ring-[#acf847] outline-none transition-all">
                 </div>
             </div>
 
-
-            <div class="flex flex-col gap-1.5">
-                <label class="font-bold text-[#0b1c30]">Password Sementara *</label>
-                <div class="relative">
-                    <input
-                        type="password"
-                        name="password"
-                        required
-                        minlength="8"
-                        autocomplete="new-password"
-                        placeholder="Masukkan password sementara"
-                        class="w-full px-3.5 py-2.5 rounded-xl bg-[#eff4ff] text-[#0b1c30] font-mono font-bold border border-[#e5eeff] focus:bg-white focus:ring-2 focus:ring-[#acf847] outline-none transition-all"
-                    >
-                    <x-lucide-lock class="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#777682] shrink-0" />
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="flex flex-col gap-1.5">
+                    <label for="pegawai_password" class="font-bold text-[#0b1c30]">Password Sementara *</label>
+                    <div class="relative">
+                        <input
+                            id="pegawai_password"
+                            type="password"
+                            name="password"
+                            required
+                            minlength="8"
+                            autocomplete="new-password"
+                            placeholder="Minimal 8 karakter"
+                            class="w-full pl-3.5 pr-10 py-2.5 rounded-xl bg-[#eff4ff] text-[#0b1c30] font-mono font-bold border border-[#e5eeff] focus:bg-white focus:ring-2 focus:ring-[#acf847] outline-none transition-all"
+                        >
+                        <x-lucide-lock class="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#474651] shrink-0 pointer-events-none" />
+                    </div>
                 </div>
-            </div>
 
                 <div class="flex flex-col gap-1.5">
-                    <label class="font-bold text-[#0b1c30]">Pilihan Terminal &amp; Role</label>
-                    <select name="terminal"
-                            class="w-full px-3.5 py-2.5 rounded-xl bg-[#eff4ff] text-[#0b1c30] font-bold border border-[#e5eeff] focus:bg-white focus:ring-2 focus:ring-[#acf847] outline-none transition-all">
-                        <option value="Kasir POS - Meja Resepsionis #01">Kasir POS - Meja Resepsionis #01</option>
-                        <option value="Kasir POS - Meja Resepsionis #02">Kasir POS - Meja Resepsionis #02</option>
-                    </select>
+                    <label for="pegawai_role" class="font-bold text-[#0b1c30]">Role Akun *</label>
+                    <x-admin.select
+                        id="pegawai_role"
+                        name="role"
+                        :value="old('role', 'kasir')"
+                        :required="true"
+                        size="sm"
+                        :options="[
+                            ['value' => 'kasir', 'label' => 'Kasir / Staf Operasional'],
+                            ['value' => 'admin', 'label' => 'Pemilik / Super Admin'],
+                        ]"
+                    />
                 </div>
             </div>
 
-            <p class="text-[11px] text-[#777682] italic">
-                Data pegawai akan disimpan ke tabel database dan langsung dapat digunakan untuk login operasional POS.
+            <p class="text-[11px] text-[#474651]">
+                Akun yang baru dibuat dapat langsung digunakan untuk login sesuai role yang dipilih.
             </p>
 
-            <button type="submit"
-                    class="w-full py-3 px-4 rounded-xl bg-[#1a146b] hover:bg-[#312e81] text-white font-headline font-bold text-xs flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer">
+            <button type="submit" :disabled="submitting"
+                    class="w-full py-3 px-4 rounded-xl bg-[#1a146b] hover:bg-[#312e81] disabled:opacity-60 disabled:cursor-not-allowed text-white font-headline font-bold text-xs flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer">
                 <x-lucide-save class="w-4 h-4 shrink-0" />
-                <span>Simpan Akun Kasir ke Database</span>
+                <span x-text="submitting ? 'Menyimpan...' : 'Simpan Akun Pegawai'">Simpan Akun Pegawai</span>
             </button>
         </form>
     </div>

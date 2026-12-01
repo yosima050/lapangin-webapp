@@ -14,7 +14,7 @@
 
             {{-- Kolom 2: Navigasi --}}
             <div class="col-span-1 lg:col-span-2">
-                <h4 class="font-extrabold uppercase tracking-wider text-gray-900">Navigasi</h4>
+                <p class="font-extrabold uppercase tracking-wider text-gray-900">Navigasi</p>
                 <ul class="mt-2.5 sm:mt-3 space-y-2 text-gray-600">
                     <li><a href="{{ route('katalog.index') }}" class="hover:text-[#1a146b] transition">Katalog Lapangan</a></li>
                     <li><a href="{{ route('jadwal.index') }}" class="hover:text-[#1a146b] transition">Cek Jadwal</a></li>
@@ -30,7 +30,7 @@
 
             {{-- Kolom 3: Bantuan & Kebijakan --}}
             <div class="col-span-1 lg:col-span-3">
-                <h4 class="font-extrabold uppercase tracking-wider text-gray-900">Bantuan &amp; Kebijakan</h4>
+                <p class="font-extrabold uppercase tracking-wider text-gray-900">Bantuan &amp; Kebijakan</p>
                 <ul class="mt-2.5 sm:mt-3 space-y-2 text-gray-600">
                     <li><a href="{{ route('bantuan') }}" class="hover:text-[#1a146b] transition">Pusat Bantuan / FAQ</a></li>
                     <li><a href="{{ route('kebijakan.reschedule') }}" class="hover:text-[#1a146b] transition">Kebijakan Reschedule</a></li>
@@ -41,20 +41,20 @@
 
             {{-- Kolom 4: Kerjasama Venue --}}
             <div class="col-span-2 lg:col-span-3 rounded-2xl bg-[#f8f9ff] p-4 border border-gray-100 lg:rounded-none lg:bg-transparent lg:p-0 lg:border-0">
-                <h4 class="font-extrabold uppercase tracking-wider text-gray-900">Kerjasama Venue</h4>
+                <p class="font-extrabold uppercase tracking-wider text-gray-900">Kerjasama Venue</p>
                 <p class="mt-2 sm:mt-3 leading-relaxed text-gray-600">
-                    Punya venue atau lapangan olahraga? Kelola jadwal dan tiket reservasi otomatis dengan ekosistem LapangIn Partner.
+                    Punya venue atau lapangan olahraga? Kelola jadwal dan tiket reservasi otomatis bersama tim LapangIn.
                 </p>
                 <a href="{{ route('kontak') }}" class="mt-3.5 sm:mt-4 inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-[#acf847] px-4 py-2.5 font-bold text-[#1a146b] shadow-xs hover:bg-[#9be338] transition">
-                    Masuk Portal Venue Owner &rarr;
+                    Hubungi Tim Kemitraan &rarr;
                 </a>
             </div>
 
         </div>
 
         {{-- Hak Cipta --}}
-        <div class="mt-8 sm:mt-12 border-t border-gray-100 pt-5 sm:pt-6 text-center sm:text-left text-[11px] sm:text-xs text-gray-500 font-medium">
-            <p>&copy; {{ date('Y') }} {{ config('app.name', 'LapangIn') }} Digital Systems. Seluruh hak cipta dilindungi undang-undang.</p>
+        <div class="mt-8 sm:mt-12 border-t border-gray-100 pt-5 sm:pt-6 text-center sm:text-left text-[11px] sm:text-xs text-gray-600 font-medium">
+            <p>&copy; {{ date('Y') }} {{ config('app.name', 'LapangIn') }}. Seluruh hak cipta dilindungi.</p>
         </div>
     </div>
 </footer>

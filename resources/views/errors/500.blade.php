@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gangguan Server (500) &bull; LapangIn</title>
+    <link rel="icon" type="image/svg+xml" href="/images/02_Icon_App.svg">
     <link rel="icon" type="image/png" href="/images/02_Icon_App.png">
     @vite(['resources/css/app.css'])
 </head>

@@ -3,7 +3,7 @@
 @section('title', 'Pemindai Kamera QR Code & Check-in - LapangIn')
 
 @section('content')
-<div class="w-full px-6 lg:px-8 py-8 flex flex-col gap-6" x-data="{
+<div class="w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col gap-6" x-data="{
     paymentMethod: 'cash',
     receivedAmount: 0,
     remainingDue: 0,
@@ -44,20 +44,11 @@
     <!-- Subheader Strip -->
     <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
-            <div class="flex items-center gap-2 mb-1.5">
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#acf847] text-[#102000] text-[11px] font-extrabold uppercase tracking-wider">
-                    SPRINT 4 • CHECK-IN POS
-                </span>
-                <span class="text-xs text-[#474651] flex items-center gap-1 font-medium">
-                    <x-lucide-camera class="w-4 h-4 text-[#416900] shrink-0" />
-                    HTML5-QRCode Camera Scanner
-                </span>
-            </div>
             <h1 class="text-2xl lg:text-3xl font-headline font-extrabold text-[#0b1c30] tracking-tight">
                 Pemindai Kamera QR Code &amp; Check-in
             </h1>
             <p class="text-sm text-[#474651] mt-1 max-w-2xl">
-                Arahkan kamera ke QR Code tiket e-booking pelanggan untuk deteksi instan, atau gunakan opsi input alternatif token manual 6 karakter.
+                Arahkan kamera ke QR Code tiket pelanggan untuk deteksi instan, atau masukkan token manual 6 karakter.
             </p>
         </div>
 
@@ -88,7 +79,7 @@
                         </div>
                         <div>
                             <h2 class="text-base font-bold text-[#0b1c30] leading-tight">Pemindai Kamera Aktif</h2>
-                            <p class="text-xs text-[#777682]">Deteksi otomatis via Web Camera / Barcode Reader</p>
+                            <p class="text-xs text-[#474651]">Deteksi otomatis via Web Camera / Barcode Reader</p>
                         </div>
                     </div>
 
@@ -148,7 +139,7 @@
                         </div>
                         <div>
                             <h2 class="text-sm font-bold text-[#0b1c30]">Opsi Cadangan: Token Manual 6 Karakter</h2>
-                            <p class="text-xs text-[#777682]">Gunakan jika kamera kasir terkendala atau QR tiket rusak</p>
+                            <p class="text-xs text-[#474651]">Gunakan jika kamera kasir terkendala atau QR tiket rusak</p>
                         </div>
                     </div>
                     <span class="text-[10px] font-mono font-bold text-[#474651] bg-[#eff4ff] px-2.5 py-1 rounded-lg">F2 Shortcut</span>
@@ -156,7 +147,7 @@
 
                 <form id="form-token-manual" class="flex flex-col sm:flex-row gap-3 items-stretch">
                     <div class="relative flex-1">
-                        <x-lucide-key-round class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#777682] w-5 h-5 shrink-0" />
+                        <x-lucide-key-round class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#474651] w-5 h-5 shrink-0" />
                         <input type="text" id="manual-token-input" maxlength="6"
                                placeholder="Contoh: TEST99"
                                autocomplete="off"
@@ -235,7 +226,7 @@
                                 <span>{{ $item->lapangan->nama ?? 'Lapangan' }} • {{ substr($item->jam_mulai, 0, 5) }} WIB</span>
                                 <div class="flex items-center gap-2">
                                     <span class="font-mono text-[11px] text-[#1a146b] font-bold">{{ $item->token_manual ?: substr($item->id, 0, 8) }}</span>
-                                    <a href="{{ route('kasir.struk', $item->id) }}" target="_blank"
+                                    <a href="{{ route('kasir.struk', $item->id) }}" target="_blank" rel="noopener noreferrer"
                                        class="px-2 py-0.5 rounded-md bg-white hover:bg-gray-50 border border-gray-200 text-[10px] font-bold text-[#1a146b] flex items-center gap-0.5 shadow-2xs">
                                         <x-lucide-printer class="w-3.5 h-3.5 shrink-0" />
                                         <span>Struk</span>
@@ -244,8 +235,8 @@
                             </div>
                         </div>
                     @empty
-                        <div class="py-6 text-center text-xs text-[#777682] flex flex-col items-center gap-1.5">
-                            <x-lucide-receipt-text class="w-7 h-7 text-[#777682]/40 shrink-0" />
+                        <div class="py-6 text-center text-xs text-[#474651] flex flex-col items-center gap-1.5">
+                            <x-lucide-receipt-text class="w-7 h-7 text-[#474651]/40 shrink-0" />
                             <span>Belum ada check-in yang dicatat kasir hari ini.</span>
                         </div>
                     @endforelse
@@ -268,7 +259,7 @@
                     </div>
                     <div>
                         <h3 class="text-base font-bold text-[#0b1c30]">Detail Booking Reservasi</h3>
-                        <p class="text-xs text-[#777682]">Verifikasi identitas dan rincian e-tiket pelanggan</p>
+                        <p class="text-xs text-[#474651]">Verifikasi identitas dan rincian e-tiket pelanggan</p>
                     </div>
                 </div>
 
@@ -297,7 +288,7 @@
                 <!-- Info Grid: Tamu & Lapangan -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div class="p-4 rounded-2xl bg-[#eff4ff] border border-[#e5eeff] flex flex-col gap-1.5">
-                        <span class="text-[10px] font-bold uppercase tracking-wider text-[#777682]">IDENTITAS PEMESAN</span>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-[#474651]">IDENTITAS PEMESAN</span>
                         <div id="modal-customer-name" class="text-base font-extrabold text-[#0b1c30]">-</div>
                         <div class="flex items-center gap-1.5 text-xs text-[#416900] font-semibold mt-0.5">
                             <x-lucide-phone class="w-4 h-4 shrink-0" />
@@ -310,7 +301,7 @@
                     </div>
 
                     <div class="p-4 rounded-2xl bg-[#eff4ff] border border-[#e5eeff] flex flex-col gap-1.5">
-                        <span class="text-[10px] font-bold uppercase tracking-wider text-[#777682]">SPESIFIKASI JADWAL &amp; LAPANGAN</span>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-[#474651]">SPESIFIKASI JADWAL &amp; LAPANGAN</span>
                         <div class="flex items-center justify-between">
                             <div id="modal-court-name" class="text-base font-extrabold text-[#0b1c30]">-</div>
                             <span id="modal-court-category" class="px-2 py-0.5 rounded-md bg-[#dce9ff] text-[#1a146b] text-[10px] font-bold">-</span>
@@ -377,7 +368,7 @@
 
                     <!-- Modal Action Buttons -->
                     <div class="pt-2 flex items-center justify-end gap-3 border-t border-[#eff4ff]">
-                        <a id="modal-btn-print-struk" href="#" target="_blank"
+                        <a id="modal-btn-print-struk" href="#" target="_blank" rel="noopener noreferrer"
                            class="hidden px-5 py-3 rounded-xl bg-[#1a146b] hover:bg-[#25207c] text-white text-xs font-bold transition-all shadow-md flex items-center gap-2">
                             <x-lucide-receipt-text class="w-5 h-5 shrink-0" />
                             <span>Cetak Struk Thermal</span>

@@ -4,67 +4,66 @@
 @section('page-title', 'Detail Lapangan & Tarif')
 
 @section('content')
-    <div class="max-w-5xl mx-auto space-y-8">
+    <div class="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
 
         {{-- Top Navigation --}}
-        <div class="flex items-center justify-between">
-            <a href="{{ route('admin.lapangan.index') }}" class="inline-flex items-center gap-2 text-sm font-semibold text-gray-500 hover:text-indigo-900 transition">
-                ← Kembali ke Daftar Lapangan
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <a href="{{ route('admin.lapangan.index') }}" class="inline-flex items-center gap-2 text-xs font-bold text-[#474651] hover:text-[#1a146b] transition-colors">
+                <x-lucide-arrow-left class="w-4 h-4 shrink-0" />
+                <span>Kembali ke Daftar Lapangan</span>
             </a>
-            <div class="flex items-center gap-3">
+            <div class="flex flex-wrap items-center gap-2.5">
                 <a href="{{ route('admin.lapangan.edit', $lapangan->id) }}"
-                   class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-50 text-indigo-700 font-bold text-xs rounded-xl hover:bg-indigo-100 transition">
-                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125" />
-                    </svg>
-                    Edit Lapangan
+                   class="inline-flex items-center gap-1.5 px-4 py-2 bg-[#eff4ff] hover:bg-[#dce9ff] text-[#1a146b] border border-[#dce9ff] font-bold text-xs rounded-xl transition">
+                    <x-lucide-pencil class="w-3.5 h-3.5 shrink-0" />
+                    <span>Edit Lapangan</span>
                 </a>
                 <a href="{{ route('admin.harga.create', ['lapangan_id' => $lapangan->id]) }}"
-                   class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-900 text-white font-bold text-xs rounded-xl hover:bg-indigo-800 transition">
-                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                    </svg>
-                    Tambah Aturan Tarif
+                   class="inline-flex items-center gap-1.5 px-4 py-2 bg-[#1a146b] hover:bg-[#312e81] text-white font-bold text-xs rounded-xl shadow-xs transition">
+                    <x-lucide-circle-plus class="w-3.5 h-3.5 text-[#acf847] shrink-0" />
+                    <span>Tambah Aturan Tarif</span>
                 </a>
             </div>
         </div>
 
         {{-- Detail Card --}}
-        <div class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
+        <div class="bg-white rounded-2xl border border-[#e5eeff] shadow-sm overflow-hidden">
             <div class="grid grid-cols-1 md:grid-cols-3">
 
                 {{-- Foto Lapangan --}}
-                <div class="bg-gray-100 h-64 md:h-auto min-h-[250px]">
+                <div class="bg-[#eff4ff] h-64 md:h-auto min-h-[240px]">
                     <img src="{{ $lapangan->foto_url }}" alt="{{ $lapangan->nama }}" class="w-full h-full object-cover">
                 </div>
 
                 {{-- Metadata --}}
-                <div class="p-8 md:col-span-2 space-y-4">
-                    <div class="flex items-center gap-3">
-                        <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-indigo-100 text-indigo-800">
+                <div class="p-6 sm:p-8 md:col-span-2 space-y-4">
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-[#eff4ff] text-[#1a146b] border border-[#dce9ff]">
                             {{ $lapangan->kategori }}
                         </span>
-                        <span class="text-xs font-mono text-gray-400">
-                            ID: {{ $lapangan->id }}
-                        </span>
+                        @if ($lapangan->is_active ?? true)
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-[#acf847] text-[#102000]">Aktif</span>
+                        @else
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700">Nonaktif</span>
+                        @endif
                     </div>
 
-                    <h2 class="text-2xl md:text-3xl font-extrabold text-gray-900">
+                    <h1 class="text-2xl md:text-3xl font-headline font-extrabold text-[#0b1c30] tracking-tight">
                         {{ $lapangan->nama }}
-                    </h2>
+                    </h1>
 
-                    <p class="text-sm text-gray-600 leading-relaxed">
-                        {{ $lapangan->deskripsi ?: 'Belum ada deskripsi yang ditambahkan untuk venue ini.' }}
+                    <p class="text-sm text-[#474651] leading-relaxed">
+                        {{ $lapangan->deskripsi ?: 'Belum ada deskripsi yang ditambahkan untuk lapangan ini.' }}
                     </p>
 
-                    <div class="pt-4 border-t border-gray-100 grid grid-cols-2 gap-4">
-                        <div class="bg-gray-50 p-4 rounded-2xl">
-                            <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Jam Buka</p>
-                            <p class="text-xl font-bold text-gray-900 mt-1">{{ substr($lapangan->jam_buka, 0, 5) }} WIB</p>
+                    <div class="pt-4 border-t border-[#e5eeff] grid grid-cols-2 gap-4">
+                        <div class="bg-[#eff4ff] border border-[#dce9ff] p-4 rounded-xl">
+                            <p class="text-[11px] font-bold text-[#474651] uppercase tracking-wider">Jam Buka</p>
+                            <p class="text-xl font-headline font-extrabold text-[#0b1c30] mt-1">{{ substr($lapangan->jam_buka, 0, 5) }} WIB</p>
                         </div>
-                        <div class="bg-gray-50 p-4 rounded-2xl">
-                            <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Jam Tutup</p>
-                            <p class="text-xl font-bold text-gray-900 mt-1">{{ substr($lapangan->jam_tutup, 0, 5) }} WIB</p>
+                        <div class="bg-[#eff4ff] border border-[#dce9ff] p-4 rounded-xl">
+                            <p class="text-[11px] font-bold text-[#474651] uppercase tracking-wider">Jam Tutup</p>
+                            <p class="text-xl font-headline font-extrabold text-[#0b1c30] mt-1">{{ substr($lapangan->jam_tutup, 0, 5) }} WIB</p>
                         </div>
                     </div>
                 </div>
@@ -73,76 +72,67 @@
         </div>
 
         {{-- Tabel Seluruh Aturan Harga (Harga Master) --}}
-        <div class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
-            <div class="p-6 border-b border-gray-100 flex items-center justify-between">
+        <div class="bg-white rounded-2xl border border-[#e5eeff] shadow-sm overflow-hidden">
+            <div class="px-6 py-5 border-b border-[#e5eeff] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                    <h3 class="text-lg font-bold text-indigo-950">Daftar Tarif Master Lapangan Ini</h3>
-                    <p class="text-xs text-gray-400 mt-0.5">Tabel referensi harga weekday, weekend, dan tanggal merah di PostgreSQL</p>
+                    <h2 class="text-base font-headline font-extrabold text-[#0b1c30]">Daftar Tarif Master Lapangan Ini</h2>
+                    <p class="text-xs text-[#474651] mt-0.5">Referensi tarif operasional weekday, weekend, dan tanggal khusus</p>
                 </div>
                 <a href="{{ route('admin.harga.create', ['lapangan_id' => $lapangan->id]) }}"
-                   class="text-xs font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 px-3 py-2 rounded-xl transition">
-                    + Tambah Tarif
+                   class="inline-flex items-center gap-1.5 text-xs font-bold text-[#1a146b] hover:bg-[#dce9ff] bg-[#eff4ff] border border-[#dce9ff] px-3.5 py-2 rounded-xl transition shrink-0">
+                    <x-lucide-plus class="w-3.5 h-3.5 shrink-0" />
+                    <span>Tambah Tarif</span>
                 </a>
             </div>
 
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm">
-                    <thead class="bg-gray-50 text-gray-600 uppercase text-xs tracking-wider">
+                    <thead class="bg-[#eff4ff] text-[#474651] uppercase text-xs tracking-wider">
                         <tr>
-                            <th class="px-6 py-4 font-semibold">Jenis Hari / Tanggal</th>
-                            <th class="px-6 py-4 font-semibold">Rentang Jam</th>
-                            <th class="px-6 py-4 font-semibold">Tarif Sewa</th>
-                            <th class="px-6 py-4 font-semibold text-right">Aksi</th>
+                            <th class="px-6 py-4 font-bold">Jenis Hari / Tanggal</th>
+                            <th class="px-6 py-4 font-bold">Rentang Jam</th>
+                            <th class="px-6 py-4 font-bold">Tarif Sewa</th>
+                            <th class="px-6 py-4 font-bold text-right">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-100">
+                    <tbody class="divide-y divide-[#e5eeff]">
                         @forelse ($lapangan->hargaMasters as $harga)
-                            <tr class="hover:bg-gray-50 transition">
+                            <tr class="hover:bg-[#f8faff] transition-colors">
                                 <td class="px-6 py-4">
                                     @if ($harga->tanggal_khusus)
                                         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700">
-                                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
-                                            </svg>
+                                            <x-lucide-calendar-days class="w-3.5 h-3.5 shrink-0" />
                                             Tanggal Merah ({{ $harga->tanggal_khusus->format('d M Y') }})
                                         </span>
                                     @elseif ($harga->jenis_hari === 'weekend')
-                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700">
-                                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
-                                            </svg>
-                                            Weekend (Sabtu-Minggu)
+                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#eaf7d8] text-[#416900]">
+                                            <x-lucide-sun class="w-3.5 h-3.5 shrink-0" />
+                                            Weekend (Sabtu–Minggu)
                                         </span>
                                     @else
-                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700">
-                                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 14.15v4.25c0 1.094-.787 2.036-1.872 2.18-2.087.277-4.216.42-6.378.42s-4.291-.143-6.378-.42c-1.085-.144-1.872-1.086-1.872-2.18v-4.25m16.5 0a2.18 2.18 0 00.75-1.661V8.706c0-1.081-.768-2.015-1.837-2.175a48.114 48.114 0 00-3.413-.387m4.5 8.006c-.194.165-.42.295-.673.38A23.978 23.978 0 0112 15.75c-2.648 0-5.195-.429-7.577-1.22a2.016 2.016 0 01-.673-.38m0 0A2.18 2.18 0 013 12.489V8.706c0-1.081.768-2.015 1.837-2.175a48.111 48.111 0 013.413-.387m7.5 0V5.25A2.25 2.25 0 0013.5 3h-3a2.25 2.25 0 00-2.25 2.25v.894m7.5 0a48.667 48.667 0 00-7.5 0" />
-                                            </svg>
-                                            Weekday (Senin-Jumat)
+                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#eff4ff] text-[#1a146b]">
+                                            <x-lucide-briefcase class="w-3.5 h-3.5 shrink-0" />
+                                            Weekday (Senin–Jumat)
                                         </span>
                                     @endif
                                 </td>
-                                <td class="px-6 py-4 font-mono text-xs text-gray-700">
-                                    {{ substr($harga->jam_mulai, 0, 5) }} - {{ substr($harga->jam_selesai, 0, 5) }}
+                                <td class="px-6 py-4 font-mono text-xs text-[#474651] whitespace-nowrap">
+                                    {{ substr($harga->jam_mulai, 0, 5) }} – {{ substr($harga->jam_selesai, 0, 5) }} WIB
                                 </td>
-                                <td class="px-6 py-4 font-bold text-indigo-950">
-                                    Rp {{ number_format($harga->harga, 0, ',', '.') }} <span class="text-xs font-normal text-gray-400">/ jam</span>
+                                <td class="px-6 py-4 font-bold text-[#0b1c30] whitespace-nowrap">
+                                    Rp {{ number_format($harga->harga, 0, ',', '.') }} <span class="text-xs font-normal text-[#474651]">/ jam</span>
                                 </td>
-                                <td class="px-6 py-4 text-right">
-                                    <div class="inline-flex items-center gap-2">
-                                        <a href="{{ route('admin.harga.edit', $harga->id) }}" class="p-2 text-gray-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition" title="Edit Tarif">
-                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125" />
-                                            </svg>
+                                <td class="px-6 py-4 text-right whitespace-nowrap">
+                                    <div class="inline-flex items-center gap-1.5">
+                                        <a href="{{ route('admin.harga.edit', $harga->id) }}" class="p-2 text-[#474651] hover:text-[#1a146b] hover:bg-[#eff4ff] rounded-lg transition" title="Edit Tarif" aria-label="Edit Tarif">
+                                            <x-lucide-pencil class="w-4 h-4 shrink-0" />
                                         </a>
                                         <form method="POST" action="{{ route('admin.harga.destroy', $harga->id) }}"
-                                              onsubmit="return confirm('Hapus aturan tarif harga ini?')" class="inline-block">
+                                              data-confirm="Hapus aturan tarif harga ini?" class="inline-block">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="p-2 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition" title="Hapus Tarif">
-                                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
-                                                </svg>
+                                            <button type="submit" class="p-2 text-rose-600 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition cursor-pointer" title="Hapus Tarif" aria-label="Hapus Tarif">
+                                                <x-lucide-trash-2 class="w-4 h-4 shrink-0" />
                                             </button>
                                         </form>
                                     </div>
@@ -150,7 +140,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="4" class="px-6 py-8 text-center text-gray-400">
+                                <td colspan="4" class="px-6 py-10 text-center text-[#474651]">
                                     Belum ada aturan tarif master untuk lapangan ini.
                                 </td>
                             </tr>

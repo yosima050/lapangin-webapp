@@ -67,7 +67,7 @@
 <div class="bg-[#f8f9ff] text-[#0b1c30]">
 
     {{-- 1. Photo-First Editorial Sports Arena Hero + Quick-Book Dock --}}
-    <section class="relative pt-4 pb-10 sm:pt-6 sm:pb-16 lg:pt-8 lg:pb-20">
+    <section class="relative pt-3 pb-10 sm:pt-4 sm:pb-14 lg:pt-5 lg:pb-16">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
             {{-- Full-Bleed Arena Photo Showcase --}}
@@ -101,7 +101,7 @@
                  @mouseenter="if (timer) { clearInterval(timer); timer = null; }"
                  @mouseleave="if (autoStarted && totalSlides > 1 && !timer) timer = setInterval(() => next(), 6000)">
 
-                <div class="relative w-full h-[350px] sm:h-[450px] lg:h-[520px] xl:h-[550px] overflow-hidden">
+                <div class="relative w-full h-[330px] sm:h-[385px] lg:h-[420px] xl:h-[445px] overflow-hidden">
                     @foreach ($carouselSlides as $idx => $slide)
                         <div x-show="currentSlide === {{ $idx }}"
                              x-transition:enter="transition ease-out duration-500"
@@ -131,47 +131,38 @@
                             <div class="absolute inset-0 bg-gradient-to-t from-[#0b082e]/95 via-[#0b082e]/45 to-black/20"></div>
                             <div class="hidden sm:block absolute inset-0 bg-gradient-to-r from-[#0b082e]/85 via-[#0b082e]/30 to-transparent"></div>
 
-                            {{-- Top Bar Overlay: Kategori Lapangan Aktif & Link Langsung --}}
-                            <div class="absolute top-4 left-4 right-4 sm:top-6 sm:left-8 sm:right-8 z-10 flex items-center justify-between gap-2">
-                                <a href="{{ $slide['url'] }}"
-                                   class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/45 hover:bg-black/65 backdrop-blur-md border border-white/15 text-white text-[11px] font-bold transition max-w-[75%]">
-                                    <span class="w-2 h-2 rounded-full bg-[#acf847] shrink-0"></span>
-                                    <span class="truncate">{{ $slide['nama'] }}</span>
-                                    <x-lucide-arrow-up-right class="w-3.5 h-3.5 text-[#acf847] shrink-0" />
-                                </a>
-
-                                <div class="hidden sm:flex items-center gap-1.5">
-                                    <button type="button"
-                                            @click="prev()"
-                                            aria-label="Slide Sebelumnya"
-                                            class="w-8 h-8 rounded-full bg-black/40 hover:bg-black/65 backdrop-blur-md border border-white/20 text-white flex items-center justify-center transition cursor-pointer">
-                                        <x-lucide-chevron-left class="w-4 h-4" />
-                                    </button>
-                                    <button type="button"
-                                            @click="next()"
-                                            aria-label="Slide Selanjutnya"
-                                            class="w-8 h-8 rounded-full bg-black/40 hover:bg-black/65 backdrop-blur-md border border-white/20 text-white flex items-center justify-center transition cursor-pointer">
-                                        <x-lucide-chevron-right class="w-4 h-4" />
-                                    </button>
-                                </div>
+                            {{-- Top Bar Overlay: Navigasi Slide --}}
+                            <div class="absolute top-4 right-4 sm:top-5 sm:right-6 z-10 hidden sm:flex items-center gap-1.5">
+                                <button type="button"
+                                        @click="prev()"
+                                        aria-label="Slide Sebelumnya"
+                                        class="w-8 h-8 rounded-full bg-black/40 hover:bg-black/65 backdrop-blur-md border border-white/20 text-white flex items-center justify-center transition cursor-pointer">
+                                    <x-lucide-chevron-left class="w-4 h-4" />
+                                </button>
+                                <button type="button"
+                                        @click="next()"
+                                        aria-label="Slide Selanjutnya"
+                                        class="w-8 h-8 rounded-full bg-black/40 hover:bg-black/65 backdrop-blur-md border border-white/20 text-white flex items-center justify-center transition cursor-pointer">
+                                    <x-lucide-chevron-right class="w-4 h-4" />
+                                </button>
                             </div>
                         </div>
                     @endforeach
 
                     {{-- Editorial Left-Aligned Copy Overlay (di atas foto arena) --}}
-                    <div class="absolute inset-x-0 bottom-0 z-10 p-5 pb-12 sm:p-10 sm:pb-20 lg:p-12 lg:pb-20 flex flex-col justify-end pointer-events-none">
-                        <div class="max-w-2xl space-y-2.5 sm:space-y-3.5">
-                            <h1 class="text-3xl sm:text-5xl lg:text-6xl font-headline font-black text-white tracking-tight leading-[1.08]">
+                    <div class="absolute inset-x-0 bottom-0 z-10 p-5 pb-12 sm:p-8 sm:pb-16 lg:p-10 lg:pb-16 flex flex-col justify-end pointer-events-none">
+                        <div class="max-w-2xl space-y-2 sm:space-y-3">
+                            <h1 class="text-3xl sm:text-4xl lg:text-5xl font-headline font-black text-white tracking-tight leading-[1.15] sm:leading-[1.14] lg:leading-[1.12]">
                                 Pesan Lapangan.<br>
                                 <span class="text-[#acf847]">Langsung Main.</span>
                             </h1>
-                            <p class="text-xs sm:text-base lg:text-lg text-indigo-100/90 leading-relaxed max-w-lg">
+                            <p class="text-xs sm:text-sm lg:text-base text-indigo-100/90 leading-relaxed max-w-lg">
                                 Cek slot kosong real-time, kunci jadwal mulai DP 50%, dan check-in di gerbang cukup pakai QR Code.
                             </p>
                         </div>
 
                         {{-- Slide Dots (Pojok Kanan Bawah di Desktop, Bawah Kiri di HP) --}}
-                        <div class="mt-3.5 sm:mt-0 sm:absolute sm:bottom-16 sm:right-10 lg:right-12 flex items-center gap-0.5 pointer-events-auto">
+                        <div class="mt-3 sm:mt-0 sm:absolute sm:bottom-14 sm:right-8 lg:right-10 flex items-center gap-0.5 pointer-events-auto">
                             @foreach ($carouselSlides as $idx => $slide)
                                 <button type="button"
                                         @click="currentSlide = {{ $idx }}"
@@ -187,7 +178,7 @@
             </div>
 
             {{-- Floating Interactive Quick-Book Search Dock (Custom Dropdown & Calendar, Tanpa Popup Bawaan Browser) --}}
-            <div class="relative z-20 -mt-8 sm:-mt-11 mx-2 sm:mx-6 lg:mx-8"
+            <div class="relative z-20 -mt-8 sm:-mt-10 mx-2 sm:mx-6 lg:mx-8"
                  x-data="{
                     katOpen: false,
                     dateOpen: false,
@@ -262,7 +253,7 @@
                  @keydown.escape.window="katOpen = false; dateOpen = false">
                 <form method="GET"
                       action="{{ route('jadwal.index') }}"
-                      class="rounded-2xl sm:rounded-3xl bg-white border border-gray-200/90 shadow-xl shadow-[#0b1c30]/12 p-4 sm:p-5 lg:p-6 grid grid-cols-1 sm:grid-cols-12 gap-3 sm:gap-4 items-end">
+                      class="rounded-2xl sm:rounded-3xl bg-white border border-gray-200/90 shadow-xl shadow-[#0b1c30]/12 p-3.5 sm:p-4 lg:p-5 grid grid-cols-1 sm:grid-cols-12 gap-3 sm:gap-4 items-end">
 
                     {{-- Pilih Cabang Olahraga (Custom Dropdown) --}}
                     <div class="sm:col-span-5 relative" @click.outside="katOpen = false">
@@ -439,7 +430,7 @@
                 </form>
 
                 {{-- Quick Action Strip di Bawah Dock --}}
-                <div class="mt-4 flex flex-wrap items-center justify-between gap-2 px-1 text-xs sm:text-sm">
+                <div class="mt-3 flex flex-wrap items-center justify-between gap-2 px-1 text-xs sm:text-sm">
                     <a href="{{ route('jadwal.index') }}"
                        class="inline-flex items-center gap-1.5 font-bold text-[#1a146b] hover:underline">
                         <span class="w-4 h-4 sm:w-5 sm:h-5 text-[#416900] shrink-0 inline-flex items-center justify-center">
@@ -447,10 +438,6 @@
                         </span>
                         <span>Lihat Matriks Jadwal Hari Ini</span>
                         <x-lucide-arrow-right class="w-3.5 h-3.5 shrink-0" />
-                    </a>
-                    <a href="{{ route('katalog.index') }}"
-                       class="text-[11px] sm:text-xs font-semibold text-gray-600 hover:text-[#1a146b] transition">
-                        {{ $totalLapanganAktif }} Lapangan Aktif &bull; Lihat Semua
                     </a>
                 </div>
             </div>

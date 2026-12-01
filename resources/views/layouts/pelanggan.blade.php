@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>@hasSection('title')@yield('title') &bull; LapangIn @else LapangIn &bull; Platform Sewa Lapangan Olahraga @endif</title>
-    <link rel="icon" type="image/png" href="{{ asset('images/02_Icon_App.png') }}">
-    <link rel="shortcut icon" type="image/png" href="{{ asset('images/02_Icon_App.png') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('images/02_Icon_App.svg') }}">
+    <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('images/02_Icon_App.png') }}">
     <link rel="apple-touch-icon" href="{{ asset('images/02_Icon_App.png') }}">
 
     <!-- Google Fonts -->

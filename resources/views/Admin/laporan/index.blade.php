@@ -3,7 +3,7 @@
 @section('title', 'Laporan Rekonsiliasi Finansial - Admin LapangIn')
 
 @section('content')
-<div class="px-8 py-8 flex flex-col gap-8 max-w-[1400px]">
+<div class="w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 print:p-0 flex flex-col gap-6 sm:gap-8 max-w-[1400px]">
     {{-- Header --}}
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
@@ -22,13 +22,13 @@
         </div>
 
         {{-- Tombol Aksi Ekspor PDF & Print --}}
-        <div class="flex items-center gap-3">
+        <div class="print:hidden flex flex-wrap items-center gap-2.5 sm:gap-3">
             <a href="{{ route('admin.laporan.exportPdf', request()->query()) }}" 
                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1a146b] hover:bg-[#120c52] text-xs font-bold text-white shadow-sm transition hover:shadow-md">
                 <x-lucide-file-text class="w-4 h-4 shrink-0" />
                 <span>Unduh Laporan PDF</span>
             </a>
-            <button onclick="window.print()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-bold text-gray-700 shadow-xs transition">
+            <button type="button" onclick="window.print()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-bold text-gray-700 shadow-xs transition cursor-pointer">
                 <x-lucide-printer class="w-4 h-4 shrink-0" />
                 <span>Cetak Web</span>
             </button>
@@ -36,11 +36,11 @@
     </div>
 
     {{-- Filter Bar Dinamis --}}
-    <div class="bg-white rounded-2xl border border-[#e5eeff] p-5 shadow-xs">
+    <div class="print:hidden bg-white rounded-2xl border border-[#e5eeff] p-4 sm:p-5 shadow-xs">
         <form method="GET" action="{{ route('admin.laporan.index') }}" class="flex flex-col gap-4">
             {{-- Quick Filter Buttons & Custom Toggle --}}
             <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-gray-100">
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
                     <span class="text-xs font-bold text-gray-500 uppercase tracking-wider mr-1">Periode:</span>
                     <a href="{{ route('admin.laporan.index', ['periode' => 'hari_ini', 'metode' => $metodeFilter]) }}"
                        class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition {{ $periode === 'hari_ini' ? 'bg-[#1a146b] text-white shadow-xs' : 'bg-gray-100 text-gray-600 hover:bg-gray-200' }}">
@@ -71,33 +71,50 @@
                 <input type="hidden" name="periode" value="custom">
 
                 <div>
-                    <label class="block text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-1">Dari Tanggal</label>
-                    <input type="date" name="start_date" value="{{ request('start_date', $startDate) }}"
-                           class="w-full text-xs font-medium px-3 py-2 rounded-xl border border-gray-200 focus:outline-none focus:border-[#1a146b] focus:ring-1 focus:ring-[#1a146b]">
+                    <label for="laporan_start_date" class="block text-[11px] font-bold text-gray-600 uppercase tracking-wider mb-1">Dari Tanggal</label>
+                    <x-admin.date-picker
+                        id="laporan_start_date"
+                        name="start_date"
+                        :value="request('start_date', $startDate)"
+                        variant="white"
+                        size="sm"
+                    />
                 </div>
 
                 <div>
-                    <label class="block text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-1">Sampai Tanggal</label>
-                    <input type="date" name="end_date" value="{{ request('end_date', $endDate) }}"
-                           class="w-full text-xs font-medium px-3 py-2 rounded-xl border border-gray-200 focus:outline-none focus:border-[#1a146b] focus:ring-1 focus:ring-[#1a146b]">
+                    <label for="laporan_end_date" class="block text-[11px] font-bold text-gray-600 uppercase tracking-wider mb-1">Sampai Tanggal</label>
+                    <x-admin.date-picker
+                        id="laporan_end_date"
+                        name="end_date"
+                        :value="request('end_date', $endDate)"
+                        variant="white"
+                        size="sm"
+                    />
                 </div>
 
                 <div>
-                    <label class="block text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-1">Saluran Pembayaran</label>
-                    <select name="metode" class="w-full text-xs font-medium px-3 py-2 rounded-xl border border-gray-200 focus:outline-none focus:border-[#1a146b] focus:ring-1 focus:ring-[#1a146b]">
-                        <option value="all" {{ $metodeFilter === 'all' ? 'selected' : '' }}>Semua Saluran (Online &amp; Tunai)</option>
-                        <option value="online" {{ $metodeFilter === 'online' ? 'selected' : '' }}>Hanya Midtrans Online</option>
-                        <option value="tunai" {{ $metodeFilter === 'tunai' ? 'selected' : '' }}>Hanya Kas Meja Kasir (Tunai)</option>
-                    </select>
+                    <label for="laporan_metode" class="block text-[11px] font-bold text-gray-600 uppercase tracking-wider mb-1">Saluran Pembayaran</label>
+                    <x-admin.select
+                        id="laporan_metode"
+                        name="metode"
+                        :value="$metodeFilter"
+                        variant="white"
+                        size="sm"
+                        :options="[
+                            ['value' => 'all', 'label' => 'Semua Saluran (Online & Tunai)'],
+                            ['value' => 'online', 'label' => 'Hanya Midtrans Online'],
+                            ['value' => 'tunai', 'label' => 'Hanya Kas Meja Kasir (Tunai)'],
+                        ]"
+                    />
                 </div>
 
                 <div class="flex items-center gap-2">
-                    <button type="submit" class="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#0b1c30] hover:bg-[#1a146b] text-xs font-bold text-white transition">
+                    <button type="submit" class="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#0b1c30] hover:bg-[#1a146b] text-xs font-bold text-white transition cursor-pointer">
                         <x-lucide-list-filter class="w-4 h-4 shrink-0" />
                         <span>Filter Data</span>
                     </button>
                     @if(request()->hasAny(['start_date', 'end_date', 'periode', 'metode']))
-                        <a href="{{ route('admin.laporan.index') }}" class="px-3 py-2 rounded-xl border border-gray-200 hover:bg-gray-50 text-xs font-bold text-gray-600 transition" title="Reset Filter">
+                        <a href="{{ route('admin.laporan.index') }}" class="px-3 py-2 rounded-xl border border-gray-200 hover:bg-gray-50 text-xs font-bold text-gray-600 transition" title="Reset Filter" aria-label="Reset Filter">
                             <x-lucide-rotate-ccw class="w-4 h-4 shrink-0" />
                         </a>
                     @endif
@@ -150,17 +167,32 @@
             </div>
         </div>
 
-        {{-- Status Rekonsiliasi --}}
-        <div class="p-5 rounded-2xl bg-white border border-[#e5eeff] shadow-sm flex items-center justify-between">
-            <div>
-                <p class="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Status Rekonsiliasi</p>
-                <h3 class="text-xl font-headline font-bold text-[#416900] mt-1">
-                    100% Balanced
-                </h3>
-                <p class="text-[11px] text-[#416900] font-semibold mt-1">Online + Kasir = Total Omset</p>
+        {{-- Status Rekonsiliasi (Kalkulasi Aktual) --}}
+        @php
+            $selisihRekonsiliasi = abs(((float) $pendapatanOnline + (float) $pendapatanTunai) - (float) $totalPendapatan);
+            $isBalanced = $selisihRekonsiliasi < 1;
+        @endphp
+        <div class="p-5 rounded-2xl bg-white border border-[#e5eeff] shadow-sm flex items-center justify-between gap-3">
+            <div class="min-w-0">
+                <p class="text-[11px] font-bold text-gray-600 uppercase tracking-wider">Status Rekonsiliasi</p>
+                @if ($isBalanced)
+                    <h3 class="text-xl font-headline font-bold text-[#416900] mt-1">
+                        Sesuai (Balanced)
+                    </h3>
+                    <p class="text-[11px] text-[#416900] font-semibold mt-1">Online + Tunai cocok dengan Total</p>
+                @else
+                    <h3 class="text-xl font-headline font-bold text-rose-700 mt-1">
+                        Selisih Rp {{ number_format($selisihRekonsiliasi, 0, ',', '.') }}
+                    </h3>
+                    <p class="text-[11px] text-rose-700 font-semibold mt-1">Perlu verifikasi rincian transaksi</p>
+                @endif
             </div>
-            <div class="w-12 h-12 rounded-2xl bg-[#eaf7d8] text-[#416900] flex items-center justify-center">
-                <x-lucide-badge-check class="w-6 h-6 shrink-0" />
+            <div class="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 {{ $isBalanced ? 'bg-[#eaf7d8] text-[#416900]' : 'bg-rose-50 text-rose-700' }}">
+                @if ($isBalanced)
+                    <x-lucide-badge-check class="w-6 h-6 shrink-0" />
+                @else
+                    <x-lucide-alert-triangle class="w-6 h-6 shrink-0" />
+                @endif
             </div>
         </div>
     </div>
@@ -238,8 +270,8 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="px-6 py-12 text-center text-gray-500">
-                                <x-lucide-receipt-text class="w-9 h-9 text-gray-300 block mb-2 shrink-0" />
+                            <td colspan="8" class="px-6 py-12 text-center text-[#474651]">
+                                <x-lucide-receipt-text class="w-9 h-9 text-slate-400 mx-auto block mb-2 shrink-0" />
                                 Tidak ada transaksi yang sesuai dengan filter periode ini.
                             </td>
                         </tr>
@@ -250,7 +282,7 @@
 
         {{-- Pagination Footer --}}
         @if ($transaksiTerbaru->hasPages())
-            <div class="px-6 py-4 border-t border-[#e5eeff] bg-gray-50/50">
+            <div class="print:hidden px-6 py-4 border-t border-[#e5eeff] bg-gray-50/50">
                 {{ $transaksiTerbaru->links() }}
             </div>
         @endif
