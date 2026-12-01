@@ -85,6 +85,7 @@ services:
       dockerfile: deploy/Dockerfile
     image: lapangin-app:staging
     container_name: lapangin_staging_queue
+    user: www-data
     restart: unless-stopped
     mem_limit: 128m
     mem_reservation: 64m
@@ -112,6 +113,7 @@ services:
       dockerfile: deploy/Dockerfile
     image: lapangin-app:staging
     container_name: lapangin_staging_scheduler
+    user: www-data
     restart: unless-stopped
     mem_limit: 64m
     mem_reservation: 32m

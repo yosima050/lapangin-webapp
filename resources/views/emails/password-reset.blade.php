@@ -1,8 +1,8 @@
 @php
-    $logoPath = public_path('images/logo-email-dark.png');
+    $logoPath = public_path('images/logo-email-light.png');
     $logoSrc = (isset($message) && file_exists($logoPath))
         ? $message->embed($logoPath)
-        : asset('images/logo-email-dark.png');
+        : asset('images/logo-email-light.png');
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -17,17 +17,14 @@
             <td align="center">
                 <!-- Main Container -->
                 <table role="presentation" width="100%" style="max-width: 580px; background-color: #ffffff; border-radius: 20px; overflow: hidden; box-shadow: 0 10px 25px rgba(26, 20, 107, 0.06); border: 1px solid #e5eeff;" cellspacing="0" cellpadding="0">
-                    <!-- Brand Header -->
+                    <!-- Brand Header (Putih bersih — aman di Gmail iOS Dark Mode) -->
                     <tr>
-                        <td style="background-color: #1a146b; padding: 30px 40px 24px 40px; text-align: center;">
-                            <img src="{{ $logoSrc }}" alt="LapangIn" height="44" style="height: 44px; width: auto; display: block; border: 0; margin: 0 auto;">
-                            <p style="margin: 12px 0 0 0; color: #cbd5e1; font-size: 13px; font-weight: 500;">
+                        <td style="background-color: #ffffff; padding: 28px 40px 20px 40px; text-align: center; border-bottom: 1px solid #e2e8f0;">
+                            <img src="{{ $logoSrc }}" alt="LapangIn" height="52" style="height: 52px; width: auto; display: block; border: 0; margin: 0 auto;">
+                            <p style="margin: 10px 0 0 0; color: #64748b; font-size: 13px; font-weight: 500;">
                                 Sistem Informasi Reservasi &amp; Manajemen Fasilitas Olahraga
                             </p>
                         </td>
-                    </tr>
-                    <tr>
-                        <td style="height: 4px; background-color: #acf847; font-size: 0; line-height: 0;">&nbsp;</td>
                     </tr>
 
                     <!-- Email Content -->

@@ -121,10 +121,15 @@ jobs:
             cd "${TARGET_DIR}"
             echo "📥 Menyinkronkan kode repositori terbaru secara idempoten..."
 
-            # Kembalikan kepemilikan bootstrap/cache ke user host (userlapang) via container aktif
-            # agar git reset --hard tidak terkendala Permission Denied dari file lama www-data
-            docker exec -u 0 lapangin_app chown -R "$(id -u)" /var/www/lapangin/bootstrap/cache /var/www/lapangin/storage 2>/dev/null || true
-            docker exec -u 0 lapangin_staging_app chown -R "$(id -u)" /var/www/lapangin/bootstrap/cache /var/www/lapangin/storage 2>/dev/null || true
+            # Kembalikan kepemilikan bootstrap/cache ke user host (userlapang) HANYA pada container target
+            # agar git reset --hard tidak terkendala Permission Denied.
+            # JANGAN sentuh /var/www/lapangin/storage (named volume, tidak dilacak Git) maupun container env lain!
+            if [ "${ENV_NAME}" = "production" ]; then
+              TARGET_CONTAINER="lapangin_app"
+            else
+              TARGET_CONTAINER="lapangin_staging_app"
+            fi
+            docker exec -u 0 "${TARGET_CONTAINER}" chown -R "$(id -u)" /var/www/lapangin/bootstrap/cache 2>/dev/null || true
 
             git fetch origin "${BRANCH}"
             git reset --hard HEAD || true
