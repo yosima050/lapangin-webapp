@@ -85,10 +85,12 @@ jobs:
             echo "env_name=production" >> $GITHUB_OUTPUT
             echo "branch=main" >> $GITHUB_OUTPUT
             echo "target_dir=/var/www/lapangin" >> $GITHUB_OUTPUT
+            echo "target_container=lapangin_app" >> $GITHUB_OUTPUT
           else
             echo "env_name=staging" >> $GITHUB_OUTPUT
             echo "branch=development" >> $GITHUB_OUTPUT
             echo "target_dir=/var/www/lapangin-staging" >> $GITHUB_OUTPUT
+            echo "target_container=lapangin_staging_app" >> $GITHUB_OUTPUT
           fi
 
       - name: Deploy via Secure SSH
@@ -99,18 +101,20 @@ jobs:
           key: ${{ secrets.SSH_PRIVATE_KEY || secrets.SSH_KEY || secrets.KEY || secrets.PRIVATE_KEY || secrets.VM_KEY || secrets.PEM_KEY }}
           password: ${{ secrets.SSH_PASSWORD || secrets.PASSWORD }}
           port: ${{ secrets.SSH_PORT || 22 }}
-          script_stop: true
           command_timeout: 30m
           script: |
+            set -e
             TARGET_DIR="${{ steps.env_select.outputs.target_dir }}"
             ENV_NAME="${{ steps.env_select.outputs.env_name }}"
             BRANCH="${{ steps.env_select.outputs.branch }}"
+            TARGET_CONTAINER="${{ steps.env_select.outputs.target_container }}"
 
             echo "=========================================================="
             echo "🚀 Memulai Deployment LapangIn Otomatis (CI/CD)"
             echo "   Environment : ${ENV_NAME}"
             echo "   Branch      : ${BRANCH}"
             echo "   Target Dir  : ${TARGET_DIR}"
+            echo "   Container   : ${TARGET_CONTAINER}"
             echo "=========================================================="
 
             if [ ! -d "${TARGET_DIR}" ]; then
@@ -121,10 +125,10 @@ jobs:
             cd "${TARGET_DIR}"
             echo "📥 Menyinkronkan kode repositori terbaru secara idempoten..."
 
-            # Kembalikan kepemilikan bootstrap/cache ke user host (userlapang) via container aktif
-            # agar git reset --hard tidak terkendala Permission Denied dari file lama www-data
-            docker exec -u 0 lapangin_app chown -R "$(id -u)" /var/www/lapangin/bootstrap/cache /var/www/lapangin/storage 2>/dev/null || true
-            docker exec -u 0 lapangin_staging_app chown -R "$(id -u)" /var/www/lapangin/bootstrap/cache /var/www/lapangin/storage 2>/dev/null || true
+            # Kembalikan kepemilikan bootstrap/cache ke user host (userlapang) HANYA pada container target
+            # agar git reset --hard tidak terkendala Permission Denied.
+            # JANGAN sentuh /var/www/lapangin/storage (named volume, tidak dilacak Git) maupun container env lain!
+            docker exec -u 0 "${TARGET_CONTAINER}" chown -R "$(id -u)" /var/www/lapangin/bootstrap/cache 2>/dev/null || true
 
             git fetch origin "${BRANCH}"
             git reset --hard HEAD || true

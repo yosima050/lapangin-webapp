@@ -69,8 +69,7 @@ find "${BACKUP_DIR}" -name "*.sql" -mtime +7 -delete 2>/dev/null || true
 echo "[2/8] Menyinkronkan repositori Git (origin/${BRANCH})..."
 
 docker exec -u 0 "${APP_CONTAINER}" chown -R "$(id -u)" \
-    /var/www/lapangin/bootstrap/cache \
-    /var/www/lapangin/storage > /dev/null 2>&1 || true
+    /var/www/lapangin/bootstrap/cache > /dev/null 2>&1 || true
 
 git fetch origin "${BRANCH}"
 git reset --hard HEAD || true
@@ -122,16 +121,24 @@ docker compose -p "${COMPOSE_PROJECT}" -f "${COMPOSE_FILE}" exec -T app php arti
 
 # ── 8. Optimasi Cache & Mematikan Maintenance Mode ───────────────────────────
 echo "[7/8] Mengoptimasi cache Laravel & menyalakan aplikasi..."
-docker compose -p "${COMPOSE_PROJECT}" -f "${COMPOSE_FILE}" exec -T app rm -f bootstrap/cache/packages.php bootstrap/cache/services.php bootstrap/cache/blade-icons.php
-docker compose -p "${COMPOSE_PROJECT}" -f "${COMPOSE_FILE}" exec -T app php artisan package:discover --ansi
-docker compose -p "${COMPOSE_PROJECT}" -f "${COMPOSE_FILE}" exec -T app php artisan optimize:clear
-docker compose -p "${COMPOSE_PROJECT}" -f "${COMPOSE_FILE}" exec -T app php artisan icons:cache
-docker compose -p "${COMPOSE_PROJECT}" -f "${COMPOSE_FILE}" exec -T app php artisan optimize
-docker compose -p "${COMPOSE_PROJECT}" -f "${COMPOSE_FILE}" exec -T app php artisan up 2>/dev/null || true
+# Pastikan kepemilikan storage & bootstrap/cache selalu milik www-data SEBELUM artisan berjalan
+docker compose -p "${COMPOSE_PROJECT}" -f "${COMPOSE_FILE}" exec -T -u 0 app sh -c \
+    'mkdir -p storage/framework/views storage/framework/cache storage/framework/sessions storage/logs bootstrap/cache \
+    && rm -f bootstrap/cache/packages.php bootstrap/cache/services.php bootstrap/cache/blade-icons.php \
+    && chown -R www-data:www-data storage bootstrap/cache \
+    && chmod -R 775 storage bootstrap/cache'
 
-# Kembalikan kepemilikan storage & cache ke www-data
-docker exec -u 0 "${APP_CONTAINER}" chown -R www-data:www-data /var/www/lapangin/storage /var/www/lapangin/bootstrap/cache 2>/dev/null || true
-docker exec -u 0 "${APP_CONTAINER}" chmod -R 775 /var/www/lapangin/storage /var/www/lapangin/bootstrap/cache 2>/dev/null || true
+# Jalankan seluruh perintah cache/optimize sebagai www-data agar file compiled view & cache
+# tidak pernah dimiliki root (mencegah ErrorException: touch(): Utime failed: Operation not permitted)
+docker compose -p "${COMPOSE_PROJECT}" -f "${COMPOSE_FILE}" exec -T -u www-data app php artisan package:discover --ansi
+docker compose -p "${COMPOSE_PROJECT}" -f "${COMPOSE_FILE}" exec -T -u www-data app php artisan optimize:clear
+docker compose -p "${COMPOSE_PROJECT}" -f "${COMPOSE_FILE}" exec -T -u www-data app php artisan icons:cache
+docker compose -p "${COMPOSE_PROJECT}" -f "${COMPOSE_FILE}" exec -T -u www-data app php artisan optimize
+docker compose -p "${COMPOSE_PROJECT}" -f "${COMPOSE_FILE}" exec -T -u www-data app php artisan up 2>/dev/null || true
+
+# Jaring pengaman: pastikan tidak ada file sisa milik root/host di storage & bootstrap/cache
+docker compose -p "${COMPOSE_PROJECT}" -f "${COMPOSE_FILE}" exec -T -u 0 app sh -c \
+    'chown -R www-data:www-data storage bootstrap/cache && chmod -R 775 storage bootstrap/cache'
 
 # Restart kontainer Nginx agar perubahan bind-mounted file diterapkan sepenuhnya
 if [ -n "$(docker ps -q -f "name=^lapangin_nginx$")" ]; then

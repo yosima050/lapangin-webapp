@@ -35,7 +35,7 @@ class RegisteredUserController extends Controller
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . Pelanggan::class],
-            'no_hp' => ['required', 'string', 'max:15'],
+            'no_hp' => ['required', 'string', 'regex:/^[0-9]{9,15}$/'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ], [
             'name.required' => 'Nama lengkap wajib diisi.',
@@ -43,6 +43,7 @@ class RegisteredUserController extends Controller
             'email.email' => 'Format alamat email tidak valid.',
             'email.unique' => 'Alamat email ini sudah terdaftar. Silakan masuk atau gunakan email lain.',
             'no_hp.required' => 'Nomor WhatsApp / HP wajib diisi.',
+            'no_hp.regex' => 'Nomor WhatsApp / HP hanya boleh berisi angka (9–15 digit).',
             'password.required' => 'Kata sandi wajib diisi.',
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
             'password.min' => 'Kata sandi minimal harus 8 karakter.',

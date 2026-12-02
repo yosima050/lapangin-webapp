@@ -122,27 +122,25 @@ class Jadwal extends Model
 
     public static function autoCancelExpiredPendingBookings(): int
     {
-        $expiredJadwals = static::where('status', 'pending')
+        $expiredIds = static::where('status', 'pending')
             ->where('status_pembayaran', 'belum_bayar')
             ->where('created_at', '<=', now()->subMinutes(10))
-            ->get();
+            ->pluck('id');
 
-        $count = 0;
-
-        foreach ($expiredJadwals as $jadwal) {
-            $jadwal->update([
-                'status' => 'dibatalkan',
-            ]);
-
-            Transaksi::where('jadwal_id', $jadwal->id)
-                ->where('status', 'pending')
-                ->update([
-                    'status' => 'gagal',
-                ]);
-
-            $count++;
+        if ($expiredIds->isEmpty()) {
+            return 0;
         }
 
-        return $count;
+        static::whereIn('id', $expiredIds)->update([
+            'status' => 'dibatalkan',
+        ]);
+
+        Transaksi::whereIn('jadwal_id', $expiredIds)
+            ->where('status', 'pending')
+            ->update([
+                'status' => 'gagal',
+            ]);
+
+        return $expiredIds->count();
     }
 }

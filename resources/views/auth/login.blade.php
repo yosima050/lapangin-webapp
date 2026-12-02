@@ -488,12 +488,16 @@
                                     </span>
                                     <input
                                         id="register_no_hp"
-                                        type="text"
+                                        type="tel"
+                                        inputmode="numeric"
                                         name="no_hp"
                                         value="{{ $prefilledNoHp }}"
                                         required
-                                        autocomplete="tel"
-                                        placeholder="812-3456-7890"
+                                        maxlength="15"
+                                        pattern="[0-9]{9,15}"
+                                        autocomplete="tel-national"
+                                        oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 15)"
+                                        placeholder="81234567890"
                                         class="w-full px-3.5 py-3 bg-transparent text-sm text-gray-900 font-medium placeholder-gray-400 outline-none border-none focus:ring-0"
                                     >
                                 </div>
