@@ -88,9 +88,6 @@ class KatalogController extends Controller
         $rawTanggal = ! empty($validated['tanggal']) ? $validated['tanggal'] : $todayWib;
         $tanggal = ($rawTanggal < $todayWib) ? $todayWib : $rawTanggal;
 
-        // Ambil status ketersediaan jam dari JadwalService
-        $jadwalData = $this->jadwalService->getSlotStatus((string) $id, $tanggal);
-
         $selectedDateCarbon = \Carbon\Carbon::parse($tanggal, 'Asia/Jakarta')->startOfDay();
         $today = \Carbon\Carbon::now('Asia/Jakarta')->startOfDay();
         $windowStart = $selectedDateCarbon->gt($today->copy()->addDays(6))
@@ -110,6 +107,15 @@ class KatalogController extends Controller
                 'is_selected' => $cDate->toDateString() === $tanggal,
             ];
         }
+
+        // Ambil status ketersediaan jam dalam 1 batch query untuk AJAX (1 hari) atau full page (7 hari sekaligus)
+        $isAjax = $request->wantsJson() || $request->ajax();
+        $targetDates = $isAjax
+            ? [$tanggal]
+            : array_values(array_unique(array_merge([$tanggal], array_column($datesCarousel, 'date_str'))));
+
+        $bulkDaysData = $this->jadwalService->getBulkSlotStatusForDates($lapangan, $targetDates);
+        $jadwalData = $bulkDaysData[$tanggal];
 
         $slotsSiang = [];
         $slotsMalam = [];
@@ -136,7 +142,7 @@ class KatalogController extends Controller
         $baseRate = (float) ($jadwalData['base_rate'] ?? ($isWeekend ? ($hargaWeekend ?? 175000) : ($hargaWeekday ?? 125000)));
         $primeRate = (float) ($jadwalData['prime_rate'] ?? $baseRate);
 
-        if ($request->wantsJson() || $request->ajax()) {
+        if ($isAjax) {
             return response()->json([
                 'success' => true,
                 'tanggal' => $tanggal,
@@ -160,13 +166,11 @@ class KatalogController extends Controller
             ->orderBy('nama')
             ->get();
 
-        $semuaLapangan = Lapangan::all();
-
-        // Precompute jadwal 7 hari ke depan agar client bisa render instan tanpa loading
+        // Precompute jadwal 7 hari ke depan dari hasil batch query agar client render instan tanpa query tambahan
         $initialDaysCache = [];
         foreach ($datesCarousel as $d) {
             $cDateStr = $d['date_str'];
-            $cDateCarbon = \Carbon\Carbon::parse($cDateStr)->startOfDay();
+            $cDateCarbon = \Carbon\Carbon::parse($cDateStr, 'Asia/Jakarta')->startOfDay();
             $cIsWeekend = in_array($cDateCarbon->dayOfWeek, [0, 6]);
 
             if ($cDateStr === $tanggal) {
@@ -179,7 +183,7 @@ class KatalogController extends Controller
                     'primeRate' => $primeRate,
                 ];
             } else {
-                $cSlotData = $this->jadwalService->getSlotStatus((string) $id, $cDateStr);
+                $cSlotData = $bulkDaysData[$cDateStr];
                 $cSlotsSiang = [];
                 $cSlotsMalam = [];
                 foreach ($cSlotData['slots'] as $s) {
@@ -212,7 +216,6 @@ class KatalogController extends Controller
             'hargaWeekday' => $hargaWeekday,
             'hargaWeekend' => $hargaWeekend,
             'perlengkapans' => $perlengkapans,
-            'semuaLapangan' => $semuaLapangan,
             'datesCarousel' => $datesCarousel,
             'slotsSiang' => $slotsSiang,
             'slotsMalam' => $slotsMalam,

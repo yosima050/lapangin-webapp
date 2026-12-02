@@ -87,6 +87,66 @@ class JadwalService
     }
 
     /**
+     * Batch-compute hourly availability and exact pricing for ONE field across multiple dates
+     * in constant queries (eliminates 7x duplicate queries on /lapangan/{id}).
+     *
+     * @param  array<int, string>  $dates  Array of Y-m-d date strings
+     * @return array<string, array<string, mixed>>
+     */
+    public function getBulkSlotStatusForDates(Lapangan $lapangan, array $dates): array
+    {
+        if (empty($dates)) {
+            return [];
+        }
+
+        $lapangan->loadMissing('hargaMasters');
+        Jadwal::autoCancelExpiredPendingBookings();
+
+        $normalizedDates = array_values(array_unique(array_map(
+            fn (string $d) => Carbon::parse($d, 'Asia/Jakarta')->toDateString(),
+            $dates
+        )));
+        sort($normalizedDates);
+
+        $minDate = $normalizedDates[0];
+        $maxDate = $normalizedDates[count($normalizedDates) - 1];
+
+        $jadwalsByDate = Jadwal::query()
+            ->where('lapangan_id', $lapangan->id)
+            ->whereDate('tanggal', '>=', $minDate)
+            ->whereDate('tanggal', '<=', $maxDate)
+            ->whereNotIn('status', ['dibatalkan', 'cancelled', 'rejected'])
+            ->get()
+            ->groupBy(fn (Jadwal $j) => is_string($j->tanggal)
+                ? substr($j->tanggal, 0, 10)
+                : $j->tanggal->toDateString());
+
+        $hargaKhususByDate = HargaKhusus::query()
+            ->where('lapangan_id', $lapangan->id)
+            ->whereDate('tanggal', '>=', $minDate)
+            ->whereDate('tanggal', '<=', $maxDate)
+            ->where('is_active', true)
+            ->get()
+            ->groupBy(fn (HargaKhusus $hk) => is_string($hk->tanggal)
+                ? substr($hk->tanggal, 0, 10)
+                : $hk->tanggal->toDateString());
+
+        $results = [];
+        foreach ($normalizedDates as $dateStr) {
+            $baseDate = Carbon::parse($dateStr, 'Asia/Jakarta')->startOfDay();
+            $results[$dateStr] = $this->computeSlotStatusForLapangan(
+                $lapangan,
+                $dateStr,
+                $baseDate,
+                $jadwalsByDate->get($dateStr, collect()),
+                $hargaKhususByDate->get($dateStr, collect())
+            );
+        }
+
+        return $results;
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function computeSlotStatusForLapangan(
