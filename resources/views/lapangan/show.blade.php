@@ -360,7 +360,7 @@
             </span>
         </div>
 
-        <nav class="hidden sm:flex items-center gap-2 text-xs text-gray-500 mb-6 font-medium">
+        <nav class="hidden sm:flex items-center gap-2 text-xs text-gray-600 mb-6 font-medium">
             <a href="{{ route('home') }}" class="hover:text-[#1a146b] flex items-center gap-1 shrink-0 whitespace-nowrap">
                 <x-lucide-house class="w-4 h-4 shrink-0" />
                 <span>Beranda</span>
@@ -403,7 +403,7 @@
                                     {{ $lapangan->nama }}
                                 </h1>
 
-                                <p class="text-[11px] sm:text-xs text-gray-500 mt-1 sm:mt-1.5 flex items-start sm:items-center gap-1.5 leading-relaxed">
+                                <p class="text-[11px] sm:text-xs text-gray-600 mt-1 sm:mt-1.5 flex items-start sm:items-center gap-1.5 leading-relaxed">
                                     <x-lucide-map-pin class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-400 shrink-0 mt-0.5 sm:mt-0" />
                                     <span class="line-clamp-2 sm:line-clamp-none">{{ $lapangan->deskripsi ?: 'Arena futsal, badminton, dan multisport resmi dengan standar pencahayaan turnamen.' }}</span>
                                 </p>
@@ -495,7 +495,7 @@
 
                             <div class="grid grid-cols-7 gap-0.5 text-center mb-1">
                                 <template x-for="dh in dayHeaders" :key="dh">
-                                    <span class="text-[10px] font-bold text-gray-400 py-1" x-text="dh"></span>
+                                    <span class="text-[10px] font-bold text-gray-600 py-1" x-text="dh"></span>
                                 </template>
                             </div>
 
@@ -532,7 +532,7 @@
                                     class="min-w-[66px] sm:min-w-0 shrink-0 snap-start flex flex-col items-center justify-center py-2.5 sm:py-3.5 px-2 rounded-xl sm:rounded-2xl transition-all duration-150 active:scale-95 border cursor-pointer"
                                     :class="selectedDate === d.date_str ? 'bg-[#1a146b] border-[#1a146b] text-white shadow-md' : 'bg-white border-gray-200 hover:border-gray-300 text-gray-700 hover:bg-gray-50'">
                                 <span class="text-[9px] sm:text-[10px] font-black tracking-wider uppercase"
-                                      :class="selectedDate === d.date_str ? 'text-[#acf847]' : 'text-gray-400'"
+                                      :class="selectedDate === d.date_str ? 'text-[#acf847]' : 'text-gray-600'"
                                       x-text="d.label_top"></span>
                                 <span class="text-lg sm:text-xl font-headline font-black my-0.5 sm:my-1 leading-tight"
                                       x-text="d.day_num"></span>
@@ -590,7 +590,7 @@
                             <div class="flex items-center gap-2 min-w-0">
                                 <span class="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-[#416900] shrink-0"></span>
                                 <h3 class="text-xs sm:text-sm font-bold text-[#0b1c30] truncate">Sesi Siang &amp; Sore</h3>
-                                <span class="hidden sm:inline text-xs text-gray-400 font-mono">13:00 – 17:00</span>
+                                <span class="hidden sm:inline text-xs text-gray-600 font-mono">13:00 – 17:00</span>
                             </div>
                             <span class="text-[11px] sm:text-xs font-bold text-gray-600 shrink-0 whitespace-nowrap" x-text="formatRp(baseRate) + ' / jam'"></span>
                         </div>
@@ -607,7 +607,7 @@
                                                 <span class="font-headline font-black text-xs sm:text-sm tracking-tight" x-text="slot.jam_mulai.substring(0, 5)"></span>
                                                 <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full" :class="isSlotSelected(slot) ? 'bg-[#acf847]' : 'bg-[#416900]'"></span>
                                             </div>
-                                            <span class="text-[9px] sm:text-[10px]" :class="isSlotSelected(slot) ? 'text-white/80' : 'text-gray-400'" x-text="slot.jam_mulai.substring(0, 5) + ' - ' + slot.jam_selesai.substring(0, 5)"></span>
+                                            <span class="text-[9px] sm:text-[10px]" :class="isSlotSelected(slot) ? 'text-white/80' : 'text-gray-600'" x-text="slot.jam_mulai.substring(0, 5) + ' - ' + slot.jam_selesai.substring(0, 5)"></span>
                                             <template x-if="slot.is_harga_khusus">
                                                 <span class="text-[8px] sm:text-[9px] font-black px-1.5 py-0.5 rounded-md"
                                                       :class="isSlotSelected(slot) ? 'bg-amber-300 text-amber-950' : 'bg-amber-100 text-amber-800'"
@@ -627,8 +627,8 @@
                                                 <x-lucide-clock x-show="slot.status === 'lewat_jam'" class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
                                                 <x-lucide-lock x-show="slot.status !== 'lewat_jam'" class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
                                             </div>
-                                            <span class="text-[9px] sm:text-[10px] text-gray-400" x-text="slot.jam_mulai.substring(0, 5) + ' - ' + slot.jam_selesai.substring(0, 5)"></span>
-                                            <span class="text-[9px] sm:text-[10px] font-semibold text-gray-400" x-text="slot.status === 'lewat_jam' ? 'Lewat Jam' : 'Terisi'"></span>
+                                            <span class="text-[9px] sm:text-[10px] text-gray-600" x-text="slot.jam_mulai.substring(0, 5) + ' - ' + slot.jam_selesai.substring(0, 5)"></span>
+                                            <span class="text-[9px] sm:text-[10px] font-semibold text-gray-600" x-text="slot.status === 'lewat_jam' ? 'Lewat Jam' : 'Terisi'"></span>
                                         </div>
                                     </template>
                                 </div>
@@ -658,7 +658,7 @@
                                                 <span class="font-headline font-black text-xs sm:text-sm tracking-tight" x-text="slot.jam_mulai.substring(0, 5)"></span>
                                                 <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full" :class="isSlotSelected(slot) ? 'bg-[#acf847]' : 'bg-[#416900]'"></span>
                                             </div>
-                                            <span class="text-[9px] sm:text-[10px]" :class="isSlotSelected(slot) ? 'text-white/80' : 'text-gray-400'" x-text="slot.jam_mulai.substring(0, 5) + ' - ' + slot.jam_selesai.substring(0, 5)"></span>
+                                            <span class="text-[9px] sm:text-[10px]" :class="isSlotSelected(slot) ? 'text-white/80' : 'text-gray-600'" x-text="slot.jam_mulai.substring(0, 5) + ' - ' + slot.jam_selesai.substring(0, 5)"></span>
                                             <template x-if="slot.is_harga_khusus">
                                                 <span class="text-[8px] sm:text-[9px] font-black px-1.5 py-0.5 rounded-md"
                                                       :class="isSlotSelected(slot) ? 'bg-amber-300 text-amber-950' : 'bg-amber-100 text-amber-800'"
@@ -678,8 +678,8 @@
                                                 <x-lucide-clock x-show="slot.status === 'lewat_jam'" class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
                                                 <x-lucide-lock x-show="slot.status !== 'lewat_jam'" class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
                                             </div>
-                                            <span class="text-[9px] sm:text-[10px] text-gray-400" x-text="slot.jam_mulai.substring(0, 5) + ' - ' + slot.jam_selesai.substring(0, 5)"></span>
-                                            <span class="text-[9px] sm:text-[10px] font-semibold text-gray-400" x-text="slot.status === 'lewat_jam' ? 'Lewat Jam' : 'Terisi'"></span>
+                                            <span class="text-[9px] sm:text-[10px] text-gray-600" x-text="slot.jam_mulai.substring(0, 5) + ' - ' + slot.jam_selesai.substring(0, 5)"></span>
+                                            <span class="text-[9px] sm:text-[10px] font-semibold text-gray-600" x-text="slot.status === 'lewat_jam' ? 'Lewat Jam' : 'Terisi'"></span>
                                         </div>
                                     </template>
                                 </div>
@@ -688,7 +688,7 @@
                     </div>
 
                     {{-- Slot Legend Status --}}
-                    <div class="flex flex-wrap items-center gap-x-4 gap-y-2 sm:gap-6 pt-3 border-t border-gray-100 text-[11px] sm:text-xs text-gray-500">
+                    <div class="flex flex-wrap items-center gap-x-4 gap-y-2 sm:gap-6 pt-3 border-t border-gray-100 text-[11px] sm:text-xs text-gray-600">
                         <div class="flex items-center gap-1.5 sm:gap-2">
                             <span class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-gray-200"></span>
                             <span>Terisi / Lewat Jam</span>
@@ -714,7 +714,7 @@
                                 <x-lucide-flag class="w-4 h-4 sm:w-5 sm:h-5 text-[#416900] shrink-0" />
                                 <h2 class="text-sm sm:text-base font-headline font-bold text-[#0b1c30]">Modul Sewa Perlengkapan Tambahan</h2>
                             </div>
-                            <p class="text-[11px] sm:text-xs text-gray-500 mt-0.5">
+                            <p class="text-[11px] sm:text-xs text-gray-600 mt-0.5">
                                 Tambahkan rompi tanding, bola resmi FIFA, atau perlengkapan lainnya ke dalam pesanan Anda.
                             </p>
                         </div>
@@ -739,7 +739,7 @@
                                     <div class="min-w-0">
                                         <h4 class="text-xs font-bold text-[#0b1c30] truncate">{{ $p->nama }}</h4>
                                         <p class="text-[11px] text-[#416900] font-extrabold mt-0.5">
-                                            Rp{{ number_format((float)$p->harga, 0, ',', '.') }} <span class="text-gray-400 font-normal">/sesi</span>
+                                            Rp{{ number_format((float)$p->harga, 0, ',', '.') }} <span class="text-gray-600 font-normal">/sesi</span>
                                         </p>
                                     </div>
                                 </div>
@@ -762,7 +762,7 @@
                                 </div>
                             </div>
                         @empty
-                            <div class="col-span-full py-4 text-center text-xs text-gray-400 bg-gray-50 rounded-xl">
+                            <div class="col-span-full py-4 text-center text-xs text-gray-600 bg-gray-50 rounded-xl">
                                 Tidak ada perlengkapan tambahan yang tersedia saat ini.
                             </div>
                         @endforelse
@@ -777,7 +777,7 @@
                         </div>
                         <div>
                             <h4 class="text-xs font-bold text-[#0b1c30]">Fasilitas Lengkap</h4>
-                            <p class="text-[11px] text-gray-500">Shower, Kantin &amp; Ruang Ganti</p>
+                            <p class="text-[11px] text-gray-600">Shower, Kantin &amp; Ruang Ganti</p>
                         </div>
                     </div>
 
@@ -787,7 +787,7 @@
                         </div>
                         <div>
                             <h4 class="text-xs font-bold text-[#0b1c30]">Instan Konfirmasi</h4>
-                            <p class="text-[11px] text-gray-500">Langsung tercatat di kasir venue</p>
+                            <p class="text-[11px] text-gray-600">Langsung tercatat di kasir venue</p>
                         </div>
                     </div>
 
@@ -797,7 +797,7 @@
                         </div>
                         <div>
                             <h4 class="text-xs font-bold text-[#0b1c30]">Parkir Luas</h4>
-                            <p class="text-[11px] text-gray-500">Kapasitas 40+ mobil &amp; motor</p>
+                            <p class="text-[11px] text-gray-600">Kapasitas 40+ mobil &amp; motor</p>
                         </div>
                     </div>
                 </div>
@@ -837,7 +837,7 @@
                                 <h3 class="text-sm font-headline font-bold text-[#0b1c30] truncate">
                                     {{ $lapangan->nama }}
                                 </h3>
-                                <p class="text-xs text-gray-500 truncate">
+                                <p class="text-xs text-gray-600 truncate">
                                     {{ $lapangan->kategori }} • {{ $lapangan->lokasi ?? 'Venue Mitra' }}
                                 </p>
                             </div>
@@ -847,11 +847,11 @@
                     {{-- Detail Jadwal yang Sedang Dipilih / Empty State --}}
                     <template x-if="selectedSlots.length === 0">
                         <div class="p-5 rounded-2xl bg-gray-50 border border-dashed border-gray-200 text-center flex flex-col items-center justify-center gap-2">
-                            <div class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-400">
+                            <div class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
                                 <x-lucide-calendar-x class="w-5 h-5 shrink-0" />
                             </div>
                             <p class="text-xs font-bold text-gray-600">Belum ada jadwal yang dipilih</p>
-                            <p class="text-[11px] text-gray-400 leading-snug">Silakan klik salah satu atau beberapa slot jam pada kolom di sebelah kiri.</p>
+                            <p class="text-[11px] text-gray-600 leading-snug">Silakan klik salah satu atau beberapa slot jam pada kolom di sebelah kiri.</p>
                         </div>
                     </template>
 
@@ -881,7 +881,7 @@
                                             <div class="flex items-center justify-between py-1.5 px-2.5 rounded-xl bg-white border border-indigo-100/80 shadow-2xs">
                                                 <div class="flex items-center gap-2">
                                                     <span class="w-1.5 h-1.5 rounded-full bg-[#416900]"></span>
-                                                    <span class="text-[11px] text-gray-500 font-medium" x-text="formattedDate"></span>
+                                                    <span class="text-[11px] text-gray-600 font-medium" x-text="formattedDate"></span>
                                                 </div>
                                                 <span class="font-extrabold text-xs text-[#0b1c30] font-mono tracking-tight" x-text="interval.start + ' - ' + interval.end + ' WIB'"></span>
                                             </div>
@@ -920,7 +920,7 @@
 
                             {{-- Payment Scheme Selector --}}
                             <div class="flex flex-col gap-2 pt-1">
-                                <span class="text-[10px] font-black uppercase tracking-wider text-gray-400">
+                                <span class="text-[10px] font-black uppercase tracking-wider text-gray-600">
                                     PILIHAN SKEMA PEMBAYARAN
                                 </span>
 
@@ -932,7 +932,7 @@
                                             <input type="radio" name="scheme" value="dp" x-model="paymentScheme" class="text-[#416900] focus:ring-[#acf847]">
                                         </div>
                                         <span class="text-sm font-headline font-black text-[#416900] mt-1" x-text="formatRp(dpAmount)"></span>
-                                        <span class="text-[9px] text-gray-500 mt-0.5">Sisa di kasir</span>
+                                        <span class="text-[9px] text-gray-600 mt-0.5">Sisa di kasir</span>
                                     </label>
 
                                     <label class="p-3 rounded-2xl border transition cursor-pointer flex flex-col justify-between"
@@ -977,13 +977,13 @@
                     </form>
 
                     {{-- Lock Reassurance Box --}}
-                    <div class="p-3 rounded-2xl bg-gray-50 border border-gray-100 flex items-start gap-2.5 text-gray-500 text-[11px] leading-snug">
+                    <div class="p-3 rounded-2xl bg-gray-50 border border-gray-100 flex items-start gap-2.5 text-gray-600 text-[11px] leading-snug">
                         <x-lucide-clock-alert class="w-4 h-4 text-[#1a146b] shrink-0 mt-0.5" />
                         <span>Slot otomatis terkunci aman selama 10 menit saat Anda menekan tombol Pesan Sekarang.</span>
                     </div>
 
                     {{-- Helpline Note --}}
-                    <div class="text-center pt-1 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
+                    <div class="text-center pt-1 border-t border-gray-100 flex items-center justify-between text-xs text-gray-600">
                         <span class="flex items-center gap-1">
                             <x-lucide-headset class="w-4 h-4 shrink-0" />
                             <span>Butuh bantuan?</span>
@@ -1028,7 +1028,7 @@
                 <div class="space-y-1">
                     <template x-for="(interval, idx) in groupedSlotIntervals" :key="idx">
                         <div class="flex items-center justify-between py-1.5 px-2.5 rounded-xl bg-[#f8faff] border border-indigo-100/70 text-[11px]">
-                            <span class="text-gray-500" x-text="formattedDate"></span>
+                            <span class="text-gray-600" x-text="formattedDate"></span>
                             <span class="font-bold text-[#0b1c30] font-mono" x-text="interval.start + ' - ' + interval.end + ' WIB'"></span>
                         </div>
                     </template>
@@ -1050,7 +1050,7 @@
 
                 {{-- Pilihan Skema Pembayaran --}}
                 <div class="pt-2 border-t border-gray-100">
-                    <p class="text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">Skema Pembayaran</p>
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1.5">Skema Pembayaran</p>
                     <div class="grid grid-cols-2 gap-2">
                         <label class="p-2.5 rounded-xl border transition cursor-pointer flex items-center justify-between gap-1.5"
                                :class="paymentScheme === 'full' ? 'border-[#1a146b] bg-[#eff4ff] ring-1 ring-[#1a146b]' : 'border-gray-200 bg-white'">
@@ -1078,7 +1078,7 @@
                 {{-- Kiri: Info singkat (Belum pilih vs Sudah pilih) --}}
                 <div class="min-w-0 flex-1">
                     <template x-if="selectedSlots.length === 0">
-                        <p class="text-xs font-semibold text-gray-500">Pilih slot jam main</p>
+                        <p class="text-xs font-semibold text-gray-600">Pilih slot jam main</p>
                     </template>
 
                     <template x-if="selectedSlots.length > 0">
@@ -1091,7 +1091,7 @@
                                     <span class="rounded-md bg-[#eff4ff] px-1.5 py-0.5 text-[9px] font-bold text-[#1a146b]"
                                           x-text="paymentScheme === 'dp' ? 'DP 50%' : 'Lunas'"></span>
                                 </div>
-                                <p class="text-[10px] font-semibold text-gray-500 mt-1 truncate"
+                                <p class="text-[10px] font-semibold text-gray-600 mt-1 truncate"
                                    x-text="selectedSlots.length + ' Jam · ' + groupedSlotIntervals.map(i => i.start + '-' + i.end).join(', ') + ' WIB'"></p>
                             </div>
                             <x-lucide-chevron-up class="w-4 h-4 text-gray-400 transition-transform duration-200 shrink-0"

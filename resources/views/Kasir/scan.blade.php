@@ -23,7 +23,7 @@
                 <x-lucide-circle-check class="w-6 h-6 text-[#416900] shrink-0" />
                 <span class="text-xs font-bold text-[#102000]">{{ session('success') }}</span>
             </div>
-            <button type="button" @click="$el.parentElement.remove()" class="text-[#416900] hover:text-[#102000]">
+            <button type="button" @click="$el.parentElement.remove()" aria-label="Tutup notifikasi" class="text-[#416900] hover:text-[#102000]">
                 <x-lucide-x class="w-4 h-4 shrink-0" />
             </button>
         </div>
@@ -35,7 +35,7 @@
                 <x-lucide-circle-alert class="w-6 h-6 text-[#ba1a1a] shrink-0" />
                 <span class="text-xs font-bold text-[#ba1a1a]">{{ session('error') }}</span>
             </div>
-            <button type="button" @click="$el.parentElement.remove()" class="text-[#ba1a1a] hover:text-[#410002]">
+            <button type="button" @click="$el.parentElement.remove()" aria-label="Tutup notifikasi" class="text-[#ba1a1a] hover:text-[#410002]">
                 <x-lucide-x class="w-4 h-4 shrink-0" />
             </button>
         </div>
@@ -267,7 +267,7 @@
                     <span id="modal-status-badge" class="px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-[#acf847] text-[#102000]">
                         TIKET VALID
                     </span>
-                    <button type="button" data-close-modal class="w-8 h-8 rounded-full bg-white hover:bg-[#dce9ff] text-[#0b1c30] flex items-center justify-center transition-colors">
+                    <button type="button" data-close-modal aria-label="Tutup modal" class="w-8 h-8 rounded-full bg-white hover:bg-[#dce9ff] text-[#0b1c30] flex items-center justify-center transition-colors">
                         <x-lucide-x class="w-5 h-5 shrink-0" />
                     </button>
                 </div>

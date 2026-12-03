@@ -480,7 +480,7 @@
                     <div class="grid grid-cols-3 gap-2 sm:gap-2.5 pt-2">
                         <div class="rounded-xl bg-red-50 border border-red-200 px-3 py-2.5 text-center shadow-xs">
                             <span class="block text-xs sm:text-sm font-black text-red-700 line-through">18:00</span>
-                            <span class="block text-[10px] font-bold text-red-600 mt-0.5">Terisi</span>
+                            <span class="block text-[10px] font-bold text-red-700 mt-0.5">Terisi</span>
                         </div>
                         <div class="rounded-xl bg-[#acf847] text-[#102000] px-3 py-2.5 text-center shadow-sm">
                             <span class="block text-xs sm:text-sm font-black">19:00</span>
@@ -600,12 +600,13 @@
                     <div class="p-3 sm:p-5 flex-1 flex flex-col justify-between">
                         <div>
                             <h3 class="text-sm sm:text-lg font-headline font-bold text-[#1a146b]">Futsal</h3>
-                            <p class="mt-1 text-[11px] sm:text-xs text-gray-500 line-clamp-2">Lantai interlock dan vinyl berstandar kompetisi.</p>
+                            <p class="mt-1 text-[11px] sm:text-xs text-gray-600 line-clamp-2">Lantai interlock dan vinyl berstandar kompetisi.</p>
                         </div>
                         <div class="mt-3 sm:mt-4 pt-2.5 sm:pt-3 border-t border-gray-100 flex items-center justify-between">
-                            <span class="text-[11px] sm:text-xs text-gray-500 hidden sm:inline">Mulai sesi</span>
+                            <span class="text-[11px] sm:text-xs text-gray-600 hidden sm:inline">Mulai sesi</span>
                             <a
                                 href="{{ route('katalog.index', ['kategori' => 'Futsal']) }}"
+                                aria-label="Explore lapangan Futsal"
                                 class="inline-flex items-center gap-1 text-xs font-headline font-bold text-[#1a146b] hover:text-[#416900]"
                             >
                                 Explore <x-lucide-arrow-right class="w-3.5 h-3.5 shrink-0" />
@@ -634,12 +635,13 @@
                     <div class="p-3 sm:p-5 flex-1 flex flex-col justify-between">
                         <div>
                             <h3 class="text-sm sm:text-lg font-headline font-bold text-[#1a146b]">Badminton</h3>
-                            <p class="mt-1 text-[11px] sm:text-xs text-gray-500 line-clamp-2">Pencahayaan anti-silau dengan karpet standar PBSI/BWF.</p>
+                            <p class="mt-1 text-[11px] sm:text-xs text-gray-600 line-clamp-2">Pencahayaan anti-silau dengan karpet standar PBSI/BWF.</p>
                         </div>
                         <div class="mt-3 sm:mt-4 pt-2.5 sm:pt-3 border-t border-gray-100 flex items-center justify-between">
-                            <span class="text-[11px] sm:text-xs text-gray-500 hidden sm:inline">Mulai sesi</span>
+                            <span class="text-[11px] sm:text-xs text-gray-600 hidden sm:inline">Mulai sesi</span>
                             <a
                                 href="{{ route('katalog.index', ['kategori' => 'Badminton']) }}"
+                                aria-label="Explore lapangan Badminton"
                                 class="inline-flex items-center gap-1 text-xs font-headline font-bold text-[#1a146b] hover:text-[#416900]"
                             >
                                 Explore <x-lucide-arrow-right class="w-3.5 h-3.5 shrink-0" />
@@ -668,12 +670,13 @@
                     <div class="p-3 sm:p-5 flex-1 flex flex-col justify-between">
                         <div>
                             <h3 class="text-sm sm:text-lg font-headline font-bold text-[#1a146b]">Basket</h3>
-                            <p class="mt-1 text-[11px] sm:text-xs text-gray-500 line-clamp-2">Full court &amp; 3x3 dengan ring hidrolik kaca tempered.</p>
+                            <p class="mt-1 text-[11px] sm:text-xs text-gray-600 line-clamp-2">Full court &amp; 3x3 dengan ring hidrolik kaca tempered.</p>
                         </div>
                         <div class="mt-3 sm:mt-4 pt-2.5 sm:pt-3 border-t border-gray-100 flex items-center justify-between">
-                            <span class="text-[11px] sm:text-xs text-gray-500 hidden sm:inline">Mulai sesi</span>
+                            <span class="text-[11px] sm:text-xs text-gray-600 hidden sm:inline">Mulai sesi</span>
                             <a
                                 href="{{ route('katalog.index', ['kategori' => 'Basket']) }}"
+                                aria-label="Explore lapangan Basket"
                                 class="inline-flex items-center gap-1 text-xs font-headline font-bold text-[#1a146b] hover:text-[#416900]"
                             >
                                 Explore <x-lucide-arrow-right class="w-3.5 h-3.5 shrink-0" />
@@ -702,12 +705,13 @@
                     <div class="p-3 sm:p-5 flex-1 flex flex-col justify-between">
                         <div>
                             <h3 class="text-sm sm:text-lg font-headline font-bold text-[#1a146b]">Mini Soccer</h3>
-                            <p class="mt-1 text-[11px] sm:text-xs text-gray-500 line-clamp-2">Rumput sintetis monofilament dan drainase prima.</p>
+                            <p class="mt-1 text-[11px] sm:text-xs text-gray-600 line-clamp-2">Rumput sintetis monofilament dan drainase prima.</p>
                         </div>
                         <div class="mt-3 sm:mt-4 pt-2.5 sm:pt-3 border-t border-gray-100 flex items-center justify-between">
-                            <span class="text-[11px] sm:text-xs text-gray-500 hidden sm:inline">Mulai sesi</span>
+                            <span class="text-[11px] sm:text-xs text-gray-600 hidden sm:inline">Mulai sesi</span>
                             <a
                                 href="{{ route('katalog.index', ['kategori' => 'Mini Soccer']) }}"
+                                aria-label="Explore lapangan Mini Soccer"
                                 class="inline-flex items-center gap-1 text-xs font-headline font-bold text-[#1a146b] hover:text-[#416900]"
                             >
                                 Explore <x-lucide-arrow-right class="w-3.5 h-3.5 shrink-0" />

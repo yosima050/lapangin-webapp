@@ -452,7 +452,7 @@
                              'bg-[#eff4ff] text-[#1a146b]': deckState === 'idle' || deckState === 'fanning',
                              'bg-[#1a146b] text-[#acf847] shadow-md': deckState === 'checking',
                              'bg-[#eaf7d8] text-[#416900]': deckState === 'success',
-                             'bg-rose-50 text-rose-600': deckState === 'error'
+                             'bg-rose-50 text-rose-700': deckState === 'error'
                          }">
                         <span x-show="deckState === 'idle' || deckState === 'fanning'">
                             <x-lucide-mail-check class="w-7 h-7 shrink-0" />
@@ -575,7 +575,7 @@
                             </p>
                         </template>
                         <template x-if="isExpired">
-                            <p class="text-xs text-red-600 font-bold">
+                            <p class="text-xs text-red-700 font-bold">
                                 Kode OTP telah kedaluwarsa. Silakan minta kode baru di bawah ini.
                             </p>
                         </template>

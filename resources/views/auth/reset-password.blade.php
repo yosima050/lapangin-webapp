@@ -24,7 +24,7 @@
                     Setel Ulang Kata Sandi
                 </h1>
 
-                <p class="text-xs sm:text-sm text-gray-500 mt-1 leading-relaxed">
+                <p class="text-xs sm:text-sm text-gray-600 mt-1 leading-relaxed">
                     Silakan tentukan kata sandi baru untuk akun LapangIn Anda.
                 </p>
 
@@ -54,7 +54,7 @@
                         </div>
 
                         @if ($errors->has('email'))
-                            <p class="text-xs text-red-600 font-medium mt-1.5 flex items-center gap-1">
+                            <p class="text-xs text-red-700 font-medium mt-1.5 flex items-center gap-1">
                                 <x-lucide-circle-alert class="w-4 h-4 shrink-0" />
                                 <span>{{ $errors->first('email') }}</span>
                             </p>
@@ -89,7 +89,7 @@
                         </div>
 
                         @if ($errors->has('password'))
-                            <p class="text-xs text-red-600 font-medium mt-1.5 flex items-center gap-1">
+                            <p class="text-xs text-red-700 font-medium mt-1.5 flex items-center gap-1">
                                 <x-lucide-circle-alert class="w-4 h-4 shrink-0" />
                                 <span>{{ $errors->first('password') }}</span>
                             </p>
@@ -124,7 +124,7 @@
                         </div>
 
                         @if ($errors->has('password_confirmation'))
-                            <p class="text-xs text-red-600 font-medium mt-1.5 flex items-center gap-1">
+                            <p class="text-xs text-red-700 font-medium mt-1.5 flex items-center gap-1">
                                 <x-lucide-circle-alert class="w-4 h-4 shrink-0" />
                                 <span>{{ $errors->first('password_confirmation') }}</span>
                             </p>
@@ -144,7 +144,7 @@
 
         {{-- Footer --}}
         <footer class="max-w-md mx-auto w-full text-center py-6 mt-6">
-            <p class="text-xs text-gray-400">
+            <p class="text-xs text-gray-600">
                 © {{ date('Y') }} LapangIn Indonesia.
             </p>
         </footer>

@@ -132,16 +132,16 @@
 
                     {{-- Data Pemesan --}}
                     <div class="border-t border-gray-100 pt-4 sm:pt-5">
-                        <h3 class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-gray-500 mb-2.5 sm:mb-3">
+                        <h3 class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-gray-600 mb-2.5 sm:mb-3">
                             Informasi Pemesan
                         </h3>
                         <div class="grid grid-cols-2 gap-3 text-xs sm:text-sm">
                             <div class="min-w-0">
-                                <span class="text-[11px] sm:text-xs text-gray-400 block">Nama Pemesan</span>
+                                <span class="text-[11px] sm:text-xs text-gray-600 block">Nama Pemesan</span>
                                 <strong class="text-gray-900 font-bold break-words">{{ $namaPemesan }}</strong>
                             </div>
                             <div class="min-w-0">
-                                <span class="text-[11px] sm:text-xs text-gray-400 block">Nomor WhatsApp</span>
+                                <span class="text-[11px] sm:text-xs text-gray-600 block">Nomor WhatsApp</span>
                                 <strong class="text-gray-900 font-bold font-mono break-all">{{ $noHpPemesan ?: '-' }}</strong>
                             </div>
                         </div>
@@ -149,7 +149,7 @@
 
                     {{-- Billing Breakdown --}}
                     <div class="border-t border-gray-100 pt-4 sm:pt-5">
-                        <h3 class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-gray-500 mb-2.5 sm:mb-3">
+                        <h3 class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-gray-600 mb-2.5 sm:mb-3">
                             Rincian Pembayaran
                         </h3>
                         <div class="p-3.5 sm:p-4 rounded-xl sm:rounded-2xl bg-gray-50 border border-gray-100 space-y-2 text-xs">
@@ -165,7 +165,7 @@
                                 <div class="pt-2 border-t border-gray-200 flex items-center justify-between gap-2 text-[#1a146b]">
                                     <div>
                                         <span class="font-extrabold text-xs block">Sisa Bayar di Meja Kasir:</span>
-                                        <span class="text-[10px] text-gray-500">(Bisa Tunai / QRIS saat tiba di lokasi)</span>
+                                        <span class="text-[10px] text-gray-600">(Bisa Tunai / QRIS saat tiba di lokasi)</span>
                                     </div>
                                     <span class="font-black text-sm text-[#1a146b] shrink-0">
                                         Rp {{ number_format($sisaBayar, 0, ',', '.') }}
@@ -200,14 +200,14 @@
                     </div>
 
                     <div class="space-y-1">
-                        <span class="text-[11px] text-gray-500 block">Kode Token Manual:</span>
+                        <span class="text-[11px] text-gray-600 block">Kode Token Manual:</span>
                         <div class="inline-block px-4 py-1.5 rounded-xl bg-white border border-indigo-200 font-mono font-black text-base tracking-widest text-[#1a146b]">
                             {{ $jadwal?->token_manual ?: substr($transaksi->order_id, -6) }}
                         </div>
-                        <span class="text-[10px] text-gray-400 font-mono block pt-0.5">{{ $transaksi->order_id }}</span>
+                        <span class="text-[10px] text-gray-600 font-mono block pt-0.5">{{ $transaksi->order_id }}</span>
                     </div>
 
-                    <p class="text-[11px] text-gray-500 mt-3.5 sm:mt-4 max-w-[240px] leading-relaxed">
+                    <p class="text-[11px] text-gray-600 mt-3.5 sm:mt-4 max-w-[240px] leading-relaxed">
                         Tunjukkan QR Code ini ke petugas kasir saat Anda tiba di lapangan olahraga.
                     </p>
                 </div>
@@ -242,7 +242,7 @@
             </div>
 
             <div class="text-center pt-1 print:hidden">
-                <a href="{{ route('home') }}" class="text-xs font-semibold text-gray-500 hover:text-[#1a146b] transition">
+                <a href="{{ route('home') }}" class="text-xs font-semibold text-gray-600 hover:text-[#1a146b] transition">
                     &larr; Selesai dan kembali ke Beranda LapangIn
                 </a>
             </div>

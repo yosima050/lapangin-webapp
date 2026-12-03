@@ -54,7 +54,7 @@
                 <x-lucide-circle-check class="w-6 h-6 text-[#416900] shrink-0" />
                 <span class="text-xs font-bold text-[#102000]">{{ session('success') }}</span>
             </div>
-            <button type="button" @click="$el.parentElement.remove()" class="text-[#416900] hover:text-[#102000]">
+            <button type="button" @click="$el.parentElement.remove()" aria-label="Tutup notifikasi" class="text-[#416900] hover:text-[#102000]">
                 <x-lucide-x class="w-4 h-4 shrink-0" />
             </button>
         </div>
@@ -66,7 +66,7 @@
                 <x-lucide-circle-alert class="w-6 h-6 text-[#ba1a1a] shrink-0" />
                 <span class="text-xs font-bold text-[#ba1a1a]">{{ session('error') }}</span>
             </div>
-            <button type="button" @click="$el.parentElement.remove()" class="text-[#ba1a1a] hover:text-[#410002]">
+            <button type="button" @click="$el.parentElement.remove()" aria-label="Tutup notifikasi" class="text-[#ba1a1a] hover:text-[#410002]">
                 <x-lucide-x class="w-4 h-4 shrink-0" />
             </button>
         </div>
@@ -400,7 +400,7 @@
                             </div>
 
                             <div class="flex items-center justify-between text-xs text-[#474651]">
-                                <span :class="item.is_cancelled ? 'line-through text-gray-400' : ''"
+                                <span :class="item.is_cancelled ? 'line-through text-gray-600' : ''"
                                       x-text="(item.tanggal ? item.tanggal + ', ' : '') + item.jam + ' (' + item.lapangan + ')'"></span>
                                 <template x-if="item.is_cancelled">
                                     <span class="font-bold text-[#ba1a1a]"
@@ -414,9 +414,9 @@
                                 </template>
                             </div>
 
-                            <div class="text-[10px] font-mono text-gray-400 flex items-center justify-between">
+                            <div class="text-[10px] font-mono text-gray-600 flex items-center justify-between">
                                 <span>Token: <strong class="text-[#1a146b]" x-text="item.token"></strong></span>
-                                <span class="text-gray-400 font-mono text-[9px]" x-show="item.kode_qr" x-text="item.kode_qr"></span>
+                                <span class="text-gray-600 font-mono text-[9px]" x-show="item.kode_qr" x-text="item.kode_qr"></span>
                             </div>
                         </a>
                     </template>
@@ -487,7 +487,7 @@
                     <!-- Cancelled Danger Header Banner -->
                     <div class="p-6 bg-gradient-to-r from-red-600 via-rose-600 to-red-700 text-white border-b-2 border-red-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div class="flex items-center gap-3.5">
-                            <div class="w-12 h-12 rounded-2xl bg-white text-red-600 flex items-center justify-center shadow-md shrink-0">
+                            <div class="w-12 h-12 rounded-2xl bg-white text-red-700 flex items-center justify-center shadow-md shrink-0">
                                 <svg class="w-6 h-6 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="2.5">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                                 </svg>
@@ -561,7 +561,7 @@
                             </div>
                             @if ($activeBooking->denda_pembatalan > 0)
                                 <div class="bg-white px-3.5 py-2 rounded-xl border border-red-200 text-right shrink-0 shadow-xs">
-                                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-red-600 block">DENDA PENALTI TERPOTONG</span>
+                                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-red-700 block">DENDA PENALTI TERPOTONG</span>
                                     <span class="text-sm font-black text-red-800">Rp {{ number_format((float) $activeBooking->denda_pembatalan, 0, ',', '.') }}</span>
                                 </div>
                             @endif
@@ -671,7 +671,7 @@
                             <div class="mt-2 pt-4 border-t-2 border-red-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                 <div>
                                     <div class="text-[11px] font-black uppercase tracking-wider text-red-700">STATUS PEMBATALAN SEWA</div>
-                                    <div class="text-xs text-red-600 font-semibold mt-0.5">Denda penalti tercatat resmi di database venue</div>
+                                    <div class="text-xs text-red-700 font-semibold mt-0.5">Denda penalti tercatat resmi di database venue</div>
                                 </div>
                                 <div class="text-right">
                                     <span class="text-2xl lg:text-3xl font-headline font-black text-red-700 tracking-tight">
@@ -698,7 +698,7 @@
                     @if ($isCancelled)
                         <!-- Panel Dinonaktifkan Karena Batal -->
                         <div class="rounded-2xl border-2 border-dashed border-red-300 bg-red-50/70 p-6 sm:p-8 text-center space-y-4">
-                            <div class="w-16 h-16 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center mx-auto shadow-xs">
+                            <div class="w-16 h-16 rounded-2xl bg-red-100 text-red-700 flex items-center justify-center mx-auto shadow-xs">
                                 <svg class="w-8 h-8 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
                                 </svg>
