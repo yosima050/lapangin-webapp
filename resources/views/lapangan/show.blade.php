@@ -25,16 +25,41 @@
     $isWeekend = in_array($selectedDateCarbon->dayOfWeek, [0, 6]);
     $baseRate = (float) ($baseRate ?? ($jadwalData['base_rate'] ?? ($isWeekend ? ($hargaWeekend ?? 175000) : ($hargaWeekday ?? 125000))));
     $primeRate = (float) ($primeRate ?? ($jadwalData['prime_rate'] ?? $baseRate));
-    // Auto-select slot jika dikirim lewat parameter query 'jam' dari Cek Jadwal
+    // Auto-select slot jika dikirim lewat parameter query 'jam' / 'jam_mulai' & 'durasi'
     $initialSelectedSlots = [];
-    $paramJam = request('jam');
+    $paramJam = request('jam') ?: request('jam_mulai');
+    $paramDurasi = max(1, min(4, (int) request('durasi', 1)));
+    $initialPaymentScheme = in_array(request('tipe_bayar'), ['dp', 'full'], true)
+        ? (string) request('tipe_bayar')
+        : 'full';
+
     if ($paramJam) {
-        $cleanJam = substr($paramJam, 0, 5);
-        foreach ($jadwalData['slots'] as $s) {
+        $cleanJam = substr((string) $paramJam, 0, 5);
+        $slotsList = array_values($jadwalData['slots']);
+        foreach ($slotsList as $idx => $s) {
             if (substr($s['jam_mulai'], 0, 5) === $cleanJam && !empty($s['is_tersedia'])) {
-                $initialSelectedSlots[] = $s;
+                for ($k = 0; $k < $paramDurasi && isset($slotsList[$idx + $k]); $k++) {
+                    if (empty($slotsList[$idx + $k]['is_tersedia'])) {
+                        break;
+                    }
+                    $initialSelectedSlots[] = $slotsList[$idx + $k];
+                }
                 break;
             }
+        }
+    }
+
+    // Tombol kembali dinamis (Kembali ke Jadwal jika berasal dari /jadwal, selain itu Kembali ke Katalog)
+    $lapanganBackUrl = route('katalog.index');
+    $lapanganBackLabel = 'Kembali ke Katalog';
+    $prevShowUrl = url()->previous();
+    if (is_string($prevShowUrl) && $prevShowUrl !== '' && $prevShowUrl !== url()->current()) {
+        $parsedShowPrev = parse_url($prevShowUrl);
+        $showPrevHost = $parsedShowPrev['host'] ?? '';
+        $showPrevPath = rtrim($parsedShowPrev['path'] ?? '/', '/') ?: '/';
+        if ($showPrevHost === request()->getHost() && ($showPrevPath === '/jadwal' || str_starts_with($showPrevPath, '/jadwal/'))) {
+            $lapanganBackUrl = $prevShowUrl;
+            $lapanganBackLabel = 'Kembali ke Jadwal';
         }
     }
 @endphp
@@ -52,7 +77,7 @@
          monthNames: ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'],
          shortMonths: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'],
          dayHeaders: ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'],
-         paymentScheme: 'full',
+         paymentScheme: '{{ $initialPaymentScheme }}',
          showSchemeAccordion: false,
          equipments: {{ Js::from($perlengkapans->map(fn($p) => ['id' => $p->id, 'nama' => $p->nama, 'harga' => (float)$p->harga, 'qty' => 0])) }},
          baseRate: {{ $baseRate }},
@@ -351,9 +376,9 @@
 
         {{-- 1. Breadcrumbs (Ringkas 1 baris di HP, lengkap di Desktop) --}}
         <div class="flex sm:hidden items-center justify-between gap-2 mb-3">
-            <a href="{{ route('katalog.index') }}" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#1a146b] hover:underline shrink-0">
+            <a href="{{ $lapanganBackUrl }}" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#1a146b] hover:underline shrink-0">
                 <x-lucide-arrow-left class="w-4 h-4 shrink-0" />
-                <span>Kembali ke Katalog</span>
+                <span>{{ $lapanganBackLabel }}</span>
             </a>
             <span class="rounded-full bg-[#eff4ff] px-2.5 py-0.5 text-[10px] font-bold text-[#1a146b] truncate">
                 {{ $lapangan->kategori }}
@@ -416,12 +441,12 @@
                             </div>
                         </div>
 
-                        {{-- Tombol Kembali ke Katalog (Desktop; di HP sudah tersedia di bar atas) --}}
+                        {{-- Tombol Kembali (Desktop; di HP sudah tersedia di bar atas) --}}
                         <div class="hidden sm:block shrink-0 self-start sm:self-center">
-                            <a href="{{ route('katalog.index') }}"
+                            <a href="{{ $lapanganBackUrl }}"
                                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gray-50 hover:bg-gray-100 text-gray-700 text-xs font-bold border border-gray-200 transition shadow-2xs">
                                 <x-lucide-arrow-left class="w-4 h-4 text-gray-500 shrink-0" />
-                                <span>Kembali ke Katalog</span>
+                                <span>{{ $lapanganBackLabel }}</span>
                             </a>
                         </div>
                     </div>
@@ -847,9 +872,7 @@
                     {{-- Detail Jadwal yang Sedang Dipilih / Empty State --}}
                     <template x-if="selectedSlots.length === 0">
                         <div class="p-5 rounded-2xl bg-gray-50 border border-dashed border-gray-200 text-center flex flex-col items-center justify-center gap-2">
-                            <div class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
-                                <x-lucide-calendar-x class="w-5 h-5 shrink-0" />
-                            </div>
+                            <x-lucide-calendar-x class="w-8 h-8 text-gray-500 shrink-0" />
                             <p class="text-xs font-bold text-gray-600">Belum ada jadwal yang dipilih</p>
                             <p class="text-[11px] text-gray-600 leading-snug">Silakan klik salah satu atau beberapa slot jam pada kolom di sebelah kiri.</p>
                         </div>
@@ -1144,8 +1167,8 @@
              class="relative w-full max-w-sm rounded-3xl bg-white p-6 sm:p-7 text-center shadow-2xl border border-gray-100">
 
             {{-- Icon Peringatan --}}
-            <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 text-amber-600 border border-amber-200 shadow-xs">
-                <x-lucide-clock class="w-7 h-7 shrink-0" />
+            <div class="flex justify-center mb-3 text-amber-600">
+                <x-lucide-clock class="w-11 h-11 shrink-0" />
             </div>
 
             {{-- Judul --}}

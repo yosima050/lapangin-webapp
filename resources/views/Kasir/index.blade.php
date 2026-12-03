@@ -698,11 +698,9 @@
                     @if ($isCancelled)
                         <!-- Panel Dinonaktifkan Karena Batal -->
                         <div class="rounded-2xl border-2 border-dashed border-red-300 bg-red-50/70 p-6 sm:p-8 text-center space-y-4">
-                            <div class="w-16 h-16 rounded-2xl bg-red-100 text-red-700 flex items-center justify-center mx-auto shadow-xs">
-                                <svg class="w-8 h-8 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
-                                </svg>
-                            </div>
+                            <svg class="w-11 h-11 text-red-700 mx-auto stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+                            </svg>
                             <div class="space-y-1">
                                 <h3 class="text-lg font-headline font-black text-red-950">
                                     Transaksi Pelunasan &amp; Check-in Dinonaktifkan

@@ -229,9 +229,7 @@
                     </article>
                 @empty
                     <div class="col-span-full py-16 text-center bg-white rounded-2xl border border-gray-100 p-8">
-                        <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-indigo-50 text-[#1a146b] flex items-center justify-center">
-                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21"/></svg>
-                        </div>
+                        <svg class="w-10 h-10 mx-auto mb-3 text-[#1a146b]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21"/></svg>
                         <h3 class="text-lg font-bold text-gray-800">Venue tidak ditemukan</h3>
                         <p class="mt-1 text-sm text-gray-600">Belum ada data lapangan yang terdaftar untuk kategori ini.</p>
                     </div>
@@ -244,9 +242,7 @@
                         class="col-span-full py-12 text-center bg-white rounded-2xl border border-gray-100 p-8"
                         style="display: none;"
                     >
-                        <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-gray-50 text-gray-600 flex items-center justify-center">
-                            <x-lucide-search-x class="w-6 h-6 shrink-0" />
-                        </div>
+                        <x-lucide-search-x class="w-10 h-10 mx-auto mb-3 text-gray-500 shrink-0" />
                         <h3 class="text-base font-bold text-gray-800">Tidak ada lapangan yang cocok</h3>
                         <p class="mt-1 text-xs sm:text-sm text-gray-600">
                             Tidak ditemukan venue dengan kata kunci "<span class="font-bold text-[#0b1c30]" x-text="searchQuery"></span>".

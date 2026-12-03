@@ -776,9 +776,7 @@
                     class="bg-white rounded-2xl border border-gray-100 p-12 text-center"
                     style="display: none;"
                 >
-                    <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-gray-50 text-gray-600 flex items-center justify-center">
-                        <x-lucide-search-x class="w-6 h-6 shrink-0" />
-                    </div>
+                    <x-lucide-search-x class="w-10 h-10 text-gray-500 mx-auto mb-3 shrink-0" />
                     <h2 class="text-base font-bold text-gray-800">Tidak ada lapangan yang cocok</h2>
                     <p class="mt-1 text-xs sm:text-sm text-gray-600">
                         Tidak ditemukan venue yang sesuai dengan filter atau kata kunci pencarian Anda.

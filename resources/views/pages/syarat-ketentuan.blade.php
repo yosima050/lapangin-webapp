@@ -3,6 +3,22 @@
 @section('title', 'Ketentuan Layanan')
 
 @section('content')
+@php
+    $legalBackUrl = route('home');
+    $legalBackLabel = 'Kembali ke Beranda';
+    $legalPrevHome = true;
+    $prevLegalUrl = url()->previous();
+    if (is_string($prevLegalUrl) && $prevLegalUrl !== '' && $prevLegalUrl !== url()->current()) {
+        $parsedLegalPrev = parse_url($prevLegalUrl);
+        $legalPrevHost = $parsedLegalPrev['host'] ?? '';
+        $legalPrevPath = rtrim($parsedLegalPrev['path'] ?? '/', '/') ?: '/';
+        if ($legalPrevHost === request()->getHost() && $legalPrevPath !== '/') {
+            $legalBackUrl = $prevLegalUrl;
+            $legalBackLabel = 'Kembali ke Halaman Sebelumnya';
+            $legalPrevHome = false;
+        }
+    }
+@endphp
 <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
 
     {{-- Breadcrumb --}}
@@ -59,9 +75,13 @@
         </section>
 
         <footer class="pt-6 border-t border-gray-100 flex items-center justify-between">
-            <a href="{{ route('home') }}" class="text-xs font-bold text-[#1a146b] hover:underline flex items-center gap-1">
-                <x-lucide-house class="w-4 h-4 shrink-0" />
-                <span>Kembali ke Beranda</span>
+            <a href="{{ $legalBackUrl }}" class="text-xs font-bold text-[#1a146b] hover:underline flex items-center gap-1">
+                @if ($legalPrevHome)
+                    <x-lucide-house class="w-4 h-4 shrink-0" />
+                @else
+                    <x-lucide-arrow-left class="w-4 h-4 shrink-0" />
+                @endif
+                <span>{{ $legalBackLabel }}</span>
             </a>
             <a href="{{ route('kebijakan.privasi') }}" class="text-xs font-bold text-gray-500 hover:text-gray-900">
                 Baca Kebijakan Privasi &rarr;

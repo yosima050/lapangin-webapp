@@ -11,6 +11,62 @@
         $activeTab = $isRegister ? 'register' : 'login';
         $prefilledNoHp = old('no_hp', preg_replace('/^(\+62|62|0)/', '', request('no_hp', '')));
         $prefilledName = old('name', request('name', ''));
+
+        $backUrl = route('home');
+        $backLabelDesktop = 'Kembali ke Beranda';
+        $backLabelMobile = 'Beranda';
+
+        $intendedUrl = session('url.intended');
+        $resolvedFromIntended = false;
+        if (is_string($intendedUrl) && $intendedUrl !== '') {
+            $parsedIntended = parse_url($intendedUrl);
+            $intendedPath = $parsedIntended['path'] ?? '';
+            if (str_contains($intendedPath, 'checkout') && !empty($parsedIntended['query'])) {
+                parse_str($parsedIntended['query'], $intendedQuery);
+                if (!empty($intendedQuery['lapangan_id']) && \Illuminate\Support\Str::isUuid((string) $intendedQuery['lapangan_id'])) {
+                    $params = ['id' => (string) $intendedQuery['lapangan_id']];
+                    if (!empty($intendedQuery['tanggal']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $intendedQuery['tanggal'])) {
+                        $params['tanggal'] = (string) $intendedQuery['tanggal'];
+                    }
+                    $intendedJam = $intendedQuery['jam_mulai'] ?? ($intendedQuery['jam'] ?? null);
+                    if (is_string($intendedJam) && preg_match('/^\d{2}:\d{2}/', $intendedJam)) {
+                        $params['jam'] = substr($intendedJam, 0, 5);
+                    }
+                    if (!empty($intendedQuery['durasi']) && is_numeric($intendedQuery['durasi'])) {
+                        $params['durasi'] = max(1, min(4, (int) $intendedQuery['durasi']));
+                    }
+                    if (!empty($intendedQuery['tipe_bayar']) && in_array((string) $intendedQuery['tipe_bayar'], ['dp', 'full'], true)) {
+                        $params['tipe_bayar'] = (string) $intendedQuery['tipe_bayar'];
+                    }
+                    $backUrl = route('katalog.show', $params);
+                    $backLabelDesktop = 'Kembali ke Lapangan';
+                    $backLabelMobile = 'Lapangan';
+                    $resolvedFromIntended = true;
+                }
+            }
+        }
+
+        if (!$resolvedFromIntended) {
+            $prevUrl = url()->previous();
+            if (is_string($prevUrl) && $prevUrl !== '' && $prevUrl !== url()->current()) {
+                $parsedPrev = parse_url($prevUrl);
+                $prevHost = $parsedPrev['host'] ?? '';
+                $prevPath = rtrim($parsedPrev['path'] ?? '/', '/') ?: '/';
+                $excludedPrefixes = ['/login', '/register', '/forgot-password', '/reset-password', '/checkout', '/auth/google'];
+                $isExcluded = false;
+                foreach ($excludedPrefixes as $prefix) {
+                    if ($prevPath === $prefix || str_starts_with($prevPath, $prefix . '/')) {
+                        $isExcluded = true;
+                        break;
+                    }
+                }
+                if ($prevHost === request()->getHost() && !$isExcluded && $prevPath !== '/') {
+                    $backUrl = $prevUrl;
+                    $backLabelDesktop = 'Kembali ke Halaman Sebelumnya';
+                    $backLabelMobile = 'Kembali';
+                }
+            }
+        }
     @endphp
 
     <div class="min-h-screen py-4 sm:py-8 px-3.5 sm:px-6 lg:px-8 flex flex-col justify-between"
@@ -38,11 +94,11 @@
 
         {{-- Top Minimalist Navigation Bar --}}
         <div class="max-w-7xl mx-auto w-full flex items-center justify-between mb-4 sm:mb-10">
-            <a href="{{ route('home') }}"
+            <a href="{{ $backUrl }}"
                class="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold text-gray-600 hover:text-[#1a146b] hover:bg-white/80 transition shadow-xs">
                 <x-lucide-arrow-left class="w-4 h-4 shrink-0" />
-                <span class="sm:hidden">Beranda</span>
-                <span class="hidden sm:inline">Kembali ke Beranda</span>
+                <span class="sm:hidden">{{ $backLabelMobile }}</span>
+                <span class="hidden sm:inline">{{ $backLabelDesktop }}</span>
             </a>
 
             <div class="lg:hidden scale-90 sm:scale-100 origin-right">

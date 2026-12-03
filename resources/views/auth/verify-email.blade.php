@@ -27,9 +27,7 @@
 
                 {{-- Icon and Title --}}
                 <div class="text-center mb-6">
-                    <div class="w-16 h-16 rounded-2xl bg-[#eff4ff] text-[#1a146b] flex items-center justify-center mx-auto mb-4 shadow-xs">
-                        <x-lucide-mail class="w-7 h-7 shrink-0" />
-                    </div>
+                    <x-lucide-mail class="w-11 h-11 text-[#1a146b] mx-auto mb-4 shrink-0" />
                     <h1 class="text-2xl font-headline font-black text-[#0b1c30] tracking-tight">
                         Verifikasi Alamat Email
                     </h1>

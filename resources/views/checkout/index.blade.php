@@ -45,7 +45,7 @@
 
         {{-- Judul halaman --}}
         <div class="mb-4 sm:mb-7">
-            <a href="{{ route('katalog.show', $lapangan->id) }}"
+            <a href="{{ route('katalog.show', ['id' => $lapangan->id, 'tanggal' => $tanggal, 'jam' => $jamMulai, 'durasi' => $durasi, 'tipe_bayar' => $tipeBayar]) }}"
                class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#416900] hover:underline">
                 ← Kembali ke Lapangan
             </a>
@@ -738,20 +738,20 @@
             <!-- Dynamic Icon Container -->
             <div class="mx-auto mb-4 flex items-center justify-center">
                 <!-- Warning Icon -->
-                <div id="theme-alert-icon-warning" class="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center shadow-xs">
-                    <svg class="w-7 h-7 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="2.2">
+                <div id="theme-alert-icon-warning" class="flex items-center justify-center text-amber-600">
+                    <svg class="w-11 h-11 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
                     </svg>
                 </div>
                 <!-- Error Icon -->
-                <div id="theme-alert-icon-error" class="hidden w-14 h-14 rounded-2xl bg-rose-50 text-rose-700 border border-rose-200 flex items-center justify-center shadow-xs">
-                    <svg class="w-7 h-7 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="2.2">
+                <div id="theme-alert-icon-error" class="hidden flex items-center justify-center text-rose-700">
+                    <svg class="w-11 h-11 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 9.75l4.5 4.5m0-4.5l-4.5 4.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
                 </div>
                 <!-- Info Icon -->
-                <div id="theme-alert-icon-info" class="hidden w-14 h-14 rounded-2xl bg-indigo-50 text-[#1a146b] border border-indigo-200 flex items-center justify-center shadow-xs">
-                    <svg class="w-7 h-7 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="2.2">
+                <div id="theme-alert-icon-info" class="hidden flex items-center justify-center text-[#1a146b]">
+                    <svg class="w-11 h-11 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
                     </svg>
                 </div>
