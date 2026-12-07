@@ -86,6 +86,27 @@ class KasirScanner {
         closeButtons.forEach(btn => {
             btn.addEventListener('click', () => this.closeModal());
         });
+
+        // Setup validasi uang diterima pada modal check-in QR
+        this.currentRemainingDue = 0;
+        this.currentTicketValid = false;
+        const checkinForm = document.getElementById('modal-checkin-form');
+        const amountInput = document.getElementById('modal-input-amount');
+        const metodeRadios = document.querySelectorAll('#modal-checkin-form input[name="metode"]');
+
+        if (amountInput) {
+            amountInput.addEventListener('input', () => this.validateModalCash());
+        }
+        metodeRadios.forEach(radio => {
+            radio.addEventListener('change', () => this.validateModalCash());
+        });
+        if (checkinForm) {
+            checkinForm.addEventListener('submit', (e) => {
+                if (!this.validateModalCash()) {
+                    e.preventDefault();
+                }
+            });
+        }
     }
 
     initAudio() {
@@ -363,16 +384,19 @@ class KasirScanner {
             checkinForm.action = data.checkin_url || `/kasir/checkin/${j.id}`;
         }
 
-        // Sisa tagihan input
+        // Sisa tagihan input & state validasi kasir
+        this.currentRemainingDue = Number(j.sisa_tagihan ?? 0);
+        this.currentTicketValid = !(data.is_cancelled || j.status === 'dibatalkan' || j.status === 'cancelled' || data.is_duplicate || data.is_expired);
+
         const amountInput = document.getElementById('modal-input-amount');
         if (amountInput) {
-            amountInput.value = j.sisa_tagihan ?? 0;
+            amountInput.value = this.currentRemainingDue;
         }
 
-        // Setup Cetak Struk Thermal Button
+        // Setup Cetak Struk Thermal Button (hanya aktif jika sudah check-in / lunas)
         const btnPrintStruk = document.getElementById('modal-btn-print-struk');
         if (btnPrintStruk) {
-            if (j.id) {
+            if (j.id && (j.checked_in_at || this.currentRemainingDue <= 0)) {
                 btnPrintStruk.href = `/kasir/struk/${j.id}`;
                 btnPrintStruk.classList.remove('hidden');
             } else {
@@ -462,10 +486,91 @@ class KasirScanner {
             }
 
             if (paymentSection) paymentSection.classList.remove('hidden');
+            this.validateModalCash();
         }
 
         // Tampilkan modal
         this.modal.classList.remove('hidden');
+    }
+
+    validateModalCash() {
+        const cashWrapper = document.getElementById('modal-cash-wrapper');
+        const amountInput = document.getElementById('modal-input-amount');
+        const changeBox = document.getElementById('modal-change-box');
+        const changeLabel = document.getElementById('modal-change-label');
+        const changeValue = document.getElementById('modal-change-value');
+        const cashError = document.getElementById('modal-cash-error');
+        const btnConfirm = document.getElementById('modal-btn-confirm-checkin');
+        const selectedMetode = document.querySelector('#modal-checkin-form input[name="metode"]:checked')?.value || 'tunai';
+
+        if (!this.currentTicketValid) {
+            return false;
+        }
+
+        const due = Number(this.currentRemainingDue || 0);
+        if (due <= 0) {
+            if (cashWrapper) cashWrapper.classList.add('hidden');
+            if (cashError) cashError.classList.add('hidden');
+            if (amountInput) amountInput.value = 0;
+            if (btnConfirm) {
+                btnConfirm.removeAttribute('disabled');
+                btnConfirm.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+            return true;
+        }
+
+        if (selectedMetode !== 'tunai') {
+            if (cashWrapper) cashWrapper.classList.add('hidden');
+            if (cashError) cashError.classList.add('hidden');
+            if (amountInput) amountInput.value = due;
+            if (btnConfirm) {
+                btnConfirm.removeAttribute('disabled');
+                btnConfirm.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+            return true;
+        }
+
+        if (cashWrapper) cashWrapper.classList.remove('hidden');
+        const received = Number(amountInput ? amountInput.value : 0);
+
+        if (!Number.isFinite(received) || received < due) {
+            const kurang = Math.max(0, due - (Number.isFinite(received) ? received : 0));
+            if (changeBox) changeBox.className = 'p-2.5 rounded-xl bg-red-50 border border-red-300 flex flex-col justify-center';
+            if (changeLabel) {
+                changeLabel.className = 'text-[10px] font-black uppercase tracking-wider text-[#ba1a1a]';
+                changeLabel.textContent = 'Uang Kurang!';
+            }
+            if (changeValue) {
+                changeValue.className = 'text-base font-black text-[#ba1a1a]';
+                changeValue.textContent = '- ' + this.formatRupiah(kurang);
+            }
+            if (cashError) {
+                cashError.textContent = `Uang diterima kurang ${this.formatRupiah(kurang)} dari total sisa tagihan ${this.formatRupiah(due)}.`;
+                cashError.classList.remove('hidden');
+            }
+            if (btnConfirm) {
+                btnConfirm.setAttribute('disabled', 'true');
+                btnConfirm.classList.add('opacity-50', 'cursor-not-allowed');
+            }
+            return false;
+        }
+
+        const change = Math.max(0, received - due);
+        if (changeBox) changeBox.className = 'p-2.5 rounded-xl bg-white border border-[#dce9ff] flex flex-col justify-center';
+        if (changeLabel) {
+            changeLabel.className = 'text-[10px] font-bold uppercase tracking-wider text-[#474651]';
+            changeLabel.textContent = 'Kembalian';
+        }
+        if (changeValue) {
+            changeValue.className = 'text-base font-black text-[#416900]';
+            changeValue.textContent = this.formatRupiah(change);
+        }
+        if (cashError) cashError.classList.add('hidden');
+        if (btnConfirm) {
+            btnConfirm.removeAttribute('disabled');
+            btnConfirm.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+        return true;
     }
 
     closeModal() {

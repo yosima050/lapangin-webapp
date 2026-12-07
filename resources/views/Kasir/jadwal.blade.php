@@ -55,7 +55,7 @@
                 <x-lucide-circle-check class="w-6 h-6 text-[#416900] shrink-0" />
                 <span class="text-xs font-bold text-[#102000]">{{ session('success') }}</span>
             </div>
-            <button type="button" @click="$el.parentElement.remove()" class="text-[#416900] hover:text-[#102000]">
+            <button type="button" @click="$el.parentElement.remove()" aria-label="Tutup notifikasi" class="text-[#416900] hover:text-[#102000]">
                 <x-lucide-x class="w-4 h-4 shrink-0" />
             </button>
         </div>

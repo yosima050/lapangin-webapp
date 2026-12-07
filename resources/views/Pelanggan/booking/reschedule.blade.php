@@ -5,7 +5,7 @@
 @section('content')
 <div class="space-y-6" style="font-family: 'Plus Jakarta Sans', sans-serif;">
     {{-- Breadcrumb & Back --}}
-    <div class="flex items-center gap-2 text-xs font-semibold text-gray-500">
+    <div class="flex items-center gap-2 text-xs font-semibold text-gray-600">
         <a href="{{ route('pelanggan.riwayat') }}" class="inline-flex items-center gap-1.5 text-[#1a146b] hover:underline">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -13,7 +13,7 @@
             Kembali ke Riwayat Booking
         </a>
         <span>/</span>
-        <span class="text-gray-400">Pengajuan Reschedule</span>
+        <span class="text-gray-600">Pengajuan Reschedule</span>
     </div>
 
     {{-- Header Banner --}}
@@ -72,7 +72,7 @@
             {{-- Kartu Info Jadwal Saat Ini --}}
             <div class="rounded-2xl border border-gray-200/90 bg-white p-5 shadow-sm space-y-4">
                 <div class="flex items-center justify-between border-b border-gray-100 pb-3">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Jadwal Asli Saat Ini</span>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-gray-600">Jadwal Asli Saat Ini</span>
                     <span class="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold text-[#1a146b]">
                         #BK-{{ strtoupper(substr($jadwal->id, 0, 8)) }}
                     </span>
@@ -95,7 +95,7 @@
                         <h3 class="text-sm font-bold text-gray-900 truncate mt-0.5">
                             {{ $lapangan?->nama }}
                         </h3>
-                        <p class="text-[11px] text-gray-500 truncate">
+                        <p class="text-[11px] text-gray-600 truncate">
                             {{ $lapangan?->tipe_lantai ?? 'Lantai Standar' }}
                         </p>
                     </div>
@@ -104,23 +104,23 @@
                 {{-- Waktu & Durasi --}}
                 <div class="rounded-xl bg-gray-50 p-3 space-y-2 text-xs">
                     <div class="flex items-center justify-between">
-                        <span class="text-gray-500">Tanggal Asli:</span>
+                        <span class="text-gray-600">Tanggal Asli:</span>
                         <span class="font-bold text-gray-900">
                             {{ \Carbon\Carbon::parse($jadwal->tanggal)->translatedFormat('l, d M Y') }}
                         </span>
                     </div>
                     <div class="flex items-center justify-between">
-                        <span class="text-gray-500">Jam Kick-off:</span>
+                        <span class="text-gray-600">Jam Kick-off:</span>
                         <span class="font-extrabold text-[#1a146b]">
                             {{ substr((string) $jadwal->jam_mulai, 0, 5) }} – {{ substr((string) $jadwal->jam_selesai, 0, 5) }} WIB
                         </span>
                     </div>
                     <div class="flex items-center justify-between">
-                        <span class="text-gray-500">Durasi Sesi:</span>
+                        <span class="text-gray-600">Durasi Sesi:</span>
                         <span class="font-semibold text-gray-700">{{ $durasiJam }} Jam</span>
                     </div>
                     <div class="flex items-center justify-between border-t border-gray-200/60 pt-2">
-                        <span class="text-gray-500">Total Harga:</span>
+                        <span class="text-gray-600">Total Harga:</span>
                         <span class="font-bold text-gray-900">Rp{{ number_format((float) $jadwal->harga_disepakati, 0, ',', '.') }}</span>
                     </div>
                 </div>
@@ -214,7 +214,7 @@
                 <h2 class="text-lg font-extrabold text-gray-900">
                     Pilih Jadwal Pengganti
                 </h2>
-                <p class="mt-1 text-xs text-gray-500">
+                <p class="mt-1 text-xs text-gray-600">
                     Tentukan tanggal dan pilih slot jam bermain baru yang masih kosong.
                 </p>
 
@@ -224,7 +224,7 @@
                     {{-- 1. Input Tanggal Baru --}}
                     <div>
                         <label for="tanggal_baru" class="block text-xs font-bold uppercase tracking-wider text-gray-700">
-                            1. Tanggal Pengganti <span class="text-red-500">*</span>
+                            1. Tanggal Pengganti <span class="text-red-700">*</span>
                         </label>
                         <div class="mt-2 relative w-full sm:w-80">
                             <x-admin.date-picker
@@ -247,7 +247,7 @@
                     <div>
                         <div class="flex items-center justify-between">
                             <label class="block text-xs font-bold uppercase tracking-wider text-gray-700">
-                                2. Pilih Slot Jam Baru (Durasi: {{ $durasiJam }} Jam) <span class="text-red-500">*</span>
+                                2. Pilih Slot Jam Baru (Durasi: {{ $durasiJam }} Jam) <span class="text-red-700">*</span>
                             </label>
                             
                             {{-- Legenda Slot --}}
@@ -275,7 +275,7 @@
                                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
                                 </svg>
-                                <p class="mt-2 text-xs font-semibold text-gray-500">Mengecek ketersediaan lapangan...</p>
+                                <p class="mt-2 text-xs font-semibold text-gray-600">Mengecek ketersediaan lapangan...</p>
                             </div>
 
                             <div x-show="slotError" x-cloak class="p-4 rounded-xl bg-red-50 text-red-700 text-xs font-semibold">
@@ -297,7 +297,7 @@
                                         
                                         <span class="text-xs font-extrabold" x-text="slot.jam_mulai + ' - ' + slot.jam_selesai"></span>
                                         <span class="text-[10px] mt-1 font-semibold"
-                                              :class="jamMulai === slot.jam_mulai ? 'text-[#acf847]' : (slot.is_available ? 'text-emerald-700' : (slot.is_too_close ? 'text-amber-700' : 'text-gray-400'))"
+                                              :class="jamMulai === slot.jam_mulai ? 'text-[#acf847]' : (slot.is_available ? 'text-emerald-700' : (slot.is_too_close ? 'text-amber-700' : 'text-gray-600'))"
                                               x-text="slot.is_available ? (jamMulai === slot.jam_mulai ? 'Terpilih' : 'Tersedia') : (slot.is_too_close ? 'Mepet (<24 Jam)' : 'Terisi')">
                                         </span>
                                     </button>
@@ -323,9 +323,9 @@
                     {{-- 3. Alasan Pengajuan Reschedule --}}
                     <div>
                         <label for="alasan_pengajuan" class="block text-xs font-bold uppercase tracking-wider text-gray-700">
-                            3. Alasan Pengajuan Reschedule <span class="text-red-500">*</span>
+                            3. Alasan Pengajuan Reschedule <span class="text-red-700">*</span>
                         </label>
-                        <p class="mt-0.5 text-[11px] text-gray-400">
+                        <p class="mt-0.5 text-[11px] text-gray-600">
                             Berikan keterangan ringkas kepada pengelola venue (misal: kendala anggota tim, cuaca buruk, dinas, dll).
                         </p>
                         <div class="mt-2">

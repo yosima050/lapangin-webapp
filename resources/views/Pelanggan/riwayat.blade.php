@@ -912,9 +912,7 @@
         {{-- Empty state jika hasil filter atau search tidak ada data yang cocok --}}
         @if(count($jadwals) > 0)
             <div x-show="visibleCount === 0" x-cloak class="rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-12 text-center my-6">
-                <div class="mx-auto w-12 h-12 rounded-2xl bg-indigo-50 flex items-center justify-center text-[#1a146b] mb-3">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                </div>
+                <svg class="w-10 h-10 text-[#1a146b] mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                 <h3 class="text-base font-bold text-gray-900">Tidak Ada Jadwal Ditemukan</h3>
                 <p class="mt-1 text-xs text-gray-500">Tidak ada jadwal booking yang sesuai dengan tab filter atau pencarian Anda.</p>
                 <button type="button" @click="activeTab = 'all'; searchQuery = ''" class="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1a146b] text-white text-xs font-bold hover:bg-indigo-900 transition cursor-pointer shadow-xs">

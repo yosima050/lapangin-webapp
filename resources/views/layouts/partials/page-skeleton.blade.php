@@ -387,7 +387,7 @@
 </div>
 
 <script>
-    // GitHub-style Route-Aware Page Progress Bar, Hover Prefetch & Smart Delayed Skeleton
+    // GitHub-style Route-Aware Page Progress Bar & Smart Delayed Skeleton
     (function() {
         const progressBar = document.getElementById('global-progress-bar');
         const progressContainer = document.getElementById('global-page-progress');
@@ -504,24 +504,6 @@
                 }
             }, 450);
         }
-
-        // Preload di hover agar navigasi secepat mungkin
-        const prefetchedUrls = new Set();
-        function prefetchPage(url) {
-            if (!url || prefetchedUrls.has(url) || url.startsWith('#') || url.startsWith('javascript:')) return;
-            prefetchedUrls.add(url);
-            const link = document.createElement('link');
-            link.rel = 'prefetch';
-            link.href = url;
-            document.head.appendChild(link);
-        }
-
-        document.addEventListener('mouseover', function(e) {
-            const anchor = e.target.closest('a');
-            if (anchor && anchor.href && anchor.origin === window.location.origin) {
-                prefetchPage(anchor.href);
-            }
-        }, { passive: true });
 
         document.addEventListener('click', function(e) {
             if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;

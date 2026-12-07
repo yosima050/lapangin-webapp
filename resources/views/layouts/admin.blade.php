@@ -4,6 +4,8 @@
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
     <title>@yield('title', 'Admin Venue - LapangIn')</title>
+    <meta name="description" content="Dashboard Admin Venue LapangIn untuk mengelola lapangan, tarif, pegawai, transaksi, dan laporan keuangan.">
+    <meta name="robots" content="noindex, nofollow">
     <link rel="icon" type="image/svg+xml" href="{{ asset('images/02_Icon_App.svg') }}">
     <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('images/02_Icon_App.png') }}">
     <link rel="apple-touch-icon" href="{{ asset('images/02_Icon_App.png') }}">

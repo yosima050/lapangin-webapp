@@ -58,10 +58,11 @@ class RiwayatController extends Controller
         $noHpPemesan = $jadwal->no_wa_tamu ?: ($jadwal->pelanggan?->no_hp ?? '-');
         $emailPemesan = $jadwal->email_tamu ?: ($jadwal->pelanggan?->email ?? '-');
 
-        $biayaSewa = (float) ($jadwal->harga_disepakati ?? 0);
-        $biayaLayanan = (float) ($jadwal->biaya_layanan ?? 0);
         $totalPerlengkapan = (float) $jadwal->detailSewaPerlengkapans->sum('subtotal');
-        $totalTagihan = $biayaSewa + $biayaLayanan + $totalPerlengkapan;
+        $hargaDisepakati = (float) ($jadwal->harga_disepakati ?? 0);
+        $biayaSewa = max(0, $hargaDisepakati - $totalPerlengkapan);
+        $biayaLayanan = (float) ($jadwal->biaya_layanan ?? 0);
+        $totalTagihan = $hargaDisepakati + $biayaLayanan;
 
         $nominalTerbayar = (float) $jadwal->transaksis->where('status', 'berhasil')->sum('jumlah');
         if ($nominalTerbayar <= 0) {
@@ -73,7 +74,7 @@ class RiwayatController extends Controller
         $isLunas = ($sisaTagihan <= 0 || in_array($jadwal->status_pembayaran, ['lunas_online', 'lunas_kasir', 'lunas']));
 
         $qrPayload = $jadwal->kode_qr ?: ($jadwal->token_manual ?: ('LPNG-' . $jadwal->id));
-        $qrSvg = (string) QrCode::size(115)->margin(0)->errorCorrection('M')->generate($qrPayload);
+        $qrSvg = (string) QrCode::size(155)->margin(0)->errorCorrection('M')->generate($qrPayload);
         $qrBase64 = base64_encode($qrSvg);
         $tokenManual = $jadwal->token_manual ?: strtoupper(substr($jadwal->id, 0, 6));
 

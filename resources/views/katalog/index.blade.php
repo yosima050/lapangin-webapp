@@ -94,7 +94,7 @@
                         Venue Pilihan
                     </h2>
 
-                    <p class="text-sm text-gray-500 mt-1">
+                    <p class="text-sm text-gray-600 mt-1">
                         Temukan lapangan terbaik di sekitarmu.
                     </p>
                 </div>
@@ -175,12 +175,12 @@
                                     </div>
 
                                     @if (!empty($item['deskripsi']))
-                                        <p class="hidden sm:line-clamp-2 mt-2 text-xs text-gray-500 leading-relaxed">
+                                        <p class="hidden sm:line-clamp-2 mt-2 text-xs text-gray-600 leading-relaxed">
                                             {{ $item['deskripsi'] }}
                                         </p>
                                     @endif
 
-                                    <div class="mt-1.5 sm:mt-3 flex items-center gap-1.5 text-[11px] sm:text-xs text-gray-500">
+                                    <div class="mt-1.5 sm:mt-3 flex items-center gap-1.5 text-[11px] sm:text-xs text-gray-600">
                                         <x-lucide-clock class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#1a146b] shrink-0" />
                                         <span class="truncate">{{ $item['jam_operasional']['jam_buka'] }} – {{ $item['jam_operasional']['jam_tutup'] }} WIB</span>
                                     </div>
@@ -190,7 +190,7 @@
                                     <div class="flex flex-wrap items-end justify-between gap-2">
                                         <div>
                                             <div class="flex items-center gap-1.5">
-                                                <p class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-gray-400">Tarif Mulai</p>
+                                                <p class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-gray-600">Tarif Mulai</p>
                                                 @if(!empty($item['has_harga_khusus']))
                                                     <span class="px-1.5 py-0.5 rounded text-[8px] sm:text-[9px] font-extrabold bg-amber-100 text-amber-800">
                                                         PROMO
@@ -201,7 +201,7 @@
                                                 <span class="text-sm sm:text-lg font-extrabold text-[#0b1c30]">
                                                     Rp {{ number_format($item['harga_termurah'] ?? ($item['harga_weekday'] ?? 100000), 0, ',', '.') }}
                                                 </span>
-                                                <span class="text-[10px] sm:text-xs text-gray-500 font-medium">/jam</span>
+                                                <span class="text-[10px] sm:text-xs text-gray-600 font-medium">/jam</span>
                                             </div>
                                         </div>
 
@@ -209,7 +209,7 @@
                                             $availableSlotCount = collect($item['slots'])->where('is_tersedia', true)->count();
                                         @endphp
                                         <div class="text-right">
-                                            <span class="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold {{ $availableSlotCount > 0 ? 'text-[#416900]' : 'text-rose-600' }}">
+                                            <span class="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold {{ $availableSlotCount > 0 ? 'text-[#416900]' : 'text-rose-700' }}">
                                                 <span class="w-1.5 h-1.5 rounded-full {{ $availableSlotCount > 0 ? 'bg-[#416900]' : 'bg-rose-500' }}"></span>
                                                 {{ $availableSlotCount > 0 ? $availableSlotCount . ' slot tersedia' : 'Slot penuh' }}
                                             </span>
@@ -229,11 +229,9 @@
                     </article>
                 @empty
                     <div class="col-span-full py-16 text-center bg-white rounded-2xl border border-gray-100 p-8">
-                        <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-indigo-50 text-[#1a146b] flex items-center justify-center">
-                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21"/></svg>
-                        </div>
+                        <svg class="w-10 h-10 mx-auto mb-3 text-[#1a146b]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21"/></svg>
                         <h3 class="text-lg font-bold text-gray-800">Venue tidak ditemukan</h3>
-                        <p class="mt-1 text-sm text-gray-500">Belum ada data lapangan yang terdaftar untuk kategori ini.</p>
+                        <p class="mt-1 text-sm text-gray-600">Belum ada data lapangan yang terdaftar untuk kategori ini.</p>
                     </div>
                 @endforelse
 
@@ -244,11 +242,9 @@
                         class="col-span-full py-12 text-center bg-white rounded-2xl border border-gray-100 p-8"
                         style="display: none;"
                     >
-                        <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-gray-50 text-gray-400 flex items-center justify-center">
-                            <x-lucide-search-x class="w-6 h-6 shrink-0" />
-                        </div>
+                        <x-lucide-search-x class="w-10 h-10 mx-auto mb-3 text-gray-500 shrink-0" />
                         <h3 class="text-base font-bold text-gray-800">Tidak ada lapangan yang cocok</h3>
-                        <p class="mt-1 text-xs sm:text-sm text-gray-500">
+                        <p class="mt-1 text-xs sm:text-sm text-gray-600">
                             Tidak ditemukan venue dengan kata kunci "<span class="font-bold text-[#0b1c30]" x-text="searchQuery"></span>".
                         </p>
                         <button
@@ -277,7 +273,7 @@
                         Garansi Slot Resmi
                     </h3>
 
-                    <p class="mt-2 text-sm leading-6 text-gray-500">
+                    <p class="mt-2 text-sm leading-6 text-gray-600">
                         Jadwal yang tampil diperbarui secara berkala agar
                         informasi slot tetap akurat.
                     </p>
@@ -288,7 +284,7 @@
                         DP 50% Ringan
                     </h3>
 
-                    <p class="mt-2 text-sm leading-6 text-gray-500">
+                    <p class="mt-2 text-sm leading-6 text-gray-600">
                         Pilihan pembayaran fleksibel untuk memudahkan proses
                         booking lapangan.
                     </p>
@@ -299,7 +295,7 @@
                         Bebas Reschedule
                     </h3>
 
-                    <p class="mt-2 text-sm leading-6 text-gray-500">
+                    <p class="mt-2 text-sm leading-6 text-gray-600">
                         Pengguna dapat melakukan perubahan jadwal sesuai
                         kebijakan venue.
                     </p>

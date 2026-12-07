@@ -14,7 +14,7 @@
                     <span class="flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-full bg-[#416900] text-white shrink-0">
                         <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                     </span>
-                    <span class="text-gray-500 line-through whitespace-nowrap"><span class="hidden sm:inline">Pilih </span>Jadwal</span>
+                    <span class="text-gray-600 line-through whitespace-nowrap"><span class="hidden sm:inline">Pilih </span>Jadwal</span>
                 </div>
 
                 <span class="h-0.5 flex-1 sm:flex-none sm:w-8 bg-[#91db2a] rounded-full"></span>
@@ -45,7 +45,7 @@
 
         {{-- Judul halaman --}}
         <div class="mb-4 sm:mb-7">
-            <a href="{{ route('katalog.show', $lapangan->id) }}"
+            <a href="{{ route('katalog.show', array_filter(['id' => $lapangan->id, 'tanggal' => $tanggal, 'jam' => $jamMulai, 'durasi' => $durasi, 'tipe_bayar' => $tipeBayar, 'perlengkapan' => !empty($perlengkapanQtyMap) ? $perlengkapanQtyMap : null])) }}"
                class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#416900] hover:underline">
                 ← Kembali ke Lapangan
             </a>
@@ -77,7 +77,7 @@
 
             <div class="flex items-center justify-end shrink-0">
                 <div class="flex w-full sm:w-auto items-center justify-between sm:justify-start gap-2 rounded-xl bg-white px-3.5 py-2 sm:px-4 sm:py-2.5 border border-amber-200 shadow-xs">
-                    <span class="text-[11px] sm:text-xs font-semibold text-gray-500">Sisa<span class="sm:hidden"> Waktu</span>:</span>
+                    <span class="text-[11px] sm:text-xs font-semibold text-gray-600">Sisa<span class="sm:hidden"> Waktu</span>:</span>
                     <span id="countdown-display" class="font-mono text-base sm:text-xl font-black text-amber-900">
                         {{ sprintf('%02d:%02d', floor(($sisaDetik ?? 600) / 60), ($sisaDetik ?? 600) % 60) }}
                     </span>
@@ -116,7 +116,7 @@
                                 </p>
                             @else
                                 <label for="guest_nama" class="block text-[10px] sm:text-xs font-bold uppercase tracking-wide text-[#474651]">
-                                    Nama Pemesan <span class="text-rose-600">*</span>
+                                    Nama Pemesan <span class="text-rose-700">*</span>
                                 </label>
                                 <input type="text" id="guest_nama" name="guest_nama" placeholder="Contoh: Budi Santoso"
                                     class="mt-1.5 w-full rounded-lg border border-blue-200 bg-white px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-semibold text-[#0b1c30] placeholder-gray-400 focus:border-[#416900] focus:outline-none focus:ring-1 focus:ring-[#416900]" required>
@@ -133,7 +133,7 @@
                                 </p>
                             @else
                                 <label for="guest_no_hp" class="block text-[10px] sm:text-xs font-bold uppercase tracking-wide text-[#474651]">
-                                    Nomor WhatsApp <span class="text-rose-600">*</span>
+                                    Nomor WhatsApp <span class="text-rose-700">*</span>
                                 </label>
                                 <input type="tel" id="guest_no_hp" name="guest_no_hp" placeholder="Contoh: 08123456789"
                                     class="mt-1.5 w-full rounded-lg border border-blue-200 bg-white px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-semibold text-[#0b1c30] placeholder-gray-400 focus:border-[#416900] focus:outline-none focus:ring-1 focus:ring-[#416900]" required>
@@ -259,6 +259,9 @@
                                             <div class="h-7 px-2 rounded-lg bg-white border border-gray-200/80 inline-flex items-center justify-center max-w-full">
                                                 <img src="{{ asset('images/payments/Bank_Central_Asia.svg') }}"
                                                      alt="BCA"
+                                                     width="56"
+                                                     height="16"
+                                                     loading="lazy"
                                                      class="h-3.5 sm:h-4 w-auto max-w-full object-contain"
                                                      onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
                                                 <span style="display:none;" class="text-xs font-black text-[#0060af]">BCA</span>
@@ -279,6 +282,9 @@
                                             <div class="h-7 px-2 rounded-lg bg-white border border-gray-200/80 inline-flex items-center justify-center max-w-full">
                                                 <img src="{{ asset('images/payments/BANK_BRI_logo.svg') }}"
                                                      alt="BRI"
+                                                     width="56"
+                                                     height="16"
+                                                     loading="lazy"
                                                      class="h-3.5 sm:h-4 w-auto max-w-full object-contain"
                                                      onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
                                                 <span style="display:none;" class="text-xs font-black text-[#00529c]">BRI</span>
@@ -299,6 +305,9 @@
                                             <div class="h-7 px-2 rounded-lg bg-white border border-gray-200/80 inline-flex items-center justify-center max-w-full">
                                                 <img src="{{ asset('images/payments/Bank_Negara_Indonesia_logo.svg') }}"
                                                      alt="BNI"
+                                                     width="56"
+                                                     height="16"
+                                                     loading="lazy"
                                                      class="h-3.5 sm:h-4 w-auto max-w-full object-contain"
                                                      onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
                                                 <span style="display:none;" class="text-xs font-black text-[#e05828]">BNI</span>
@@ -319,6 +328,9 @@
                                             <div class="h-7 px-2 rounded-lg bg-white border border-gray-200/80 inline-flex items-center justify-center max-w-full">
                                                 <img src="{{ asset('images/payments/Permata_Bank.svg') }}"
                                                      alt="Permata"
+                                                     width="56"
+                                                     height="16"
+                                                     loading="lazy"
                                                      class="h-3.5 sm:h-4 w-auto max-w-full object-contain"
                                                      onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
                                                 <span style="display:none;" class="text-xs font-black text-[#1a7f37]">PERMATA</span>
@@ -339,6 +351,9 @@
                                             <div class="h-7 px-2 rounded-lg bg-white border border-gray-200/80 inline-flex items-center justify-center max-w-full">
                                                 <img src="{{ asset('images/payments/CIMB_Niaga_logo.svg') }}"
                                                      alt="CIMB Niaga"
+                                                     width="56"
+                                                     height="16"
+                                                     loading="lazy"
                                                      class="h-3.5 sm:h-4 w-auto max-w-full object-contain"
                                                      onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
                                                 <span style="display:none;" class="text-xs font-black text-[#7a0019]">CIMB NIAGA</span>
@@ -359,6 +374,9 @@
                                             <div class="h-7 px-2 rounded-lg bg-white border border-gray-200/80 inline-flex items-center justify-center max-w-full">
                                                 <img src="{{ asset('images/payments/Bank_Mandiri_logo.svg') }}"
                                                      alt="Mandiri"
+                                                     width="56"
+                                                     height="16"
+                                                     loading="lazy"
                                                      class="h-3.5 sm:h-4 w-auto max-w-full object-contain"
                                                      onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
                                                 <span style="display:none;" class="text-xs font-black text-[#003d79]">MANDIRI</span>
@@ -379,6 +397,9 @@
                                             <div class="h-7 px-2 rounded-lg bg-white border border-gray-200/80 inline-flex items-center justify-center max-w-full">
                                                 <img src="{{ asset('images/payments/Danamon.svg') }}"
                                                      alt="Danamon"
+                                                     width="56"
+                                                     height="16"
+                                                     loading="lazy"
                                                      class="h-3.5 sm:h-4 w-auto max-w-full object-contain"
                                                      onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
                                                 <span style="display:none;" class="text-xs font-black text-[#e87722]">DANAMON</span>
@@ -399,6 +420,9 @@
                                             <div class="h-7 px-2 rounded-lg bg-white border border-gray-200/80 inline-flex items-center justify-center max-w-full">
                                                 <img src="{{ asset('images/payments/Bank_Syariah_Indonesia.svg') }}"
                                                      alt="BSI"
+                                                     width="56"
+                                                     height="16"
+                                                     loading="lazy"
                                                      class="h-3.5 sm:h-4 w-auto max-w-full object-contain"
                                                      onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
                                                 <span style="display:none;" class="text-xs font-black text-[#00a39d]">BSI</span>
@@ -419,6 +443,9 @@
                                             <div class="h-7 px-2 rounded-lg bg-white border border-gray-200/80 inline-flex items-center justify-center max-w-full">
                                                 <img src="{{ asset('images/payments/SeaBank.svg') }}"
                                                      alt="SeaBank"
+                                                     width="56"
+                                                     height="16"
+                                                     loading="lazy"
                                                      class="h-3.5 sm:h-4 w-auto max-w-full object-contain"
                                                      onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
                                                 <span style="display:none;" class="text-xs font-black text-[#ff5722]">SEABANK</span>
@@ -439,6 +466,9 @@
                                             <div class="h-7 px-2 rounded-lg bg-white border border-gray-200/80 inline-flex items-center justify-center max-w-full">
                                                 <img src="{{ asset('images/payments/Bank_Saqu.svg') }}"
                                                      alt="Bank Saqu"
+                                                     width="56"
+                                                     height="16"
+                                                     loading="lazy"
                                                      class="h-3.5 sm:h-4 w-auto max-w-full object-contain"
                                                      onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
                                                 <span style="display:none;" class="text-xs font-black text-[#6c5ce7]">BANK SAQU</span>
@@ -486,6 +516,9 @@
                                                     <div class="h-7 sm:h-8 px-2 rounded-lg border border-gray-200/80 bg-white inline-flex items-center justify-center max-w-full">
                                                         <img src="{{ asset('images/payments/Indomaret.svg') }}"
                                                              alt="Indomaret"
+                                                             width="60"
+                                                             height="20"
+                                                             loading="lazy"
                                                              class="h-4 sm:h-5 w-auto max-w-full object-contain"
                                                              onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
                                                         <span style="display:none;" class="text-xs font-black text-blue-700">INDOMARET</span>
@@ -506,9 +539,12 @@
                                                     <div class="h-7 sm:h-8 px-2 rounded-lg border border-gray-200/80 bg-white inline-flex items-center justify-center max-w-full">
                                                         <img src="{{ asset('images/payments/Alfamart_logo.svg') }}"
                                                              alt="Alfamart"
+                                                             width="60"
+                                                             height="20"
+                                                             loading="lazy"
                                                              class="h-4 sm:h-5 w-auto max-w-full object-contain"
                                                              onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
-                                                        <span style="display:none;" class="text-xs font-black text-red-600">ALFAMART</span>
+                                                        <span style="display:none;" class="text-xs font-black text-red-700">ALFAMART</span>
                                                     </div>
                                                     <p class="channel-nominal-display mt-2.5 text-xs sm:text-sm font-black text-[#1a146b]">Rp{{ number_format($nominalBayar, 0, ',', '.') }}</p>
                                                 </div>
@@ -581,7 +617,7 @@
                                     <p class="mt-1 text-sm font-black text-[#0b1c30]">
                                         Rp{{ number_format($nominalDp, 0, ',', '.') }}
                                     </p>
-                                    <p class="text-[10px] text-gray-500 mt-0.5">Sisa di kasir</p>
+                                    <p class="text-[10px] text-gray-600 mt-0.5">Sisa di kasir</p>
                                 </button>
 
                                 {{-- Opsi B: Bayar Lunas 100% --}}
@@ -619,7 +655,7 @@
                             <div class="flex justify-between items-center text-[#474651]">
                                 <span>Harga Sewa Lapangan</span>
                                 <span class="font-semibold text-[#0b1c30]">
-                                    Rp{{ number_format($totalHarga, 0, ',', '.') }}
+                                    Rp{{ number_format($hargaLapangan ?? $totalHarga, 0, ',', '.') }}
                                 </span>
                             </div>
 
@@ -629,6 +665,28 @@
                                     {{ $durasi }} Jam
                                 </span>
                             </div>
+
+                            @if (!empty($selectedPerlengkapans))
+                                <div class="rounded-xl bg-[#f4f8ff] border border-[#dce9ff] p-3 space-y-1.5">
+                                    <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wide text-[#1a146b]">
+                                        <span>Sewa Perlengkapan Tambahan</span>
+                                        <span>Rp{{ number_format($totalPerlengkapan ?? 0, 0, ',', '.') }}</span>
+                                    </div>
+                                    @foreach ($selectedPerlengkapans as $eq)
+                                        <div class="flex items-center justify-between text-[11px] text-[#474651]">
+                                            <span>{{ $eq['nama_perlengkapan'] }} ({{ $eq['jumlah'] }} × Rp{{ number_format($eq['harga_satuan'], 0, ',', '.') }})</span>
+                                            <span class="font-semibold text-[#0b1c30]">Rp{{ number_format($eq['subtotal'], 0, ',', '.') }}</span>
+                                        </div>
+                                    @endforeach
+                                </div>
+
+                                <div class="flex justify-between items-center text-[#0b1c30] pt-1 border-t border-gray-100">
+                                    <span class="font-bold">Total Biaya Sewa</span>
+                                    <span class="font-extrabold">
+                                        Rp{{ number_format($totalHarga, 0, ',', '.') }}
+                                    </span>
+                                </div>
+                            @endif
 
                             <div class="flex justify-between items-center text-[#474651]">
                                 <span>Biaya Layanan</span>
@@ -693,7 +751,7 @@
         <div class="relative w-full max-w-sm sm:max-w-md transform overflow-hidden rounded-3xl bg-white p-6 sm:p-7 text-center shadow-2xl border border-[#e5eeff] transition-all z-10 animate-in fade-in zoom-in-95">
             <!-- Close Button (X) -->
             <button type="button" onclick="closeNotificationModal()" aria-label="Tutup dialog"
-                    class="absolute right-4 top-4 p-2 text-gray-500 hover:text-gray-800 rounded-xl hover:bg-gray-100 transition cursor-pointer">
+                    class="absolute right-4 top-4 p-2 text-gray-600 hover:text-gray-800 rounded-xl hover:bg-gray-100 transition cursor-pointer">
                 <svg class="w-5 h-5 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                 </svg>
@@ -702,20 +760,20 @@
             <!-- Dynamic Icon Container -->
             <div class="mx-auto mb-4 flex items-center justify-center">
                 <!-- Warning Icon -->
-                <div id="theme-alert-icon-warning" class="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center shadow-xs">
-                    <svg class="w-7 h-7 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="2.2">
+                <div id="theme-alert-icon-warning" class="flex items-center justify-center text-amber-600">
+                    <svg class="w-11 h-11 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
                     </svg>
                 </div>
                 <!-- Error Icon -->
-                <div id="theme-alert-icon-error" class="hidden w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center shadow-xs">
-                    <svg class="w-7 h-7 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="2.2">
+                <div id="theme-alert-icon-error" class="hidden flex items-center justify-center text-rose-700">
+                    <svg class="w-11 h-11 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 9.75l4.5 4.5m0-4.5l-4.5 4.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
                 </div>
                 <!-- Info Icon -->
-                <div id="theme-alert-icon-info" class="hidden w-14 h-14 rounded-2xl bg-indigo-50 text-[#1a146b] border border-indigo-200 flex items-center justify-center shadow-xs">
-                    <svg class="w-7 h-7 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="2.2">
+                <div id="theme-alert-icon-info" class="hidden flex items-center justify-center text-[#1a146b]">
+                    <svg class="w-11 h-11 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
                     </svg>
                 </div>
@@ -1152,6 +1210,7 @@
                     metode_bayar: window.selectedPaymentMethod || 'qris',
                     jadwal_id: "{{ $jadwalId ?? '' }}",
                     booking_id: "{{ $bookingId ?? ($jadwalId ?? '') }}",
+                    perlengkapan: @json($perlengkapanQtyMap ?? (object) []),
                     nama: guestNama || "{{ $pelanggan?->nama ?? '' }}",
                     no_hp: guestNoHp || "{{ $pelanggan?->no_hp ?? '' }}"
                 })

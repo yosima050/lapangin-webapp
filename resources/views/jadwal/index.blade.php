@@ -231,17 +231,17 @@
             {{-- Summary Stats Pills (3 kolom sejajar rapi di HP, shimmer saat ganti tanggal) --}}
             <div class="grid grid-cols-3 gap-2 sm:flex sm:items-center sm:gap-3 w-full md:w-auto">
                 <div class="bg-white rounded-xl sm:rounded-2xl px-3 py-2.5 sm:px-5 sm:py-3 border border-gray-200/80 shadow-xs text-center sm:text-left sm:min-w-[110px]">
-                    <span class="text-[10px] sm:text-[11px] uppercase tracking-wider font-bold text-gray-500 block whitespace-nowrap">Slot Kosong</span>
+                    <span class="text-[10px] sm:text-[11px] uppercase tracking-wider font-bold text-gray-600 block whitespace-nowrap">Slot Kosong</span>
                     <span x-show="!isLoadingDate" class="text-xl sm:text-2xl font-black text-[#416900]" x-text="countFilteredTersedia()">{{ $totalSlotTersedia }}</span>
                     <span x-show="isLoadingDate" style="display: none;" class="inline-block h-6 sm:h-7 w-10 sm:w-12 mt-0.5 rounded-lg skeleton-shimmer"></span>
                 </div>
                 <div class="bg-white rounded-xl sm:rounded-2xl px-3 py-2.5 sm:px-5 sm:py-3 border border-gray-200/80 shadow-xs text-center sm:text-left sm:min-w-[110px]">
-                    <span class="text-[10px] sm:text-[11px] uppercase tracking-wider font-bold text-gray-500 block whitespace-nowrap">Terisi</span>
-                    <span x-show="!isLoadingDate" class="text-xl sm:text-2xl font-black text-rose-600" x-text="countFilteredBooked()">{{ $totalSlotDibooking }}</span>
+                    <span class="text-[10px] sm:text-[11px] uppercase tracking-wider font-bold text-gray-600 block whitespace-nowrap">Terisi</span>
+                    <span x-show="!isLoadingDate" class="text-xl sm:text-2xl font-black text-rose-700" x-text="countFilteredBooked()">{{ $totalSlotDibooking }}</span>
                     <span x-show="isLoadingDate" style="display: none;" class="inline-block h-6 sm:h-7 w-8 sm:w-10 mt-0.5 rounded-lg skeleton-shimmer"></span>
                 </div>
                 <div class="bg-white rounded-xl sm:rounded-2xl px-3 py-2.5 sm:px-5 sm:py-3 border border-gray-200/80 shadow-xs text-center sm:text-left sm:min-w-[110px]">
-                    <span class="text-[10px] sm:text-[11px] uppercase tracking-wider font-bold text-gray-500 block whitespace-nowrap">Venue Tampil</span>
+                    <span class="text-[10px] sm:text-[11px] uppercase tracking-wider font-bold text-gray-600 block whitespace-nowrap">Venue Tampil</span>
                     <span class="text-xl sm:text-2xl font-black text-[#1a146b]" x-text="filterMatrix().length">{{ count($matrix) }}</span>
                 </div>
             </div>
@@ -324,7 +324,7 @@
 
                             <div class="grid grid-cols-7 gap-0.5 text-center mb-1">
                                 <template x-for="dh in dayHeaders" :key="dh">
-                                    <span class="text-[10px] font-bold text-gray-400 py-1" x-text="dh"></span>
+                                    <span class="text-[10px] font-bold text-gray-600 py-1" x-text="dh"></span>
                                 </template>
                             </div>
 
@@ -398,7 +398,7 @@
                 <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5 sm:gap-3">
                     {{-- Kategori Badges (Instan 0 ms, horizontal scroll rapi) --}}
                     <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto py-0.5 scrollbar-none">
-                        <span class="text-[11px] sm:text-xs font-bold text-gray-500 uppercase tracking-wider mr-1 shrink-0 whitespace-nowrap">Kategori:</span>
+                        <span class="text-[11px] sm:text-xs font-bold text-gray-600 uppercase tracking-wider mr-1 shrink-0 whitespace-nowrap">Kategori:</span>
 
                         <button
                             type="button"
@@ -456,7 +456,7 @@
     <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-3.5 sm:mt-5">
         <div class="bg-white rounded-xl border border-gray-100 px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-4 text-[11px] sm:text-xs">
             <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-x-3 gap-y-2 sm:gap-5">
-                <span class="hidden sm:inline font-bold text-gray-500 uppercase tracking-wider">Keterangan Slot:</span>
+                <span class="hidden sm:inline font-bold text-gray-600 uppercase tracking-wider">Keterangan Slot:</span>
                 
                 {{-- Slot Tersedia --}}
                 <div class="flex items-center gap-1.5 sm:gap-2">
@@ -468,7 +468,7 @@
 
                 {{-- Slot Terisi --}}
                 <div class="flex items-center gap-1.5 sm:gap-2">
-                    <span class="w-5 h-5 rounded-md bg-red-100 border border-red-200 text-red-600 flex items-center justify-center shrink-0">
+                    <span class="w-5 h-5 rounded-md bg-red-100 border border-red-200 text-red-700 flex items-center justify-center shrink-0">
                         <x-lucide-x class="w-3 h-3" stroke-width="2.75" />
                     </span>
                     <span class="font-medium text-gray-700"><span class="sm:hidden">Terisi</span><span class="hidden sm:inline">Terisi / Dibooking</span></span>
@@ -484,14 +484,14 @@
 
                 {{-- Slot Lewat --}}
                 <div class="flex items-center gap-1.5 sm:gap-2">
-                    <span class="w-5 h-5 rounded-md bg-gray-100 border border-gray-200 text-gray-500 flex items-center justify-center shrink-0">
+                    <span class="w-5 h-5 rounded-md bg-gray-100 border border-gray-200 text-gray-600 flex items-center justify-center shrink-0">
                         <x-lucide-minus class="w-3 h-3" stroke-width="2.5" />
                     </span>
                     <span class="font-medium text-gray-600">Lewat Jam</span>
                 </div>
             </div>
 
-            <div class="text-gray-500 text-[10px] sm:text-[11px] italic border-t border-gray-100 pt-2 lg:border-t-0 lg:pt-0">
+            <div class="text-gray-600 text-[10px] sm:text-[11px] italic border-t border-gray-100 pt-2 lg:border-t-0 lg:pt-0">
                 *Klik kotak jam <strong>tersedia</strong> untuk langsung memesan lapangan.
             </div>
         </div>
@@ -502,8 +502,8 @@
         @if (empty($matrix))
             <div class="bg-white rounded-2xl border border-gray-100 p-12 text-center">
                 <x-lucide-calendar-x class="w-12 h-12 text-gray-300 shrink-0" />
-                <h3 class="mt-3 text-lg font-extrabold text-gray-700">Tidak ada lapangan ditemukan</h3>
-                <p class="mt-1 text-sm text-gray-500">Coba sesuaikan filter kategori atau tanggal Anda.</p>
+                <h2 class="mt-3 text-lg font-extrabold text-gray-700">Tidak ada lapangan ditemukan</h2>
+                <p class="mt-1 text-sm text-gray-600">Coba sesuaikan filter kategori atau tanggal Anda.</p>
                 <a href="{{ route('jadwal.index') }}" class="mt-4 inline-block px-5 py-2 rounded-xl bg-[#1a146b] text-white text-xs font-bold hover:bg-opacity-90">
                     Reset Filter
                 </a>
@@ -545,13 +545,13 @@
                                             {{ $lap->kategori }}
                                         </span>
                                         <span class="text-gray-300">&middot;</span>
-                                        <span class="text-[11px] sm:text-xs text-gray-500">
+                                        <span class="text-[11px] sm:text-xs text-gray-600">
                                             {{ $row['jam_operasional']['jam_buka'] }} – {{ $row['jam_operasional']['jam_tutup'] }} WIB
                                         </span>
                                     </div>
-                                    <h3 class="text-sm sm:text-lg font-extrabold text-[#0b1c30] mt-0.5 truncate">
+                                    <h2 class="text-sm sm:text-lg font-extrabold text-[#0b1c30] mt-0.5 truncate">
                                         {{ $lap->nama }}
-                                    </h3>
+                                    </h2>
                                 </div>
                             </div>
 
@@ -561,7 +561,7 @@
                                     <span x-show="isLoadingDate" style="display: none;" class="inline-block h-6 w-24 sm:w-28 rounded-full skeleton-shimmer align-middle"></span>
                                     <span
                                         x-show="!isLoadingDate"
-                                        :class="(rowByLapangan('{{ $lap->id }}')?.tersedia_count ?? {{ $row['tersedia_count'] }}) > 0 ? 'text-[#416900]' : 'text-rose-600'"
+                                        :class="(rowByLapangan('{{ $lap->id }}')?.tersedia_count ?? {{ $row['tersedia_count'] }}) > 0 ? 'text-[#416900]' : 'text-rose-700'"
                                         class="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold"
                                     >
                                         <span
@@ -627,7 +627,7 @@
                                                 <span class="text-xs font-black tracking-tight">{{ $slot['jam_mulai'] }}</span>
                                                 <span class="w-1.5 h-1.5 rounded-full" :class="clickedSlotKey === '{{ $slotKey }}' ? 'bg-[#acf847]' : 'bg-[#416900]'"></span>
                                             </div>
-                                            <span class="text-[9px] sm:text-[10px]" :class="clickedSlotKey === '{{ $slotKey }}' ? 'text-white/85' : 'text-gray-500'">
+                                            <span class="text-[9px] sm:text-[10px]" :class="clickedSlotKey === '{{ $slotKey }}' ? 'text-white/85' : 'text-gray-600'">
                                                 {{ $slot['jam_mulai'] }} - {{ $slot['jam_selesai'] }}
                                             </span>
                                             <span class="mt-0.5 text-[9px] sm:text-[10px] font-bold"
@@ -659,7 +659,7 @@
                                             <span class="text-xs font-bold tracking-tight text-red-800 line-through">
                                                 {{ $slot['jam_mulai'] }}
                                             </span>
-                                            <span class="text-[9px] sm:text-[10px] font-medium text-red-600">
+                                            <span class="text-[9px] sm:text-[10px] font-medium text-red-700">
                                                 s/d {{ $slot['jam_selesai'] }}
                                             </span>
                                             <span class="mt-1 px-1.5 py-0.2 rounded text-[8px] sm:text-[9px] font-bold uppercase bg-red-200/70 text-red-800">
@@ -675,7 +675,7 @@
                                             <span class="text-xs font-semibold tracking-tight text-gray-600">
                                                 {{ $slot['jam_mulai'] }}
                                             </span>
-                                            <span class="text-[9px] sm:text-[10px] font-medium text-gray-500">
+                                            <span class="text-[9px] sm:text-[10px] font-medium text-gray-600">
                                                 s/d {{ $slot['jam_selesai'] }}
                                             </span>
                                             <span class="mt-1 px-1.5 py-0.2 rounded text-[8px] sm:text-[9px] font-semibold uppercase bg-gray-200 text-gray-600">
@@ -684,7 +684,7 @@
                                         </div>
                                     @endif
                                 @empty
-                                    <div class="col-span-full py-4 text-center text-xs text-gray-400">
+                                    <div class="col-span-full py-4 text-center text-xs text-gray-600">
                                         Tidak ada jam operasional untuk hari ini.
                                     </div>
                                 @endforelse
@@ -711,7 +711,7 @@
                                                         <span class="text-xs font-black tracking-tight" x-text="slot.jam_mulai"></span>
                                                         <span class="w-1.5 h-1.5 rounded-full" :class="clickedSlotKey === ('{{ $lap->id }}_' + slot.jam_mulai) ? 'bg-[#acf847]' : 'bg-[#416900]'"></span>
                                                     </div>
-                                                    <span class="text-[9px] sm:text-[10px]" :class="clickedSlotKey === ('{{ $lap->id }}_' + slot.jam_mulai) ? 'text-white/80' : 'text-gray-400'" x-text="slot.jam_mulai + ' - ' + slot.jam_selesai"></span>
+                                                    <span class="text-[9px] sm:text-[10px]" :class="clickedSlotKey === ('{{ $lap->id }}_' + slot.jam_mulai) ? 'text-white/80' : 'text-gray-600'" x-text="slot.jam_mulai + ' - ' + slot.jam_selesai"></span>
                                                     <span class="mt-0.5 text-[9px] sm:text-[10px] font-bold"
                                                           :class="clickedSlotKey === ('{{ $lap->id }}_' + slot.jam_mulai) ? 'text-[#acf847]' : 'text-emerald-600'"
                                                           x-text="clickedSlotKey === ('{{ $lap->id }}_' + slot.jam_mulai) ? 'DIPILIH' : 'Tersedia'"></span>
@@ -737,7 +737,7 @@
                                                     :title="'Sudah Dibooking: ' + slot.jam_label"
                                                 >
                                                     <span class="text-xs font-bold tracking-tight text-red-800 line-through" x-text="slot.jam_mulai"></span>
-                                                    <span class="text-[9px] sm:text-[10px] font-medium text-red-600" x-text="'s/d ' + slot.jam_selesai"></span>
+                                                    <span class="text-[9px] sm:text-[10px] font-medium text-red-700" x-text="'s/d ' + slot.jam_selesai"></span>
                                                     <span class="mt-1 px-1.5 py-0.2 rounded text-[8px] sm:text-[9px] font-bold uppercase bg-red-200/70 text-red-800">
                                                         TERISI
                                                     </span>
@@ -749,9 +749,9 @@
                                                     class="relative flex flex-col items-center justify-center py-2 px-1 sm:py-3 sm:px-2 rounded-xl border border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed text-center"
                                                     :title="'Jam telah berlalu: ' + slot.jam_label"
                                                 >
-                                                    <span class="text-xs font-semibold tracking-tight text-gray-400" x-text="slot.jam_mulai"></span>
-                                                    <span class="text-[9px] sm:text-[10px] font-medium text-gray-400" x-text="'s/d ' + slot.jam_selesai"></span>
-                                                    <span class="mt-1 px-1.5 py-0.2 rounded text-[8px] sm:text-[9px] font-semibold uppercase bg-gray-200 text-gray-500">
+                                                    <span class="text-xs font-semibold tracking-tight text-gray-600" x-text="slot.jam_mulai"></span>
+                                                    <span class="text-[9px] sm:text-[10px] font-medium text-gray-600" x-text="'s/d ' + slot.jam_selesai"></span>
+                                                    <span class="mt-1 px-1.5 py-0.2 rounded text-[8px] sm:text-[9px] font-semibold uppercase bg-gray-200 text-gray-600">
                                                         LEWAT
                                                     </span>
                                                 </div>
@@ -760,7 +760,7 @@
                                     </template>
 
                                     <template x-if="(rowByLapangan('{{ $lap->id }}')?.slots || []).length === 0">
-                                        <div class="col-span-full py-4 text-center text-xs text-gray-400">
+                                        <div class="col-span-full py-4 text-center text-xs text-gray-600">
                                             Tidak ada jam operasional untuk tanggal ini.
                                         </div>
                                     </template>
@@ -776,11 +776,9 @@
                     class="bg-white rounded-2xl border border-gray-100 p-12 text-center"
                     style="display: none;"
                 >
-                    <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-gray-50 text-gray-400 flex items-center justify-center">
-                        <x-lucide-search-x class="w-6 h-6 shrink-0" />
-                    </div>
-                    <h3 class="text-base font-bold text-gray-800">Tidak ada lapangan yang cocok</h3>
-                    <p class="mt-1 text-xs sm:text-sm text-gray-500">
+                    <x-lucide-search-x class="w-10 h-10 text-gray-500 mx-auto mb-3 shrink-0" />
+                    <h2 class="text-base font-bold text-gray-800">Tidak ada lapangan yang cocok</h2>
+                    <p class="mt-1 text-xs sm:text-sm text-gray-600">
                         Tidak ditemukan venue yang sesuai dengan filter atau kata kunci pencarian Anda.
                     </p>
                     <button
@@ -797,7 +795,7 @@
                     x-show="filterMatrix().length > perPage"
                     class="bg-white rounded-2xl border border-gray-150 p-4 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4 mt-2"
                 >
-                    <div class="text-xs text-gray-500 font-medium">
+                    <div class="text-xs text-gray-600 font-medium">
                         Menampilkan <span class="font-bold text-[#1a146b]" x-text="((currentPage - 1) * perPage) + 1"></span>
                         – <span class="font-bold text-[#1a146b]" x-text="Math.min(currentPage * perPage, filterMatrix().length)"></span>
                         dari <span class="font-bold text-[#1a146b]" x-text="filterMatrix().length"></span> venue lapangan

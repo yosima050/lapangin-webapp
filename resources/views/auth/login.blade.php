@@ -11,6 +11,62 @@
         $activeTab = $isRegister ? 'register' : 'login';
         $prefilledNoHp = old('no_hp', preg_replace('/^(\+62|62|0)/', '', request('no_hp', '')));
         $prefilledName = old('name', request('name', ''));
+
+        $backUrl = route('home');
+        $backLabelDesktop = 'Kembali ke Beranda';
+        $backLabelMobile = 'Beranda';
+
+        $intendedUrl = session('url.intended');
+        $resolvedFromIntended = false;
+        if (is_string($intendedUrl) && $intendedUrl !== '') {
+            $parsedIntended = parse_url($intendedUrl);
+            $intendedPath = $parsedIntended['path'] ?? '';
+            if (str_contains($intendedPath, 'checkout') && !empty($parsedIntended['query'])) {
+                parse_str($parsedIntended['query'], $intendedQuery);
+                if (!empty($intendedQuery['lapangan_id']) && \Illuminate\Support\Str::isUuid((string) $intendedQuery['lapangan_id'])) {
+                    $params = ['id' => (string) $intendedQuery['lapangan_id']];
+                    if (!empty($intendedQuery['tanggal']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $intendedQuery['tanggal'])) {
+                        $params['tanggal'] = (string) $intendedQuery['tanggal'];
+                    }
+                    $intendedJam = $intendedQuery['jam_mulai'] ?? ($intendedQuery['jam'] ?? null);
+                    if (is_string($intendedJam) && preg_match('/^\d{2}:\d{2}/', $intendedJam)) {
+                        $params['jam'] = substr($intendedJam, 0, 5);
+                    }
+                    if (!empty($intendedQuery['durasi']) && is_numeric($intendedQuery['durasi'])) {
+                        $params['durasi'] = max(1, min(4, (int) $intendedQuery['durasi']));
+                    }
+                    if (!empty($intendedQuery['tipe_bayar']) && in_array((string) $intendedQuery['tipe_bayar'], ['dp', 'full'], true)) {
+                        $params['tipe_bayar'] = (string) $intendedQuery['tipe_bayar'];
+                    }
+                    $backUrl = route('katalog.show', $params);
+                    $backLabelDesktop = 'Kembali ke Lapangan';
+                    $backLabelMobile = 'Lapangan';
+                    $resolvedFromIntended = true;
+                }
+            }
+        }
+
+        if (!$resolvedFromIntended) {
+            $prevUrl = url()->previous();
+            if (is_string($prevUrl) && $prevUrl !== '' && $prevUrl !== url()->current()) {
+                $parsedPrev = parse_url($prevUrl);
+                $prevHost = $parsedPrev['host'] ?? '';
+                $prevPath = rtrim($parsedPrev['path'] ?? '/', '/') ?: '/';
+                $excludedPrefixes = ['/login', '/register', '/forgot-password', '/reset-password', '/checkout', '/auth/google'];
+                $isExcluded = false;
+                foreach ($excludedPrefixes as $prefix) {
+                    if ($prevPath === $prefix || str_starts_with($prevPath, $prefix . '/')) {
+                        $isExcluded = true;
+                        break;
+                    }
+                }
+                if ($prevHost === request()->getHost() && !$isExcluded && $prevPath !== '/') {
+                    $backUrl = $prevUrl;
+                    $backLabelDesktop = 'Kembali ke Halaman Sebelumnya';
+                    $backLabelMobile = 'Kembali';
+                }
+            }
+        }
     @endphp
 
     <div class="min-h-screen py-4 sm:py-8 px-3.5 sm:px-6 lg:px-8 flex flex-col justify-between"
@@ -38,11 +94,11 @@
 
         {{-- Top Minimalist Navigation Bar --}}
         <div class="max-w-7xl mx-auto w-full flex items-center justify-between mb-4 sm:mb-10">
-            <a href="{{ route('home') }}"
+            <a href="{{ $backUrl }}"
                class="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold text-gray-600 hover:text-[#1a146b] hover:bg-white/80 transition shadow-xs">
                 <x-lucide-arrow-left class="w-4 h-4 shrink-0" />
-                <span class="sm:hidden">Beranda</span>
-                <span class="hidden sm:inline">Kembali ke Beranda</span>
+                <span class="sm:hidden">{{ $backLabelMobile }}</span>
+                <span class="hidden sm:inline">{{ $backLabelDesktop }}</span>
             </a>
 
             <div class="lg:hidden scale-90 sm:scale-100 origin-right">
@@ -121,7 +177,7 @@
                             id="btn-tab-login"
                             href="{{ route('login') }}"
                             onclick="window.switchAuthTab && window.switchAuthTab('login', event)"
-                            class="flex-1 py-2.5 px-2.5 sm:px-3 rounded-xl font-headline text-xs sm:text-sm flex items-center justify-center gap-1.5 sm:gap-2 text-center whitespace-nowrap transition cursor-pointer {{ $activeTab === 'login' ? 'bg-white text-[#1a146b] font-bold shadow-xs active-tab' : 'text-gray-500 hover:text-[#1a146b] font-semibold' }}"
+                            class="flex-1 py-2.5 px-2.5 sm:px-3 rounded-xl font-headline text-xs sm:text-sm flex items-center justify-center gap-1.5 sm:gap-2 text-center whitespace-nowrap transition cursor-pointer {{ $activeTab === 'login' ? 'bg-white text-[#1a146b] font-bold shadow-xs active-tab' : 'text-gray-600 hover:text-[#1a146b] font-semibold' }}"
                         >
                             <span class="hidden sm:inline-flex items-center"><span id="dot-tab-login" class="w-2 h-2 rounded-full bg-[#416900] {{ $activeTab === 'login' ? '' : 'hidden' }}"></span></span>
                             <x-lucide-log-in class="w-4 h-4 shrink-0" />
@@ -133,7 +189,7 @@
                             id="btn-tab-register"
                             href="{{ route('register') }}"
                             onclick="window.switchAuthTab && window.switchAuthTab('register', event)"
-                            class="flex-1 py-2.5 px-2.5 sm:px-3 rounded-xl font-headline text-xs sm:text-sm flex items-center justify-center gap-1.5 sm:gap-2 text-center whitespace-nowrap transition cursor-pointer {{ $activeTab === 'register' ? 'bg-white text-[#1a146b] font-bold shadow-xs active-tab' : 'text-gray-500 hover:text-[#1a146b] font-semibold' }}"
+                            class="flex-1 py-2.5 px-2.5 sm:px-3 rounded-xl font-headline text-xs sm:text-sm flex items-center justify-center gap-1.5 sm:gap-2 text-center whitespace-nowrap transition cursor-pointer {{ $activeTab === 'register' ? 'bg-white text-[#1a146b] font-bold shadow-xs active-tab' : 'text-gray-600 hover:text-[#1a146b] font-semibold' }}"
                         >
                             <span class="hidden sm:inline-flex items-center"><span id="dot-tab-register" class="w-2 h-2 rounded-full bg-[#416900] {{ $activeTab === 'register' ? '' : 'hidden' }}"></span></span>
                             <x-lucide-user-plus class="w-4 h-4 shrink-0" />
@@ -153,7 +209,7 @@
                             <h2 class="text-xl sm:text-2xl font-headline font-black text-[#0b1c30] tracking-tight">
                                 Masuk ke LapangIn
                             </h2>
-                            <p class="text-xs sm:text-sm text-gray-500 mt-1">
+                            <p class="text-xs sm:text-sm text-gray-600 mt-1">
                                 Masuk untuk memesan lapangan dan mengelola jadwal bermain Anda.
                             </p>
                         </div>
@@ -181,7 +237,7 @@
 
                             <div class="relative flex items-center justify-center mt-5">
                                 <div class="border-t border-gray-200 w-full"></div>
-                                <span class="bg-white px-3 text-[11px] font-bold text-gray-400 uppercase tracking-wider absolute">atau masuk dengan email</span>
+                                <span class="bg-white px-3 text-[11px] font-bold text-gray-600 uppercase tracking-wider absolute">atau masuk dengan email</span>
                             </div>
                         </div>
 
@@ -211,7 +267,7 @@
                                 </div>
 
                                 @if ($activeTab === 'login' && $errors->has('email'))
-                                    <p class="text-xs text-red-600 font-medium mt-1.5 flex items-center gap-1">
+                                    <p class="text-xs text-red-700 font-medium mt-1.5 flex items-center gap-1">
                                         <x-lucide-circle-alert class="w-4 h-4 shrink-0" />
                                         <span>{{ $errors->first('email') }}</span>
                                     </p>
@@ -257,7 +313,7 @@
                                 </div>
 
                                 @if ($activeTab === 'login' && $errors->has('password'))
-                                    <p class="text-xs text-red-600 font-medium mt-1.5 flex items-center gap-1">
+                                    <p class="text-xs text-red-700 font-medium mt-1.5 flex items-center gap-1">
                                         <x-lucide-circle-alert class="w-4 h-4 shrink-0" />
                                         <span>{{ $errors->first('password') }}</span>
                                     </p>
@@ -293,7 +349,7 @@
 
                         {{-- Switch Prompt to Register --}}
                         <div class="mt-6 pt-5 border-t border-gray-100 text-center">
-                            <p class="text-xs text-gray-500">
+                            <p class="text-xs text-gray-600">
                                 Belum punya akun LapangIn?
                                 <a
                                     href="{{ route('register') }}"
@@ -317,7 +373,7 @@
                             <h2 class="text-xl sm:text-2xl font-headline font-black text-[#0b1c30] tracking-tight">
                                 Daftar Akun Baru
                             </h2>
-                            <p class="text-xs sm:text-sm text-gray-500 mt-1">
+                            <p class="text-xs sm:text-sm text-gray-600 mt-1">
                                 Buat akun untuk simpan riwayat booking dan kemudahan klaim pesanan.
                             </p>
                         </div>
@@ -344,7 +400,7 @@
 
                             <div class="relative flex items-center justify-center mt-5">
                                 <div class="border-t border-gray-200 w-full"></div>
-                                <span class="bg-white px-3 text-[11px] font-bold text-gray-400 uppercase tracking-wider absolute">atau daftar manual</span>
+                                <span class="bg-white px-3 text-[11px] font-bold text-gray-600 uppercase tracking-wider absolute">atau daftar manual</span>
                             </div>
                         </div>
 
@@ -401,7 +457,7 @@
                                     <label for="register_name" class="text-[11px] font-bold uppercase tracking-wider text-gray-700">
                                         NAMA LENGKAP
                                     </label>
-                                    <span class="text-[11px] text-gray-400">Sesuai KTP/Identitas</span>
+                                    <span class="text-[11px] text-gray-600">Sesuai KTP/Identitas</span>
                                 </div>
 
                                 <div class="relative rounded-xl bg-[#eff4ff] border border-transparent focus-within:border-[#1a146b] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#1a146b]/15 transition">
@@ -419,7 +475,7 @@
                                 </div>
 
                                 @if ($activeTab === 'register' && $errors->has('name'))
-                                    <p class="text-xs text-red-600 font-medium mt-1.5 flex items-center gap-1">
+                                    <p class="text-xs text-red-700 font-medium mt-1.5 flex items-center gap-1">
                                         <x-lucide-circle-alert class="w-4 h-4 shrink-0" />
                                         <span>{{ $errors->first('name') }}</span>
                                     </p>
@@ -432,7 +488,7 @@
                                     <label for="register_email" class="text-[11px] font-bold uppercase tracking-wider text-gray-700">
                                         EMAIL AKUN
                                     </label>
-                                    <span class="text-[11px] text-gray-400">Untuk E-Tiket &amp; Notifikasi</span>
+                                    <span class="text-[11px] text-gray-600">Untuk E-Tiket &amp; Notifikasi</span>
                                 </div>
 
                                 <div class="relative rounded-xl bg-[#eff4ff] border border-transparent focus-within:border-[#1a146b] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#1a146b]/15 transition"
@@ -461,14 +517,14 @@
 
                                 {{-- Real-time Email Availability Warning --}}
                                 <template x-if="emailError">
-                                    <p class="text-xs text-red-600 font-medium mt-1.5 flex items-center gap-1">
+                                    <p class="text-xs text-red-700 font-medium mt-1.5 flex items-center gap-1">
                                         <x-lucide-circle-alert class="w-4 h-4 shrink-0" />
                                         <span x-text="emailError"></span>
                                     </p>
                                 </template>
 
                                 @if ($activeTab === 'register' && $errors->has('email'))
-                                    <p class="text-xs text-red-600 font-medium mt-1.5 flex items-center gap-1" x-show="!emailError">
+                                    <p class="text-xs text-red-700 font-medium mt-1.5 flex items-center gap-1" x-show="!emailError">
                                         <x-lucide-circle-alert class="w-4 h-4 shrink-0" />
                                         <span>{{ $errors->first('email') }}</span>
                                     </p>
@@ -503,7 +559,7 @@
                                 </div>
 
                                 @if ($activeTab === 'register' && $errors->has('no_hp'))
-                                    <p class="text-xs text-red-600 font-medium mt-1.5 flex items-center gap-1">
+                                    <p class="text-xs text-red-700 font-medium mt-1.5 flex items-center gap-1">
                                         <x-lucide-circle-alert class="w-4 h-4 shrink-0" />
                                         <span>{{ $errors->first('no_hp') }}</span>
                                     </p>
@@ -516,7 +572,7 @@
                                     <label for="register_password" class="text-[11px] font-bold uppercase tracking-wider text-gray-700">
                                         KATA SANDI
                                     </label>
-                                    <span class="text-[11px] text-gray-400">Min. 8 karakter</span>
+                                    <span class="text-[11px] text-gray-600">Min. 8 karakter</span>
                                 </div>
 
                                 <div class="relative rounded-xl bg-[#eff4ff] border border-transparent focus-within:border-[#1a146b] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#1a146b]/15 transition">
@@ -545,14 +601,14 @@
                                 </div>
 
                                 <template x-if="passwordTooShort">
-                                    <p class="text-xs text-red-600 font-medium mt-1.5 flex items-center gap-1">
+                                    <p class="text-xs text-red-700 font-medium mt-1.5 flex items-center gap-1">
                                         <x-lucide-circle-alert class="w-4 h-4 shrink-0" />
                                         <span>Kata sandi minimal harus 8 karakter.</span>
                                     </p>
                                 </template>
 
                                 @if ($activeTab === 'register' && $errors->has('password'))
-                                    <p class="text-xs text-red-600 font-medium mt-1.5 flex items-center gap-1" x-show="!passwordTooShort">
+                                    <p class="text-xs text-red-700 font-medium mt-1.5 flex items-center gap-1" x-show="!passwordTooShort">
                                         <x-lucide-circle-alert class="w-4 h-4 shrink-0" />
                                         <span>{{ $errors->first('password') }}</span>
                                     </p>
@@ -591,14 +647,14 @@
                                 </div>
 
                                 <template x-if="passwordMismatch">
-                                    <p class="text-xs text-red-600 font-medium mt-1.5 flex items-center gap-1">
+                                    <p class="text-xs text-red-700 font-medium mt-1.5 flex items-center gap-1">
                                         <x-lucide-circle-alert class="w-4 h-4 shrink-0" />
                                         <span>Konfirmasi kata sandi tidak cocok.</span>
                                     </p>
                                 </template>
 
                                 @if ($activeTab === 'register' && $errors->has('password_confirmation'))
-                                    <p class="text-xs text-red-600 font-medium mt-1.5 flex items-center gap-1" x-show="!passwordMismatch">
+                                    <p class="text-xs text-red-700 font-medium mt-1.5 flex items-center gap-1" x-show="!passwordMismatch">
                                         <x-lucide-circle-alert class="w-4 h-4 shrink-0" />
                                         <span>{{ $errors->first('password_confirmation') }}</span>
                                     </p>
@@ -649,7 +705,7 @@
 
                         {{-- Switch Prompt to Login --}}
                         <div class="mt-6 pt-5 border-t border-gray-100 text-center">
-                            <p class="text-xs text-gray-500">
+                            <p class="text-xs text-gray-600">
                                 Sudah memiliki akun LapangIn?
                                 <a
                                     href="{{ route('login') }}"
@@ -669,7 +725,7 @@
 
         {{-- Footer Help Note --}}
         <footer class="max-w-7xl mx-auto w-full text-center py-6 mt-6">
-            <p class="text-xs text-gray-500 inline-flex items-center justify-center gap-1.5 flex-wrap">
+            <p class="text-xs text-gray-600 inline-flex items-center justify-center gap-1.5 flex-wrap">
                 <x-lucide-circle-help class="w-4 h-4 text-gray-400 shrink-0" />
                 <span>Butuh bantuan kendala akun?</span>
                 <a href="https://wa.me/{{ config('app.support_whatsapp', '6281234567890') }}" target="_blank" rel="noopener noreferrer" class="font-bold text-[#1a146b] hover:underline">
@@ -710,7 +766,7 @@
 
                 if (btnLogin && btnRegister) {
                     const activeClasses = 'flex-1 py-2.5 px-2.5 sm:px-3 rounded-xl font-headline text-xs sm:text-sm flex items-center justify-center gap-1.5 sm:gap-2 text-center whitespace-nowrap transition cursor-pointer bg-white text-[#1a146b] font-bold shadow-xs active-tab';
-                    const inactiveClasses = 'flex-1 py-2.5 px-2.5 sm:px-3 rounded-xl font-headline text-xs sm:text-sm flex items-center justify-center gap-1.5 sm:gap-2 text-center whitespace-nowrap transition cursor-pointer text-gray-500 hover:text-[#1a146b] font-semibold';
+                    const inactiveClasses = 'flex-1 py-2.5 px-2.5 sm:px-3 rounded-xl font-headline text-xs sm:text-sm flex items-center justify-center gap-1.5 sm:gap-2 text-center whitespace-nowrap transition cursor-pointer text-gray-600 hover:text-[#1a146b] font-semibold';
                     if (isLogin) {
                         btnLogin.className = activeClasses;
                         btnRegister.className = inactiveClasses;

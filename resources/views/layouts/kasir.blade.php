@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Kasir • LapangIn')</title>
+    <meta name="description" content="Panel Web POS Kasir LapangIn untuk scan QR E-Tiket, pelunasan tunai, walk-in booking, dan persetujuan reschedule.">
+    <meta name="robots" content="noindex, nofollow">
     <link rel="icon" type="image/svg+xml" href="{{ asset('images/02_Icon_App.svg') }}">
     <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('images/02_Icon_App.png') }}">
     <link rel="apple-touch-icon" href="{{ asset('images/02_Icon_App.png') }}">
