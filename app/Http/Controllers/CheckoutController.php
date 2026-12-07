@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Jobs\BatalBookingOtomatis;
 use App\Models\Jadwal;
 use App\Models\Lapangan;
+use App\Models\Perlengkapan;
 use App\Models\Transaksi;
 use App\Services\GuestAccountProvisioner;
 use App\Services\PaymentService;
@@ -14,6 +15,7 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
@@ -40,6 +42,9 @@ class CheckoutController extends Controller
             'jam_mulai' => 'required|date_format:H:i',
             'durasi' => 'required|integer|min:1|max:4',
             'tipe_bayar' => 'nullable|string|in:dp,full',
+            'perlengkapan' => 'nullable|array',
+            'perlengkapan.*' => 'nullable|integer|min:0|max:20',
+            'sync_perlengkapan' => 'nullable|boolean',
         ]);
 
         // 2. Validasi slot waktu: jika hari ini, jam mulai tidak boleh sudah lewat dari jam sekarang
@@ -67,7 +72,48 @@ class CheckoutController extends Controller
             $pelanggan?->id
         );
 
-        $totalHarga = $details['totalHarga'];
+        $hargaLapangan = (float) $details['totalHarga'];
+        $selesaiFormatted = ($details['selesai']->format('H:i:s') === '00:00:00') ? '24:00:00' : $details['selesai']->format('H:i:s');
+
+        $existingJadwal = Jadwal::with('detailSewaPerlengkapans')
+            ->where('lapangan_id', $details['lapangan']->id)
+            ->where('pelanggan_id', $pelanggan?->id)
+            ->whereDate('tanggal', $data['tanggal'])
+            ->where('jam_mulai', $details['mulai']->format('H:i:s'))
+            ->where(function ($q) use ($selesaiFormatted) {
+                $q->where('jam_selesai', $selesaiFormatted)
+                  ->orWhere('jam_selesai', '00:00:00');
+            })
+            ->where('status', 'pending')
+            ->first();
+
+        $shouldSyncPerlengkapan = $request->has('perlengkapan') || $request->boolean('sync_perlengkapan');
+        $selectedPerlengkapans = [];
+        $perlengkapanQtyMap = [];
+        $totalPerlengkapan = 0.0;
+
+        if ($shouldSyncPerlengkapan) {
+            $resolvedEquip = $this->resolveSelectedPerlengkapans(
+                (string) $details['lapangan']->id,
+                (array) $request->input('perlengkapan', [])
+            );
+            $selectedPerlengkapans = $resolvedEquip['items'];
+            $perlengkapanQtyMap = $resolvedEquip['qty_map'];
+            $totalPerlengkapan = $resolvedEquip['total'];
+        } elseif ($existingJadwal && $existingJadwal->detailSewaPerlengkapans->isNotEmpty()) {
+            foreach ($existingJadwal->detailSewaPerlengkapans as $detail) {
+                $subtotal = (float) $detail->subtotal;
+                $selectedPerlengkapans[] = [
+                    'nama_perlengkapan' => $detail->nama_perlengkapan,
+                    'jumlah' => (int) $detail->jumlah,
+                    'harga_satuan' => (float) $detail->harga_satuan,
+                    'subtotal' => $subtotal,
+                ];
+                $totalPerlengkapan += $subtotal;
+            }
+        }
+
+        $totalHarga = $hargaLapangan + $totalPerlengkapan;
         $nominalDp = round($totalHarga * 0.5);
 
         if ($tipeBayar === 'full') {
@@ -80,35 +126,62 @@ class CheckoutController extends Controller
             $persenBayar = 50;
         }
 
-        $selesaiFormatted = ($details['selesai']->format('H:i:s') === '00:00:00') ? '24:00:00' : $details['selesai']->format('H:i:s');
-
-        $existingJadwal = Jadwal::where('lapangan_id', $details['lapangan']->id)
-            ->where('pelanggan_id', $pelanggan?->id)
-            ->whereDate('tanggal', $data['tanggal'])
-            ->where('jam_mulai', $details['mulai']->format('H:i:s'))
-            ->where(function ($q) use ($selesaiFormatted) {
-                $q->where('jam_selesai', $selesaiFormatted)
-                  ->orWhere('jam_selesai', '00:00:00');
-            })
-            ->where('status', 'pending')
-            ->first();
-
         // Kunci baris slot sementara untuk pengguna ini jika belum ada jadwal pending aktif
         if (! $existingJadwal && $pelanggan && $pelanggan->role !== 'admin') {
-            $existingJadwal = Jadwal::create([
-                'lapangan_id' => $details['lapangan']->id,
-                'pelanggan_id' => $pelanggan->id,
-                'tanggal' => $data['tanggal'],
-                'jam_mulai' => $details['mulai']->format('H:i:s'),
-                'jam_selesai' => $selesaiFormatted,
-                'harga_disepakati' => $totalHarga,
-                'biaya_layanan' => 0,
-                'status_pembayaran' => 'belum_bayar',
-                'status' => 'pending',
-                'created_at' => now(),
-            ]);
+            $existingJadwal = DB::transaction(function () use ($details, $pelanggan, $data, $selesaiFormatted, $totalHarga, $selectedPerlengkapans) {
+                $jadwalBaru = Jadwal::create([
+                    'lapangan_id' => $details['lapangan']->id,
+                    'pelanggan_id' => $pelanggan->id,
+                    'tanggal' => $data['tanggal'],
+                    'jam_mulai' => $details['mulai']->format('H:i:s'),
+                    'jam_selesai' => $selesaiFormatted,
+                    'harga_disepakati' => $totalHarga,
+                    'biaya_layanan' => 0,
+                    'status_pembayaran' => 'belum_bayar',
+                    'status' => 'pending',
+                    'created_at' => now(),
+                ]);
+
+                foreach ($selectedPerlengkapans as $item) {
+                    $jadwalBaru->detailSewaPerlengkapans()->create([
+                        'nama_perlengkapan' => $item['nama_perlengkapan'],
+                        'jumlah' => $item['jumlah'],
+                        'harga_satuan' => $item['harga_satuan'],
+                        'subtotal' => $item['subtotal'],
+                        'created_at' => now(),
+                    ]);
+                }
+
+                return $jadwalBaru;
+            });
 
             BatalBookingOtomatis::dispatch($existingJadwal->id)->delay(now()->addMinutes(10));
+        } elseif ($existingJadwal && $shouldSyncPerlengkapan && $existingJadwal->status_pembayaran === 'belum_bayar') {
+            // Sinkronkan ulang perlengkapan & harga jika pengguna kembali mengubah pilihan add-on sebelum bayar
+            DB::transaction(function () use ($existingJadwal, $totalHarga, $selectedPerlengkapans) {
+                $previousHarga = (float) $existingJadwal->harga_disepakati;
+
+                $existingJadwal->detailSewaPerlengkapans()->delete();
+                foreach ($selectedPerlengkapans as $item) {
+                    $existingJadwal->detailSewaPerlengkapans()->create([
+                        'nama_perlengkapan' => $item['nama_perlengkapan'],
+                        'jumlah' => $item['jumlah'],
+                        'harga_satuan' => $item['harga_satuan'],
+                        'subtotal' => $item['subtotal'],
+                        'created_at' => now(),
+                    ]);
+                }
+
+                $existingJadwal->update([
+                    'harga_disepakati' => $totalHarga,
+                ]);
+
+                if ($previousHarga !== (float) $totalHarga) {
+                    Transaksi::where('jadwal_id', $existingJadwal->id)
+                        ->where('status', 'pending')
+                        ->update(['snap_token' => null]);
+                }
+            });
         }
 
         // Hitung sisa waktu pembayaran dalam detik (10 menit batas timeout)
@@ -126,6 +199,10 @@ class CheckoutController extends Controller
             'jamSelesai' => $details['selesai']->format('H:i'),
             'durasi' => $details['durasi'],
             'hargaPerJam' => $details['hargaPerJam'],
+            'hargaLapangan' => $hargaLapangan,
+            'totalPerlengkapan' => $totalPerlengkapan,
+            'selectedPerlengkapans' => $selectedPerlengkapans,
+            'perlengkapanQtyMap' => $perlengkapanQtyMap,
             'totalHarga' => $totalHarga,
             'dpPersen' => 50,
             'nominalDp' => $nominalDp,
@@ -181,7 +258,7 @@ class CheckoutController extends Controller
      */
     public function success(string $orderId, PaymentService $paymentService): View|\Illuminate\Http\RedirectResponse
     {
-        $query = Transaksi::with(['jadwal.lapangan', 'jadwal.pelanggan'])
+        $query = Transaksi::with(['jadwal.lapangan', 'jadwal.pelanggan', 'jadwal.detailSewaPerlengkapans'])
             ->where('order_id', $orderId)
             ->orWhere('referensi_midtrans', $orderId);
 
@@ -235,6 +312,8 @@ class CheckoutController extends Controller
         $noHpPemesan = $jadwal?->no_wa_tamu ?: ($jadwal?->pelanggan?->no_hp ?? '');
 
         $totalHarga = (float) ($jadwal?->harga_disepakati ?? 0);
+        $totalPerlengkapan = (float) ($jadwal?->detailSewaPerlengkapans?->sum('subtotal') ?? 0);
+        $hargaLapangan = max(0, $totalHarga - $totalPerlengkapan);
         $nominalTerbayar = (float) $transaksi->jumlah;
         $isFull = ($transaksi->jenis === 'full' || $nominalTerbayar >= $totalHarga);
         $sisaBayar = max(0, $totalHarga - $nominalTerbayar);
@@ -244,6 +323,8 @@ class CheckoutController extends Controller
             'jadwal',
             'namaPemesan',
             'noHpPemesan',
+            'hargaLapangan',
+            'totalPerlengkapan',
             'totalHarga',
             'nominalTerbayar',
             'isFull',
@@ -293,10 +374,11 @@ class CheckoutController extends Controller
         $noHpPemesan = $jadwal->no_wa_tamu ?: ($jadwal->pelanggan?->no_hp ?? '');
         $emailPemesan = $jadwal->email_tamu ?: ($jadwal->pelanggan?->email ?? '-');
 
-        $biayaSewa = (float) ($jadwal->harga_disepakati ?? 0);
-        $biayaLayanan = (float) ($jadwal->biaya_layanan ?? 0);
         $totalPerlengkapan = (float) $jadwal->detailSewaPerlengkapans->sum('subtotal');
-        $totalTagihan = $biayaSewa + $biayaLayanan + $totalPerlengkapan;
+        $hargaDisepakati = (float) ($jadwal->harga_disepakati ?? 0);
+        $biayaSewa = max(0, $hargaDisepakati - $totalPerlengkapan);
+        $biayaLayanan = (float) ($jadwal->biaya_layanan ?? 0);
+        $totalTagihan = $hargaDisepakati + $biayaLayanan;
 
         $nominalTerbayar = (float) $jadwal->transaksis->where('status', 'berhasil')->sum('jumlah');
         if ($nominalTerbayar <= 0) {
@@ -306,7 +388,7 @@ class CheckoutController extends Controller
         $isLunas = ($sisaTagihan <= 0 || in_array($jadwal->status_pembayaran, ['lunas_online', 'lunas_kasir', 'lunas']));
 
         $qrPayload = $jadwal->kode_qr ?: ($jadwal->token_manual ?: ('LPNG-' . $jadwal->id));
-        $qrSvg = (string) QrCode::size(115)->margin(0)->errorCorrection('M')->generate($qrPayload);
+        $qrSvg = (string) QrCode::size(155)->margin(0)->errorCorrection('M')->generate($qrPayload);
         $qrBase64 = base64_encode($qrSvg);
         $tokenManual = $jadwal->token_manual ?: strtoupper(substr($jadwal->id, 0, 6));
 
@@ -409,7 +491,7 @@ class CheckoutController extends Controller
         // Jika request membawa jadwal_id atau booking_id
         if ($request->filled('jadwal_id') || $request->filled('booking_id')) {
             $jadwalId = $request->input('jadwal_id') ?: $request->input('booking_id');
-            $jadwal = Jadwal::with('lapangan')->find($jadwalId);
+            $jadwal = Jadwal::with(['lapangan', 'detailSewaPerlengkapans'])->find($jadwalId);
 
             if ($jadwal && ($jadwal->pelanggan_id === $user->id || empty($jadwal->pelanggan_id))) {
                 if (empty($jadwal->pelanggan_id)) {
@@ -428,6 +510,34 @@ class CheckoutController extends Controller
                         'status' => 'error',
                         'message' => 'Batas waktu pembayaran 10 menit telah kedaluwarsa. Jadwal telah dibatalkan otomatis.',
                     ], 422);
+                }
+
+                // Jika payload menyertakan perlengkapan pada jadwal pending yang belum bayar, sinkronkan
+                if ($request->has('perlengkapan') && $jadwal->status === 'pending' && $jadwal->status_pembayaran === 'belum_bayar') {
+                    $existingEquipSum = (float) $jadwal->detailSewaPerlengkapans->sum('subtotal');
+                    $baseCourtPrice = max(0, (float) $jadwal->harga_disepakati - $existingEquipSum);
+                    $resolvedEquip = $this->resolveSelectedPerlengkapans(
+                        (string) $jadwal->lapangan_id,
+                        (array) $request->input('perlengkapan', [])
+                    );
+
+                    DB::transaction(function () use ($jadwal, $baseCourtPrice, $resolvedEquip) {
+                        $jadwal->detailSewaPerlengkapans()->delete();
+                        foreach ($resolvedEquip['items'] as $item) {
+                            $jadwal->detailSewaPerlengkapans()->create([
+                                'nama_perlengkapan' => $item['nama_perlengkapan'],
+                                'jumlah' => $item['jumlah'],
+                                'harga_satuan' => $item['harga_satuan'],
+                                'subtotal' => $item['subtotal'],
+                                'created_at' => now(),
+                            ]);
+                        }
+                        $jadwal->update([
+                            'harga_disepakati' => $baseCourtPrice + $resolvedEquip['total'],
+                        ]);
+                    });
+
+                    $jadwal->load('detailSewaPerlengkapans');
                 }
 
                 $totalHarga = (float) $jadwal->harga_disepakati;
@@ -456,16 +566,7 @@ class CheckoutController extends Controller
                     ]);
                 }
 
-                $lapanganNama = $jadwal->lapangan?->nama ?? 'Lapangan';
-                $label = ($tipeBayar === 'full' ? 'Pelunasan Sewa ' : 'DP Sewa ');
-                $itemDetails = [
-                    [
-                        'id' => (string) ($jadwal->lapangan_id ?? $transaksi->order_id),
-                        'price' => (int) $nominalBayar,
-                        'quantity' => 1,
-                        'name' => mb_substr($label.$lapanganNama, 0, 50),
-                    ],
-                ];
+                $itemDetails = $this->buildMidtransItemDetails($jadwal, $transaksi, $tipeBayar, (int) $nominalBayar);
 
                 // Jika request menentukan metode pembayaran tertentu atau ada transaksi dengan payment_type berbeda,
                 // generate ulang order_id baru agar Midtrans merilis VA / payment channel sebelumnya.
@@ -505,6 +606,8 @@ class CheckoutController extends Controller
             'jam_mulai' => 'required|date_format:H:i',
             'durasi' => 'required|integer|min:1|max:4',
             'tipe_bayar' => 'nullable|string|in:dp,full',
+            'perlengkapan' => 'nullable|array',
+            'perlengkapan.*' => 'nullable|integer|min:0|max:20',
         ]);
 
         $tipeBayar = $data['tipe_bayar'] ?? $tipeBayar;
@@ -517,13 +620,19 @@ class CheckoutController extends Controller
             $user?->id
         );
 
-        $totalHarga = $details['totalHarga'];
+        $resolvedEquip = $this->resolveSelectedPerlengkapans(
+            (string) $details['lapangan']->id,
+            (array) ($data['perlengkapan'] ?? [])
+        );
+
+        $totalHarga = (float) $details['totalHarga'] + $resolvedEquip['total'];
         $nominalBayar = ($tipeBayar === 'full') ? (float) $totalHarga : round($totalHarga * 0.5);
 
         $selesaiFormatted = ($details['selesai']->format('H:i:s') === '00:00:00') ? '24:00:00' : $details['selesai']->format('H:i:s');
 
         // Ambil atau buat booking jadwal yang belum dibayar oleh pengguna ini
-        $jadwal = Jadwal::where('lapangan_id', $details['lapangan']->id)
+        $jadwal = Jadwal::with('detailSewaPerlengkapans')
+            ->where('lapangan_id', $details['lapangan']->id)
             ->where('pelanggan_id', $user->id)
             ->whereDate('tanggal', $data['tanggal'])
             ->where('jam_mulai', $details['mulai']->format('H:i:s'))
@@ -554,23 +663,57 @@ class CheckoutController extends Controller
                     ->update(['status' => 'gagal']);
             }
 
-            $jadwal = Jadwal::create([
-                'lapangan_id' => $details['lapangan']->id,
-                'pelanggan_id' => $user->id,
-                'nama_tamu' => $user->nama,
-                'no_wa_tamu' => $user->no_hp,
-                'tanggal' => $data['tanggal'],
-                'jam_mulai' => $details['mulai']->format('H:i:s'),
-                'jam_selesai' => $selesaiFormatted,
-                'harga_disepakati' => $totalHarga,
-                'biaya_layanan' => 0,
-                'status_pembayaran' => 'belum_bayar',
-                'status' => 'pending',
-                'created_at' => now(),
-            ]);
+            $jadwal = DB::transaction(function () use ($details, $user, $data, $selesaiFormatted, $totalHarga, $resolvedEquip) {
+                $created = Jadwal::create([
+                    'lapangan_id' => $details['lapangan']->id,
+                    'pelanggan_id' => $user->id,
+                    'nama_tamu' => $user->nama,
+                    'no_wa_tamu' => $user->no_hp,
+                    'tanggal' => $data['tanggal'],
+                    'jam_mulai' => $details['mulai']->format('H:i:s'),
+                    'jam_selesai' => $selesaiFormatted,
+                    'harga_disepakati' => $totalHarga,
+                    'biaya_layanan' => 0,
+                    'status_pembayaran' => 'belum_bayar',
+                    'status' => 'pending',
+                    'created_at' => now(),
+                ]);
+
+                foreach ($resolvedEquip['items'] as $item) {
+                    $created->detailSewaPerlengkapans()->create([
+                        'nama_perlengkapan' => $item['nama_perlengkapan'],
+                        'jumlah' => $item['jumlah'],
+                        'harga_satuan' => $item['harga_satuan'],
+                        'subtotal' => $item['subtotal'],
+                        'created_at' => now(),
+                    ]);
+                }
+
+                return $created;
+            });
 
             BatalBookingOtomatis::dispatch($jadwal->id)->delay(now()->addMinutes(10));
+        } elseif ($request->has('perlengkapan') && $jadwal->status_pembayaran === 'belum_bayar') {
+            DB::transaction(function () use ($jadwal, $totalHarga, $resolvedEquip) {
+                $jadwal->detailSewaPerlengkapans()->delete();
+                foreach ($resolvedEquip['items'] as $item) {
+                    $jadwal->detailSewaPerlengkapans()->create([
+                        'nama_perlengkapan' => $item['nama_perlengkapan'],
+                        'jumlah' => $item['jumlah'],
+                        'harga_satuan' => $item['harga_satuan'],
+                        'subtotal' => $item['subtotal'],
+                        'created_at' => now(),
+                    ]);
+                }
+                $jadwal->update(['harga_disepakati' => $totalHarga]);
+            });
+        } else {
+            // Gunakan harga_disepakati tersimpan (termasuk add-on perlengkapan jika ada)
+            $totalHarga = (float) $jadwal->harga_disepakati;
+            $nominalBayar = ($tipeBayar === 'full') ? (float) $totalHarga : round($totalHarga * 0.5);
         }
+
+        $jadwal->load(['lapangan', 'detailSewaPerlengkapans']);
 
         // Ambil atau buat transaksi sesuai tipe bayar
         $transaksi = Transaksi::where('jadwal_id', $jadwal->id)
@@ -596,15 +739,7 @@ class CheckoutController extends Controller
             ]);
         }
 
-        $label = ($tipeBayar === 'full' ? 'Pelunasan Sewa ' : 'DP Sewa ');
-        $itemDetails = [
-            [
-                'id' => (string) $details['lapangan']->id,
-                'price' => (int) $nominalBayar,
-                'quantity' => 1,
-                'name' => mb_substr($label.$details['lapangan']->nama.' ('.$data['durasi'].' Jam)', 0, 50),
-            ],
-        ];
+        $itemDetails = $this->buildMidtransItemDetails($jadwal, $transaksi, $tipeBayar, (int) $nominalBayar, (int) $data['durasi']);
 
         // Jika request menentukan metode pembayaran tertentu atau ada transaksi dengan payment_type berbeda,
         // generate ulang order_id baru agar Midtrans merilis VA / payment channel sebelumnya.
@@ -830,6 +965,118 @@ class CheckoutController extends Controller
             'nominalDp' => $nominalDp,
             'sisaPembayaran' => $sisaPembayaran,
             'hourlyRates' => $hourlyRates,
+        ];
+    }
+
+    /**
+     * Validasi & hitung total biaya perlengkapan tambahan (add-on) dari database.
+     */
+    protected function resolveSelectedPerlengkapans(string $lapanganId, array $rawPerlengkapan): array
+    {
+        $qtyMap = collect($rawPerlengkapan)
+            ->map(fn ($qty) => max(0, min(20, (int) ($qty ?? 0))))
+            ->filter(fn ($qty) => $qty > 0);
+
+        if ($qtyMap->isEmpty()) {
+            return [
+                'items' => [],
+                'qty_map' => [],
+                'total' => 0.0,
+            ];
+        }
+
+        $perlengkapans = Perlengkapan::where('is_active', true)
+            ->whereIn('id', $qtyMap->keys()->all())
+            ->where(function ($q) use ($lapanganId) {
+                $q->whereHas('lapangans', fn ($l) => $l->where('lapangan_id', $lapanganId))
+                  ->orDoesntHave('lapangans');
+            })
+            ->get()
+            ->keyBy('id');
+
+        $items = [];
+        $cleanQtyMap = [];
+        $total = 0.0;
+
+        foreach ($qtyMap as $id => $qty) {
+            $item = $perlengkapans->get($id);
+            if (! $item) {
+                continue;
+            }
+            $hargaSatuan = (float) $item->harga;
+            $subtotal = $hargaSatuan * $qty;
+            $items[] = [
+                'perlengkapan_id' => (string) $item->id,
+                'nama_perlengkapan' => $item->nama,
+                'jumlah' => $qty,
+                'harga_satuan' => $hargaSatuan,
+                'subtotal' => $subtotal,
+            ];
+            $cleanQtyMap[(string) $item->id] = $qty;
+            $total += $subtotal;
+        }
+
+        return [
+            'items' => $items,
+            'qty_map' => $cleanQtyMap,
+            'total' => $total,
+        ];
+    }
+
+    /**
+     * Susun item_details Midtrans agar jumlahnya selalu cocok persis dengan gross_amount.
+     */
+    protected function buildMidtransItemDetails(
+        Jadwal $jadwal,
+        Transaksi $transaksi,
+        string $tipeBayar,
+        int $nominalBayar,
+        ?int $durasi = null
+    ): array {
+        $lapanganNama = $jadwal->lapangan?->nama ?? 'Lapangan';
+        $durasiSuffix = $durasi ? " ({$durasi} Jam)" : '';
+        $addons = $jadwal->detailSewaPerlengkapans ?? collect();
+
+        if ($tipeBayar === 'full' && $addons->isNotEmpty()) {
+            $addonTotal = 0;
+            $addonItems = [];
+            foreach ($addons as $idx => $addon) {
+                $unitPrice = (int) round((float) $addon->harga_satuan);
+                $qty = (int) $addon->jumlah;
+                if ($unitPrice > 0 && $qty > 0) {
+                    $addonTotal += ($unitPrice * $qty);
+                    $addonItems[] = [
+                        'id' => 'addon-' . ($idx + 1),
+                        'price' => $unitPrice,
+                        'quantity' => $qty,
+                        'name' => mb_substr('Sewa ' . $addon->nama_perlengkapan, 0, 50),
+                    ];
+                }
+            }
+
+            $courtAmount = $nominalBayar - $addonTotal;
+            if ($courtAmount > 0) {
+                return array_merge([
+                    [
+                        'id' => (string) ($jadwal->lapangan_id ?? $transaksi->order_id),
+                        'price' => $courtAmount,
+                        'quantity' => 1,
+                        'name' => mb_substr('Sewa ' . $lapanganNama . $durasiSuffix, 0, 50),
+                    ],
+                ], $addonItems);
+            }
+        }
+
+        $label = $tipeBayar === 'full' ? 'Pelunasan Sewa ' : 'DP 50% Sewa ';
+        $addonSuffix = $addons->isNotEmpty() ? ' + Perlengkapan' : '';
+
+        return [
+            [
+                'id' => (string) ($jadwal->lapangan_id ?? $transaksi->order_id),
+                'price' => $nominalBayar,
+                'quantity' => 1,
+                'name' => mb_substr($label . $lapanganNama . $durasiSuffix . $addonSuffix, 0, 50),
+            ],
         ];
     }
 }

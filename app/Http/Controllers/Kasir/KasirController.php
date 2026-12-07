@@ -596,8 +596,15 @@ class KasirController extends Controller
                     $sisaTagihan > 0
                     && $uangDiterima < $sisaTagihan
                 ) {
+                    $kurang = $sisaTagihan - $uangDiterima;
                     throw ValidationException::withMessages([
-                        'jumlah' => 'Pembayaran harus melunasi seluruh sisa tagihan sebelum check-in.',
+                        'jumlah' => 'Uang diterima (Rp '
+                            . number_format($uangDiterima, 0, ',', '.')
+                            . ') kurang dari total tagihan (Rp '
+                            . number_format($sisaTagihan, 0, ',', '.')
+                            . '). Kurang Rp '
+                            . number_format($kurang, 0, ',', '.')
+                            . '. Pembayaran harus melunasi seluruh sisa tagihan sebelum check-in.',
                     ]);
                 }
 

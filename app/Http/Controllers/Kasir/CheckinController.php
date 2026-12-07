@@ -134,7 +134,38 @@ class CheckinController extends Controller
                 $sisaTagihan = max(0, $totalHarga - $terbayar);
 
                 $metodePelunasan = strtolower((string) $request->input('metode', 'tunai'));
-                $uangDiterima = (float) ($request->input('cash_received') ?: $sisaTagihan);
+                $hasCashInput = $request->has('cash_received')
+                    && $request->input('cash_received') !== null
+                    && $request->input('cash_received') !== '';
+
+                if ($hasCashInput) {
+                    $rawCash = $request->input('cash_received');
+                    if (! is_numeric($rawCash) || ! is_finite((float) $rawCash) || (float) $rawCash < 0) {
+                        return [
+                            'status' => 'insufficient_payment',
+                            'message' => 'Nominal uang diterima tidak valid.',
+                            'jadwal' => $jadwal,
+                        ];
+                    }
+
+                    $uangDiterima = (float) $rawCash;
+                    if ($sisaTagihan > 0 && $uangDiterima < $sisaTagihan) {
+                        $kurang = $sisaTagihan - $uangDiterima;
+                        return [
+                            'status' => 'insufficient_payment',
+                            'message' => 'Uang diterima (Rp '
+                                . number_format($uangDiterima, 0, ',', '.')
+                                . ') kurang dari sisa tagihan (Rp '
+                                . number_format($sisaTagihan, 0, ',', '.')
+                                . '). Kurang Rp '
+                                . number_format($kurang, 0, ',', '.')
+                                . '.',
+                            'jadwal' => $jadwal,
+                        ];
+                    }
+                } else {
+                    $uangDiterima = $sisaTagihan;
+                }
 
                 // Jika masih ada sisa tagihan (misal status baru DP 50%), catat pelunasan kasir
                 if ($sisaTagihan > 0) {
@@ -241,22 +272,20 @@ class CheckinController extends Controller
         ->firstOrFail();
 
         $totalHarga = (float) $jadwal->harga_disepakati;
+        $totalPerlengkapan = (float) $jadwal->detailSewaPerlengkapans->sum('subtotal');
+        $hargaLapangan = max(0, $totalHarga - $totalPerlengkapan);
 
         // DP terbayar (online / Midtrans)
-        $dpTransaksi = $jadwal->transaksis
+        $dpTerbayar = (float) $jadwal->transaksis
             ->whereIn('jenis', ['dp', 'full'])
             ->where('status', 'berhasil')
-            ->first();
-
-        $dpTerbayar = (float) ($dpTransaksi?->jumlah ?? 0);
+            ->sum('jumlah');
 
         // Pelunasan kasir (onsite tunai/QRIS)
-        $pelunasanTransaksi = $jadwal->transaksis
+        $pelunasanBayar = (float) $jadwal->transaksis
             ->where('jenis', 'pelunasan')
             ->where('status', 'berhasil')
-            ->first();
-
-        $pelunasanBayar = (float) ($pelunasanTransaksi?->jumlah ?? 0);
+            ->sum('jumlah');
 
         $totalTerbayar = (float) $jadwal->transaksis->where('status', 'berhasil')->sum('jumlah');
         $sisaTagihan = max(0, $totalHarga - $totalTerbayar);
@@ -273,6 +302,8 @@ class CheckinController extends Controller
 
         return view($viewName, compact(
             'jadwal',
+            'hargaLapangan',
+            'totalPerlengkapan',
             'totalHarga',
             'dpTerbayar',
             'pelunasanBayar',

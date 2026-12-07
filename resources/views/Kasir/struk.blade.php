@@ -210,29 +210,38 @@
 
         {{-- Payment Breakdown --}}
         <div class="flex flex-col gap-1 text-[9px]">
-            <div class="flex justify-between font-semibold">
+            <div class="flex justify-between text-gray-700">
+                <span>Sewa Lapangan:</span>
+                <span>Rp{{ number_format($hargaLapangan ?? $totalHarga, 0, ',', '.') }}</span>
+            </div>
+
+            @if(($totalPerlengkapan ?? 0) > 0)
+                <div class="flex justify-between text-gray-700">
+                    <span>Total Perlengkapan:</span>
+                    <span>Rp{{ number_format($totalPerlengkapan, 0, ',', '.') }}</span>
+                </div>
+            @endif
+
+            <div class="flex justify-between font-semibold pt-0.5 border-t border-dotted border-gray-400">
                 <span>Total Sewa:</span>
                 <span>Rp{{ number_format($totalHarga, 0, ',', '.') }}</span>
             </div>
 
             @if($dpTerbayar > 0)
                 <div class="flex justify-between text-gray-700">
-                    <span>DP Online (Midtrans):</span>
+                    <span>DP / Bayar Online:</span>
                     <span>- Rp{{ number_format($dpTerbayar, 0, ',', '.') }}</span>
                 </div>
             @endif
 
-            <div class="flex justify-between font-bold text-[10px] pt-0.5 border-t border-dotted border-gray-400">
-                <span>Sisa Tagihan:</span>
-                <span>Rp{{ number_format($sisaTagihan, 0, ',', '.') }}</span>
-            </div>
+            @if($pelunasanBayar > 0)
+                <div class="flex justify-between text-gray-700">
+                    <span>Pelunasan Kasir:</span>
+                    <span>Rp{{ number_format($pelunasanBayar, 0, ',', '.') }}</span>
+                </div>
+            @endif
 
-            <div class="flex justify-between text-gray-700">
-                <span>Pelunasan Kasir:</span>
-                <span>Rp{{ number_format($pelunasanBayar ?: $uangDiterima, 0, ',', '.') }}</span>
-            </div>
-
-            @if($uangDiterima > 0)
+            @if($uangDiterima > 0 && $pelunasanBayar > 0)
                 <div class="flex justify-between text-gray-700">
                     <span>Uang Diterima:</span>
                     <span>Rp{{ number_format($uangDiterima, 0, ',', '.') }}</span>
@@ -243,9 +252,14 @@
                 </div>
             @endif
 
+            <div class="flex justify-between font-bold text-[10px] pt-0.5 border-t border-dotted border-gray-400">
+                <span>Sisa Tagihan:</span>
+                <span>Rp{{ number_format($sisaTagihan, 0, ',', '.') }}</span>
+            </div>
+
             <div class="flex justify-between font-black text-[10px] mt-0.5 pt-1 border-t border-black">
                 <span>STATUS:</span>
-                <span class="uppercase">LUNAS - VALID</span>
+                <span class="uppercase">{{ $sisaTagihan <= 0 ? 'LUNAS - VALID' : 'BELUM LUNAS' }}</span>
             </div>
         </div>
 

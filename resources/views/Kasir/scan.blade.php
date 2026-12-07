@@ -41,6 +41,22 @@
         </div>
     @endif
 
+    @if ($errors->any())
+        <div class="p-4 rounded-2xl bg-[#ffdad6] border-2 border-[#ba1a1a]/50 flex items-start justify-between gap-3 shadow-xs">
+            <div class="flex items-start gap-3">
+                <x-lucide-circle-alert class="w-6 h-6 text-[#ba1a1a] shrink-0 mt-0.5" />
+                <ul class="text-xs font-bold text-[#ba1a1a] list-disc list-inside space-y-0.5">
+                    @foreach ($errors->all() as $err)
+                        <li>{{ $err }}</li>
+                    @endforeach
+                </ul>
+            </div>
+            <button type="button" @click="$el.parentElement.remove()" aria-label="Tutup notifikasi" class="text-[#ba1a1a] hover:text-[#410002]">
+                <x-lucide-x class="w-4 h-4 shrink-0" />
+            </button>
+        </div>
+    @endif
+
     <!-- Subheader Strip -->
     <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
@@ -362,7 +378,20 @@
                             </label>
                         </div>
 
-                        <input type="hidden" name="jumlah" id="modal-input-amount" value="0">
+                        <!-- Input Uang Diterima (Muncul jika ada sisa tagihan & metode tunai) -->
+                        <div id="modal-cash-wrapper" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-[#f8f9ff] border border-[#dce9ff]">
+                            <div class="flex flex-col gap-1">
+                                <label for="modal-input-amount" class="text-[11px] font-bold text-[#474651]">Uang Diterima dari Tamu (Rp)</label>
+                                <input type="number" name="jumlah" id="modal-input-amount" min="0" step="500" value="0"
+                                       class="w-full px-3.5 py-2.5 rounded-xl bg-white text-sm font-extrabold text-[#0b1c30] outline-none border border-[#cbd5e1] focus:ring-2 focus:ring-[#acf847]">
+                            </div>
+                            <div id="modal-change-box" class="p-2.5 rounded-xl bg-white border border-[#dce9ff] flex flex-col justify-center">
+                                <span id="modal-change-label" class="text-[10px] font-bold uppercase tracking-wider text-[#474651]">Kembalian</span>
+                                <span id="modal-change-value" class="text-base font-black text-[#416900]">Rp 0</span>
+                            </div>
+                        </div>
+                        <p id="modal-cash-error" class="hidden text-xs font-bold text-[#ba1a1a] bg-red-50 border border-red-200 rounded-xl px-3 py-2"></p>
+
                         <input type="text" name="catatan" placeholder="Catatan kasir tambahan (opsional)" class="w-full px-3.5 py-2.5 rounded-xl bg-[#eff4ff] text-xs text-[#0b1c30] outline-none border border-[#e5eeff] focus:bg-white focus:ring-2 focus:ring-[#acf847]">
                     </div>
 

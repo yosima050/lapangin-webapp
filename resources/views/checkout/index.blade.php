@@ -45,7 +45,7 @@
 
         {{-- Judul halaman --}}
         <div class="mb-4 sm:mb-7">
-            <a href="{{ route('katalog.show', ['id' => $lapangan->id, 'tanggal' => $tanggal, 'jam' => $jamMulai, 'durasi' => $durasi, 'tipe_bayar' => $tipeBayar]) }}"
+            <a href="{{ route('katalog.show', array_filter(['id' => $lapangan->id, 'tanggal' => $tanggal, 'jam' => $jamMulai, 'durasi' => $durasi, 'tipe_bayar' => $tipeBayar, 'perlengkapan' => !empty($perlengkapanQtyMap) ? $perlengkapanQtyMap : null])) }}"
                class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#416900] hover:underline">
                 ← Kembali ke Lapangan
             </a>
@@ -655,7 +655,7 @@
                             <div class="flex justify-between items-center text-[#474651]">
                                 <span>Harga Sewa Lapangan</span>
                                 <span class="font-semibold text-[#0b1c30]">
-                                    Rp{{ number_format($totalHarga, 0, ',', '.') }}
+                                    Rp{{ number_format($hargaLapangan ?? $totalHarga, 0, ',', '.') }}
                                 </span>
                             </div>
 
@@ -665,6 +665,28 @@
                                     {{ $durasi }} Jam
                                 </span>
                             </div>
+
+                            @if (!empty($selectedPerlengkapans))
+                                <div class="rounded-xl bg-[#f4f8ff] border border-[#dce9ff] p-3 space-y-1.5">
+                                    <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wide text-[#1a146b]">
+                                        <span>Sewa Perlengkapan Tambahan</span>
+                                        <span>Rp{{ number_format($totalPerlengkapan ?? 0, 0, ',', '.') }}</span>
+                                    </div>
+                                    @foreach ($selectedPerlengkapans as $eq)
+                                        <div class="flex items-center justify-between text-[11px] text-[#474651]">
+                                            <span>{{ $eq['nama_perlengkapan'] }} ({{ $eq['jumlah'] }} × Rp{{ number_format($eq['harga_satuan'], 0, ',', '.') }})</span>
+                                            <span class="font-semibold text-[#0b1c30]">Rp{{ number_format($eq['subtotal'], 0, ',', '.') }}</span>
+                                        </div>
+                                    @endforeach
+                                </div>
+
+                                <div class="flex justify-between items-center text-[#0b1c30] pt-1 border-t border-gray-100">
+                                    <span class="font-bold">Total Biaya Sewa</span>
+                                    <span class="font-extrabold">
+                                        Rp{{ number_format($totalHarga, 0, ',', '.') }}
+                                    </span>
+                                </div>
+                            @endif
 
                             <div class="flex justify-between items-center text-[#474651]">
                                 <span>Biaya Layanan</span>
@@ -1188,6 +1210,7 @@
                     metode_bayar: window.selectedPaymentMethod || 'qris',
                     jadwal_id: "{{ $jadwalId ?? '' }}",
                     booking_id: "{{ $bookingId ?? ($jadwalId ?? '') }}",
+                    perlengkapan: @json($perlengkapanQtyMap ?? (object) []),
                     nama: guestNama || "{{ $pelanggan?->nama ?? '' }}",
                     no_hp: guestNoHp || "{{ $pelanggan?->no_hp ?? '' }}"
                 })

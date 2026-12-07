@@ -153,8 +153,20 @@
                             Rincian Pembayaran
                         </h3>
                         <div class="p-3.5 sm:p-4 rounded-xl sm:rounded-2xl bg-gray-50 border border-gray-100 space-y-2 text-xs">
+                            @if(($totalPerlengkapan ?? 0) > 0 && $jadwal?->detailSewaPerlengkapans?->isNotEmpty())
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-gray-600">Biaya Sewa Lapangan:</span>
+                                    <span class="font-semibold text-gray-900 shrink-0">Rp {{ number_format($hargaLapangan ?? $totalHarga, 0, ',', '.') }}</span>
+                                </div>
+                                @foreach($jadwal->detailSewaPerlengkapans as $eq)
+                                    <div class="flex items-center justify-between gap-2 text-[#1a146b]">
+                                        <span>Sewa {{ $eq->nama_perlengkapan }} ({{ $eq->jumlah }}×):</span>
+                                        <span class="font-semibold shrink-0">Rp {{ number_format((float) $eq->subtotal, 0, ',', '.') }}</span>
+                                    </div>
+                                @endforeach
+                            @endif
                             <div class="flex items-center justify-between gap-2">
-                                <span class="text-gray-600">Total Biaya Sewa:</span>
+                                <span class="text-gray-600 font-semibold">Total Biaya Sewa:</span>
                                 <span class="font-bold text-gray-900 shrink-0">Rp {{ number_format($totalHarga, 0, ',', '.') }}</span>
                             </div>
                             <div class="flex items-center justify-between gap-2 text-emerald-700">

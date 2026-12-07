@@ -62,6 +62,16 @@
             $lapanganBackLabel = 'Kembali ke Jadwal';
         }
     }
+    $initialEquipQty = is_array(request('perlengkapan')) ? request('perlengkapan') : [];
+    $initialEquipments = $perlengkapans->map(function ($p) use ($initialEquipQty) {
+        $qty = isset($initialEquipQty[$p->id]) ? max(0, min(20, (int) $initialEquipQty[$p->id])) : 0;
+        return [
+            'id' => (string) $p->id,
+            'nama' => $p->nama,
+            'harga' => (float) $p->harga,
+            'qty' => $qty,
+        ];
+    })->values();
 @endphp
 
 <div class="min-h-screen bg-[#f8f9ff] text-[#0b1c30] pb-16"
@@ -79,7 +89,7 @@
          dayHeaders: ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'],
          paymentScheme: '{{ $initialPaymentScheme }}',
          showSchemeAccordion: false,
-         equipments: {{ Js::from($perlengkapans->map(fn($p) => ['id' => $p->id, 'nama' => $p->nama, 'harga' => (float)$p->harga, 'qty' => 0])) }},
+         equipments: {{ Js::from($initialEquipments) }},
          baseRate: {{ $baseRate }},
          primeRate: {{ $primeRate }},
          datesCarousel: {{ Js::from($datesCarousel) }},
@@ -979,6 +989,10 @@
                         <input type="hidden" name="jam_mulai" :value="earliestSlot ? earliestSlot.substring(0, 5) : ''">
                         <input type="hidden" name="durasi" :value="durationHours">
                         <input type="hidden" name="tipe_bayar" :value="paymentScheme">
+                        <input type="hidden" name="sync_perlengkapan" value="1">
+                        <template x-for="eq in equipments.filter(e => e.qty > 0)" :key="'desk-eq-' + eq.id">
+                            <input type="hidden" :name="'perlengkapan[' + eq.id + ']'" :value="eq.qty">
+                        </template>
 
                         @guest
                             <div class="mb-3 p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] leading-snug flex items-start gap-2">
@@ -1130,6 +1144,10 @@
                     <input type="hidden" name="jam_mulai" :value="earliestSlot ? earliestSlot.substring(0, 5) : ''">
                     <input type="hidden" name="durasi" :value="durationHours">
                     <input type="hidden" name="tipe_bayar" :value="paymentScheme">
+                    <input type="hidden" name="sync_perlengkapan" value="1">
+                    <template x-for="eq in equipments.filter(e => e.qty > 0)" :key="'mob-eq-' + eq.id">
+                        <input type="hidden" :name="'perlengkapan[' + eq.id + ']'" :value="eq.qty">
+                    </template>
 
                     <button type="submit"
                             :disabled="selectedSlots.length === 0"

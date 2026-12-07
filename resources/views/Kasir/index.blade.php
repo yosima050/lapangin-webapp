@@ -28,23 +28,64 @@
     totalDue: {{ $initialDue }},
     paymentMethod: 'cash',
     bookingCode: '{{ $bookingCode }}',
-     notes: '',
+    notes: '',
     confirmed: false,
+    cashErrorMessage: '',
 
     equipmentQty: @js($perlengkapans->mapWithKeys(fn ($item) => [$item->id => 0])),
     equipmentPrices: @js($perlengkapans->mapWithKeys(fn ($item) => [$item->id => (float) $item->harga])),
 
     get equipmentTotal() {
         return Object.keys(this.equipmentQty).reduce((total, id) => {
-            return total + (Number(this.equipmentQty[id]) || 0) * (Number(this.equipmentPrices[id]) || 0);
+            const qty = Math.max(0, Math.min(20, parseInt(this.equipmentQty[id], 10) || 0));
+            return total + qty * (Number(this.equipmentPrices[id]) || 0);
         }, 0);
     },
 
-    get changeAmount() {
-        return Math.max(0, this.receivedAmount - this.totalDue);
+    get effectiveTotalDue() {
+        return Math.max(0, (Number(this.totalDue) || 0) + this.equipmentTotal);
     },
+
+    get parsedReceivedAmount() {
+        const val = Number(this.receivedAmount);
+        return Number.isFinite(val) ? val : 0;
+    },
+
+    get isCashMethod() {
+        return this.paymentMethod === 'cash';
+    },
+
+    get isInsufficientCash() {
+        return this.isCashMethod && this.effectiveTotalDue > 0 && this.parsedReceivedAmount < this.effectiveTotalDue;
+    },
+
+    get shortageAmount() {
+        return this.isInsufficientCash ? (this.effectiveTotalDue - this.parsedReceivedAmount) : 0;
+    },
+
+    get changeAmount() {
+        if (!this.isCashMethod) return 0;
+        return Math.max(0, this.parsedReceivedAmount - this.effectiveTotalDue);
+    },
+
+    get submittedAmount() {
+        return this.isCashMethod ? this.parsedReceivedAmount : this.effectiveTotalDue;
+    },
+
+    get preset2Amount() {
+        const due = this.effectiveTotalDue;
+        if (due <= 0) return 50000;
+        let p = Math.ceil(due / 100000) * 100000;
+        if (p <= due) p += 50000;
+        return p;
+    },
+
+    get preset3Amount() {
+        return this.preset2Amount + 50000;
+    },
+
     formatRupiah(val) {
-    return new Intl.NumberFormat('id-ID').format(val);
+        return new Intl.NumberFormat('id-ID').format(val || 0);
     }
 }">
     <!-- Flash Notifications -->
@@ -65,6 +106,25 @@
             <div class="flex items-center gap-3">
                 <x-lucide-circle-alert class="w-6 h-6 text-[#ba1a1a] shrink-0" />
                 <span class="text-xs font-bold text-[#ba1a1a]">{{ session('error') }}</span>
+            </div>
+            <button type="button" @click="$el.parentElement.remove()" aria-label="Tutup notifikasi" class="text-[#ba1a1a] hover:text-[#410002]">
+                <x-lucide-x class="w-4 h-4 shrink-0" />
+            </button>
+        </div>
+    @endif
+
+    @if ($errors->any())
+        <div class="p-4 rounded-2xl bg-[#ffdad6] border-2 border-[#ba1a1a]/50 flex items-start justify-between gap-3 shadow-xs">
+            <div class="flex items-start gap-3">
+                <x-lucide-circle-alert class="w-6 h-6 text-[#ba1a1a] shrink-0 mt-0.5" />
+                <div class="space-y-1">
+                    <p class="text-xs font-black uppercase tracking-wide text-[#ba1a1a]">Validasi Pembayaran Gagal</p>
+                    <ul class="text-xs font-bold text-[#ba1a1a] list-disc list-inside space-y-0.5">
+                        @foreach ($errors->all() as $err)
+                            <li>{{ $err }}</li>
+                        @endforeach
+                    </ul>
+                </div>
             </div>
             <button type="button" @click="$el.parentElement.remove()" aria-label="Tutup notifikasi" class="text-[#ba1a1a] hover:text-[#410002]">
                 <x-lucide-x class="w-4 h-4 shrink-0" />
@@ -680,15 +740,18 @@
                                 </div>
                             </div>
                         @else
-                            <!-- Big Sisa Tagihan Box -->
+                            <!-- Big Sisa Tagihan Box (Reaktif saat kasir tambah perlengkapan) -->
                             <div class="mt-2 pt-4 border-t border-[#dce9ff] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                 <div>
                                     <div class="text-[11px] font-bold uppercase tracking-wider text-[#ba1a1a]">SISA TAGIHAN PELUNASAN ONSITE</div>
                                     <div class="text-xs text-[#ba1a1a] font-medium mt-0.5">Wajib diselesaikan kasir sebelum kick-off</div>
+                                    <div x-show="equipmentTotal > 0" x-cloak class="text-[11px] text-[#1a146b] font-bold mt-1">
+                                        Sisa sewa Rp {{ number_format($sisaTagihan, 0, ',', '.') }} + Tambahan Perlengkapan Rp <span x-text="formatRupiah(equipmentTotal)">0</span>
+                                    </div>
                                 </div>
                                 <div class="text-right">
                                     <span class="text-3xl lg:text-4xl font-headline font-black text-[#ba1a1a] tracking-tight">
-                                        Rp {{ number_format($sisaTagihan, 0, ',', '.') }}
+                                        Rp <span x-text="formatRupiah(effectiveTotalDue)">{{ number_format($sisaTagihan, 0, ',', '.') }}</span>
                                     </span>
                                 </div>
                             </div>
@@ -730,84 +793,6 @@
                             <span>Form Pembayaran Kasir</span>
                         </div>
 
-                        <!-- Payment Method Toggle -->
-                        <div class="flex flex-col gap-2">
-                            <label class="text-xs font-semibold text-[#474651]">Pilih Metode Pembayaran</label>
-                            <div class="grid grid-cols-3 gap-3">
-                                <button type="button" @click="paymentMethod = 'cash'"
-                                        :class="paymentMethod === 'cash' ? 'bg-[#1a146b] text-white shadow-md' : 'bg-[#e5eeff] text-[#0b1c30] hover:bg-[#dce9ff]'"
-                                        class="flex flex-col items-center justify-center p-3.5 rounded-xl font-bold text-xs gap-1 transition-all">
-                                    <x-lucide-banknote class="w-5 h-5 shrink-0" />
-                                    <span>Tunai / Cash</span>
-                                </button>
-                                <button type="button" @click="paymentMethod = 'qris'"
-                                        :class="paymentMethod === 'qris' ? 'bg-[#1a146b] text-white shadow-md' : 'bg-[#e5eeff] text-[#0b1c30] hover:bg-[#dce9ff]'"
-                                        class="flex flex-col items-center justify-center p-3.5 rounded-xl font-bold text-xs gap-1 transition-all">
-                                    <x-lucide-qr-code class="w-5 h-5 shrink-0" />
-                                    <span>QRIS Kasir</span>
-                                </button>
-                                <button type="button" @click="paymentMethod = 'debit'"
-                                        :class="paymentMethod === 'debit' ? 'bg-[#1a146b] text-white shadow-md' : 'bg-[#e5eeff] text-[#0b1c30] hover:bg-[#dce9ff]'"
-                                        class="flex flex-col items-center justify-center p-3.5 rounded-xl font-bold text-xs gap-1 transition-all">
-                                    <x-lucide-credit-card class="w-5 h-5 shrink-0" />
-                                    <span>Debit / EDC</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Cash Received & Change Grid -->
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <!-- Input Uang Diterima -->
-                            <div class="flex flex-col gap-2">
-                                <label class="text-xs font-semibold text-[#474651]">Uang Diterima dari Tamu</label>
-                                <div class="relative">
-                                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-[#474651]">Rp</span>
-                                    <input type="number" x-model.number="receivedAmount"
-                                           class="w-full pl-11 pr-4 py-3 rounded-xl bg-[#eff4ff] text-[#0b1c30] text-lg font-extrabold outline-none focus:bg-white focus:ring-2 focus:ring-[#acf847] border border-[#e5eeff] transition-all">
-                                </div>
-                                <!-- Preset Buttons -->
-                                <div class="flex items-center gap-1.5 mt-1">
-                                    <button type="button" @click="receivedAmount = {{ $initialDue }}"
-                                            :class="receivedAmount === {{ $initialDue }} ? 'bg-[#acf847] text-[#102000] font-bold' : 'bg-[#eff4ff] hover:bg-[#e5eeff] text-[#0b1c30]'"
-                                            class="px-2.5 py-1 rounded-lg text-xs transition-colors">
-                                        Uang Pas
-                                    </button>
-                                    <button type="button" @click="receivedAmount = {{ $preset2 }}"
-                                            :class="receivedAmount === {{ $preset2 }} ? 'bg-[#acf847] text-[#102000] font-bold' : 'bg-[#eff4ff] hover:bg-[#e5eeff] text-[#0b1c30]'"
-                                            class="px-2.5 py-1 rounded-lg text-xs transition-colors">
-                                        Rp {{ number_format($preset2, 0, ',', '.') }}
-                                    </button>
-                                    <button type="button" @click="receivedAmount = {{ $preset3 }}"
-                                            :class="receivedAmount === {{ $preset3 }} ? 'bg-[#acf847] text-[#102000] font-bold' : 'bg-[#eff4ff] hover:bg-[#e5eeff] text-[#0b1c30]'"
-                                            class="px-2.5 py-1 rounded-lg text-xs transition-colors">
-                                        Rp {{ number_format($preset3, 0, ',', '.') }}
-                                    </button>
-                                </div>
-                            </div>
-
-                            <!-- Display Kembalian -->
-                            <div class="p-4 rounded-xl bg-[#eff4ff] border border-[#e5eeff] flex flex-col justify-between">
-                                <div>
-                                    <span class="text-[10px] font-bold uppercase tracking-wider text-[#474651]">KEMBALIAN KASIR</span>
-                                    <div class="text-2xl lg:text-3xl font-headline font-black text-[#416900] mt-1 tracking-tight">
-                                        Rp <span x-text="formatRupiah(changeAmount)">0</span>
-                                    </div>
-                                </div>
-                                <div class="flex items-center gap-1.5 text-xs text-[#416900] font-medium mt-2">
-                                    <x-lucide-check class="w-4 h-4 shrink-0" />
-                                    <span>Pastikan fisik uang kembalian diserahkan</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Catatan Kasir -->
-                        <div class="flex flex-col gap-1.5">
-                            <label class="text-xs font-semibold text-[#474651]">Catatan Kasir (Opsional)</label>
-                            <input type="text" x-model="notes"
-                                   placeholder="Contoh: Tambah sewa 2 rompi merah / bola ganti seri Pro"
-                                   class="w-full px-4 py-2.5 rounded-xl bg-[#eff4ff] text-[#0b1c30] text-xs outline-none focus:bg-white focus:ring-2 focus:ring-[#acf847] border border-[#e5eeff] transition-all">
-                        </div>
-
                         @if ($activeBooking && $activeBooking->checked_in_at)
                             <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs">
                                 <div class="flex items-center gap-3">
@@ -827,21 +812,49 @@
                             </div>
                         @endif
 
-                        <!-- Action Buttons -->
-                        <div class="pt-3 flex flex-col gap-3">
-                            @if ($activeBooking)
-                                <form method="POST" action="{{ route('kasir.checkin', $activeBooking->id) }}">
-                                    
-                                    @csrf
-                                    <input type="hidden" name="metode" :value="paymentMethod">
-                                    <input type="hidden" name="jumlah" :value="receivedAmount">
-                                    <input type="hidden" name="catatan" :value="notes">
+                        @if ($activeBooking)
+                            <form method="POST"
+                                  action="{{ route('kasir.checkin', $activeBooking->id) }}"
+                                  class="flex flex-col gap-5"
+                                  @submit="if (isInsufficientCash) { $event.preventDefault(); cashErrorMessage = 'Uang diterima (Rp ' + formatRupiah(parsedReceivedAmount) + ') kurang Rp ' + formatRupiah(shortageAmount) + ' dari total tagihan (Rp ' + formatRupiah(effectiveTotalDue) + '). Pelunasan belum dapat dikonfirmasi.'; return false; } cashErrorMessage = '';">
+                                @csrf
+                                <input type="hidden" name="metode" :value="paymentMethod">
+                                <input type="hidden" name="jumlah" :value="submittedAmount">
+                                <input type="hidden" name="catatan" :value="notes">
 
-                            @if (isset($perlengkapans) && $perlengkapans->isNotEmpty())
-                                    <div class="mt-4 rounded-xl border border-[#dce9ff] bg-[#eff4ff] p-4">
-                                        <h3 class="mb-3 text-sm font-bold text-[#0b1c30]">
-                                            Tambahan Sewa Perlengkapan
-                                        </h3>
+                                <!-- Payment Method Toggle -->
+                                <div class="flex flex-col gap-2">
+                                    <label class="text-xs font-semibold text-[#474651]">Pilih Metode Pembayaran</label>
+                                    <div class="grid grid-cols-3 gap-3">
+                                        <button type="button" @click="paymentMethod = 'cash'; cashErrorMessage = ''"
+                                                :class="paymentMethod === 'cash' ? 'bg-[#1a146b] text-white shadow-md' : 'bg-[#e5eeff] text-[#0b1c30] hover:bg-[#dce9ff]'"
+                                                class="flex flex-col items-center justify-center p-3.5 rounded-xl font-bold text-xs gap-1 transition-all cursor-pointer">
+                                            <x-lucide-banknote class="w-5 h-5 shrink-0" />
+                                            <span>Tunai / Cash</span>
+                                        </button>
+                                        <button type="button" @click="paymentMethod = 'qris'; cashErrorMessage = ''"
+                                                :class="paymentMethod === 'qris' ? 'bg-[#1a146b] text-white shadow-md' : 'bg-[#e5eeff] text-[#0b1c30] hover:bg-[#dce9ff]'"
+                                                class="flex flex-col items-center justify-center p-3.5 rounded-xl font-bold text-xs gap-1 transition-all cursor-pointer">
+                                            <x-lucide-qr-code class="w-5 h-5 shrink-0" />
+                                            <span>QRIS Kasir</span>
+                                        </button>
+                                        <button type="button" @click="paymentMethod = 'debit'; cashErrorMessage = ''"
+                                                :class="paymentMethod === 'debit' ? 'bg-[#1a146b] text-white shadow-md' : 'bg-[#e5eeff] text-[#0b1c30] hover:bg-[#dce9ff]'"
+                                                class="flex flex-col items-center justify-center p-3.5 rounded-xl font-bold text-xs gap-1 transition-all cursor-pointer">
+                                            <x-lucide-credit-card class="w-5 h-5 shrink-0" />
+                                            <span>Debit / EDC</span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                @if (isset($perlengkapans) && $perlengkapans->isNotEmpty())
+                                    <div class="rounded-xl border border-[#dce9ff] bg-[#eff4ff] p-4">
+                                        <div class="mb-3 flex items-center justify-between gap-2">
+                                            <h3 class="text-sm font-bold text-[#0b1c30]">
+                                                Tambahan Sewa Perlengkapan (Opsional)
+                                            </h3>
+                                            <span class="text-[11px] font-semibold text-[#474651]">Otomatis menambah tagihan kasir</span>
+                                        </div>
 
                                         @foreach ($perlengkapans as $perlengkapan)
                                             <div class="mb-3 flex items-center justify-between gap-3">
@@ -850,46 +863,153 @@
                                                         {{ $perlengkapan->nama }}
                                                     </p>
                                                     <p class="text-xs text-[#474651]">
-                                                        Rp {{ number_format($perlengkapan->harga, 0, ',', '.') }}
-                                                        / item
+                                                        Rp {{ number_format($perlengkapan->harga, 0, ',', '.') }} / item
                                                     </p>
                                                 </div>
 
-                                            <input
-                                                type="number"
-                                                name="perlengkapan[{{ $perlengkapan->id }}]"
-                                                x-model.number="equipmentQty['{{ $perlengkapan->id }}']"
-                                                min="0"
-                                                max="20"
-                                                value="0"
-                                                class="w-20 rounded-lg border border-[#dce9ff] bg-white px-2 py-2 text-sm"
-                                            >
+                                                <input
+                                                    type="number"
+                                                    name="perlengkapan[{{ $perlengkapan->id }}]"
+                                                    x-model.number="equipmentQty['{{ $perlengkapan->id }}']"
+                                                    @input="equipmentQty['{{ $perlengkapan->id }}'] = Math.max(0, Math.min(20, parseInt($event.target.value, 10) || 0)); cashErrorMessage = ''"
+                                                    min="0"
+                                                    max="20"
+                                                    value="0"
+                                                    class="w-20 rounded-lg border border-[#dce9ff] bg-white px-2.5 py-2 text-sm font-bold text-center text-[#0b1c30]"
+                                                >
                                             </div>
                                         @endforeach
-                                          <div class="mt-3 flex items-center justify-between border-t border-[#dce9ff] pt-3 text-sm font-bold text-[#0b1c30]">
+
+                                        <div class="mt-3 flex items-center justify-between border-t border-[#dce9ff] pt-3 text-sm font-bold text-[#0b1c30]">
                                             <span>Total Tambahan Perlengkapan</span>
                                             <span>
-                                                Rp <span x-text="new Intl.NumberFormat('id-ID').format(equipmentTotal)">0</span>
+                                                Rp <span x-text="formatRupiah(equipmentTotal)">0</span>
                                             </span>
                                         </div>
                                     </div>
                                 @endif
 
-                                    <button type="submit"
-                                            class="w-full py-4 px-6 rounded-2xl bg-[#acf847] hover:bg-[#91db2a] text-[#102000] font-headline font-black text-base flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all active:scale-[0.99] cursor-pointer">
-                                        <x-lucide-circle-check class="w-6 h-6 font-bold shrink-0" />
-                                        <span>Konfirmasi Pelunasan &amp; Check-in Berhasil</span>
-                                    </button>
-                                </form>
-                            @else
-                                <button type="button" disabled
-                                        class="w-full py-4 px-6 rounded-2xl bg-[#eff4ff] text-[#474651] font-headline font-bold text-base flex items-center justify-center gap-2">
-                                    <span>Pilih Tiket Reservasi Terlebih Dahulu</span>
-                                </button>
-                            @endif
+                                <!-- Cash Received & Change Grid -->
+                                <div x-show="isCashMethod" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <!-- Input Uang Diterima -->
+                                    <div class="flex flex-col gap-2">
+                                        <label class="text-xs font-semibold text-[#474651]">Uang Diterima dari Tamu</label>
+                                        <div class="relative">
+                                            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-[#474651]">Rp</span>
+                                            <input type="number"
+                                                   min="0"
+                                                   step="500"
+                                                   x-model.number="receivedAmount"
+                                                   @input="receivedAmount = Number($event.target.value) || 0; cashErrorMessage = ''"
+                                                   @change="receivedAmount = Number($event.target.value) || 0"
+                                                   :class="isInsufficientCash ? 'bg-red-50/60 border-2 border-[#ba1a1a] text-[#ba1a1a] focus:ring-red-300' : 'bg-[#eff4ff] border border-[#e5eeff] text-[#0b1c30] focus:bg-white focus:ring-[#acf847]'"
+                                                   class="w-full pl-11 pr-4 py-3 rounded-xl text-lg font-extrabold outline-none focus:ring-2 transition-all">
+                                        </div>
+                                        <!-- Preset Buttons (Dinamis mengikuti totalDue + equipmentTotal) -->
+                                        <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                                            <button type="button" @click="receivedAmount = effectiveTotalDue; cashErrorMessage = ''"
+                                                    :class="parsedReceivedAmount === effectiveTotalDue ? 'bg-[#acf847] text-[#102000] font-bold' : 'bg-[#eff4ff] hover:bg-[#e5eeff] text-[#0b1c30]'"
+                                                    class="px-2.5 py-1 rounded-lg text-xs transition-colors cursor-pointer">
+                                                Uang Pas (Rp <span x-text="formatRupiah(effectiveTotalDue)"></span>)
+                                            </button>
+                                            <button type="button" @click="receivedAmount = preset2Amount; cashErrorMessage = ''"
+                                                    :class="parsedReceivedAmount === preset2Amount ? 'bg-[#acf847] text-[#102000] font-bold' : 'bg-[#eff4ff] hover:bg-[#e5eeff] text-[#0b1c30]'"
+                                                    class="px-2.5 py-1 rounded-lg text-xs transition-colors cursor-pointer">
+                                                Rp <span x-text="formatRupiah(preset2Amount)"></span>
+                                            </button>
+                                            <button type="button" @click="receivedAmount = preset3Amount; cashErrorMessage = ''"
+                                                    :class="parsedReceivedAmount === preset3Amount ? 'bg-[#acf847] text-[#102000] font-bold' : 'bg-[#eff4ff] hover:bg-[#e5eeff] text-[#0b1c30]'"
+                                                    class="px-2.5 py-1 rounded-lg text-xs transition-colors cursor-pointer">
+                                                Rp <span x-text="formatRupiah(preset3Amount)"></span>
+                                            </button>
+                                        </div>
+                                    </div>
 
+                                    <!-- Display Kembalian / Peringatan Uang Kurang -->
+                                    <div class="p-4 rounded-xl flex flex-col justify-between transition-all"
+                                         :class="isInsufficientCash ? 'bg-red-50 border-2 border-red-400' : 'bg-[#eff4ff] border border-[#e5eeff]'">
+                                        <template x-if="isInsufficientCash">
+                                            <div class="flex flex-col justify-between h-full">
+                                                <div>
+                                                    <span class="text-[10px] font-black uppercase tracking-wider text-[#ba1a1a]">UANG DITERIMA KURANG!</span>
+                                                    <div class="text-2xl lg:text-3xl font-headline font-black text-[#ba1a1a] mt-1 tracking-tight">
+                                                        - Rp <span x-text="formatRupiah(shortageAmount)">0</span>
+                                                    </div>
+                                                </div>
+                                                <div class="flex items-start gap-1.5 text-xs text-[#ba1a1a] font-bold mt-2">
+                                                    <x-lucide-triangle-alert class="w-4 h-4 shrink-0 mt-0.5" />
+                                                    <span>Total tagihan Rp <span x-text="formatRupiah(effectiveTotalDue)"></span> belum tercukupi.</span>
+                                                </div>
+                                            </div>
+                                        </template>
+
+                                        <template x-if="!isInsufficientCash">
+                                            <div class="flex flex-col justify-between h-full">
+                                                <div>
+                                                    <span class="text-[10px] font-bold uppercase tracking-wider text-[#474651]">KEMBALIAN KASIR</span>
+                                                    <div class="text-2xl lg:text-3xl font-headline font-black text-[#416900] mt-1 tracking-tight">
+                                                        Rp <span x-text="formatRupiah(changeAmount)">0</span>
+                                                    </div>
+                                                </div>
+                                                <div class="flex items-center gap-1.5 text-xs text-[#416900] font-medium mt-2">
+                                                    <x-lucide-check class="w-4 h-4 shrink-0" />
+                                                    <span x-text="effectiveTotalDue === 0 ? 'Tagihan sudah lunas, siap check-in' : 'Uang cukup — pastikan kembalian diserahkan'">Pastikan fisik uang kembalian diserahkan</span>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </div>
+
+                                <!-- Info Non-Tunai (QRIS / Debit EDC) -->
+                                <div x-show="!isCashMethod" x-cloak class="p-4 rounded-xl bg-[#eff4ff] border border-[#dce9ff] flex items-center justify-between gap-3">
+                                    <div>
+                                        <span class="text-[10px] font-bold uppercase tracking-wider text-[#1a146b]">PEMBAYARAN NON-TUNAI (UANG PAS)</span>
+                                        <p class="text-xs text-[#474651] mt-0.5">Pastikan transaksi QRIS / mesin EDC berhasil sejumlah total tagihan.</p>
+                                    </div>
+                                    <span class="text-xl font-headline font-black text-[#1a146b] shrink-0">
+                                        Rp <span x-text="formatRupiah(effectiveTotalDue)">0</span>
+                                    </span>
+                                </div>
+
+                                <!-- Inline Validation Alert -->
+                                <div x-show="cashErrorMessage" x-cloak class="p-3.5 rounded-xl bg-red-50 border border-red-300 text-xs font-bold text-[#ba1a1a] flex items-center gap-2">
+                                    <x-lucide-circle-alert class="w-4 h-4 shrink-0" />
+                                    <span x-text="cashErrorMessage"></span>
+                                </div>
+
+                                <!-- Catatan Kasir -->
+                                <div class="flex flex-col gap-1.5">
+                                    <label class="text-xs font-semibold text-[#474651]">Catatan Kasir (Opsional)</label>
+                                    <input type="text" x-model="notes"
+                                           placeholder="Contoh: Tambah sewa 2 rompi merah / bola ganti seri Pro"
+                                           class="w-full px-4 py-2.5 rounded-xl bg-[#eff4ff] text-[#0b1c30] text-xs outline-none focus:bg-white focus:ring-2 focus:ring-[#acf847] border border-[#e5eeff] transition-all">
+                                </div>
+
+                                <!-- Submit Button -->
+                                <button type="submit"
+                                        :disabled="isInsufficientCash"
+                                        :class="isInsufficientCash
+                                            ? 'bg-red-100 text-[#ba1a1a] border border-red-300 cursor-not-allowed shadow-none'
+                                            : 'bg-[#acf847] hover:bg-[#91db2a] text-[#102000] shadow-md hover:shadow-lg cursor-pointer active:scale-[0.99]'"
+                                        class="w-full py-4 px-6 rounded-2xl font-headline font-black text-base flex items-center justify-center gap-2 transition-all">
+                                    <x-lucide-circle-alert x-show="isInsufficientCash" x-cloak class="w-6 h-6 shrink-0" />
+                                    <x-lucide-circle-check x-show="!isInsufficientCash" class="w-6 h-6 font-bold shrink-0" />
+                                    <span x-text="isInsufficientCash ? ('Uang Kurang Rp ' + formatRupiah(shortageAmount) + ' — Tidak Dapat Konfirmasi') : 'Konfirmasi Pelunasan & Check-in Berhasil'">
+                                        Konfirmasi Pelunasan &amp; Check-in Berhasil
+                                    </span>
+                                </button>
+                            </form>
+                        @else
+                            <button type="button" disabled
+                                    class="w-full py-4 px-6 rounded-2xl bg-[#eff4ff] text-[#474651] font-headline font-bold text-base flex items-center justify-center gap-2">
+                                <span>Pilih Tiket Reservasi Terlebih Dahulu</span>
+                            </button>
+                        @endif
+
+                        <!-- Action Buttons -->
+                        <div class="pt-1 flex flex-col gap-3">
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                @if($activeBooking)
+                                @if($activeBooking && ($activeBooking->checked_in_at || $sisaTagihan <= 0))
                                     <a href="{{ route('kasir.struk', $activeBooking->id) }}" target="_blank" rel="noopener noreferrer"
                                        class="print:hidden py-3 px-4 rounded-xl bg-[#1a146b] hover:bg-[#25207c] text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors shadow-xs">
                                         <x-lucide-receipt-text class="w-5 h-5 shrink-0" />
@@ -897,9 +1017,10 @@
                                     </a>
                                 @else
                                     <button type="button" disabled
+                                            title="Selesaikan pelunasan & check-in terlebih dahulu untuk mencetak struk"
                                             class="print:hidden py-3 px-4 rounded-xl bg-[#eff4ff] text-gray-400 text-xs font-bold flex items-center justify-center gap-2 border border-[#dce9ff] cursor-not-allowed">
                                         <x-lucide-printer class="w-5 h-5 shrink-0" />
-                                        <span>Cetak Struk Pembayaran</span>
+                                        <span>Struk Tersedia Setelah Lunas &amp; Check-in</span>
                                     </button>
                                 @endif
                                 <button type="button" onclick="window.lapanginNotify('Bukti pembayaran telah dikirim ke nomor WhatsApp {{ $customerPhone }}')"
