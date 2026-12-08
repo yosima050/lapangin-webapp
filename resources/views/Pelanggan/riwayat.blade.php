@@ -396,8 +396,15 @@
                 $displayKode = strlen($rawKode) > 12 ? '#BK-' . strtoupper(substr($rawKode, 0, 8)) : '#BK-' . $rawKode;
 
                 // Menghitung durasi jam
-                $mulaiMenit = \Carbon\Carbon::parse($jadwal->jam_mulai)->hour * 60 + \Carbon\Carbon::parse($jadwal->jam_mulai)->minute;
-                $selesaiMenit = \Carbon\Carbon::parse($jadwal->jam_selesai)->hour * 60 + \Carbon\Carbon::parse($jadwal->jam_selesai)->minute;
+                $mulaiCarbon = \Carbon\Carbon::parse(substr((string) $jadwal->jam_mulai, 0, 5));
+                $jamSelesaiShort = substr((string) $jadwal->jam_selesai, 0, 5);
+                $mulaiMenit = ($mulaiCarbon->hour * 60) + $mulaiCarbon->minute;
+                if (in_array($jamSelesaiShort, ['24:00', '00:00'], true)) {
+                    $selesaiMenit = 24 * 60;
+                } else {
+                    $selesaiCarbon = \Carbon\Carbon::parse($jamSelesaiShort);
+                    $selesaiMenit = ($selesaiCarbon->hour * 60) + $selesaiCarbon->minute;
+                }
                 $durasiJam = max(1, round(($selesaiMenit - $mulaiMenit) / 60));
                 $tanggalStr = $jadwal->tanggal instanceof \Carbon\Carbon ? $jadwal->tanggal->toDateString() : (string) $jadwal->tanggal;
                 $namaLapangan = $jadwal->lapangan?->nama ?? 'Lapangan';
@@ -508,7 +515,7 @@
                                 $addonItems = [];
                                 if ($jadwal->relationLoaded('detailSewaPerlengkapans') && $jadwal->detailSewaPerlengkapans->isNotEmpty()) {
                                     foreach ($jadwal->detailSewaPerlengkapans as $det) {
-                                        $namaAddon = $det->perlengkapan?->nama;
+                                        $namaAddon = $det->nama_perlengkapan ?? null;
                                         if ($namaAddon) {
                                             $addonItems[] = $namaAddon . ($det->jumlah > 1 ? ' (' . $det->jumlah . 'x)' : '');
                                         }
