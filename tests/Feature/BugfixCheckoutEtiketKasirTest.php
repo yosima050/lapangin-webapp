@@ -296,4 +296,34 @@ class BugfixCheckoutEtiketKasirTest extends TestCase
         $pdfResp->assertOk();
         $this->assertStringContainsString('application/pdf', (string) $pdfResp->headers->get('content-type'));
     }
+
+    public function test_pelanggan_booking_history_does_not_500_with_addons_or_midnight_slot(): void
+    {
+        $jadwal = Jadwal::create([
+            'lapangan_id' => $this->lapangan->id,
+            'pelanggan_id' => $this->pelanggan->id,
+            'tanggal' => now()->addDays(2)->toDateString(),
+            'jam_mulai' => '23:00:00',
+            'jam_selesai' => '24:00:00',
+            'harga_disepakati' => 105000,
+            'biaya_layanan' => 0,
+            'status' => 'terverifikasi',
+            'status_pembayaran' => 'dp_terverifikasi',
+            'token_manual' => 'RWY123',
+            'kode_qr' => 'LPNG-QR-RWY123',
+            'created_at' => now(),
+        ]);
+
+        $jadwal->detailSewaPerlengkapans()->create([
+            'nama_perlengkapan' => 'Rompi',
+            'jumlah' => 3,
+            'harga_satuan' => 15000,
+            'subtotal' => 45000,
+            'created_at' => now(),
+        ]);
+
+        $response = $this->actingAs($this->pelanggan)->get(route('pelanggan.booking.index'));
+        $response->assertOk();
+        $response->assertSee('Rompi (3x)');
+    }
 }
