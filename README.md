@@ -1,58 +1,140 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# LapangIn — Platform Manajemen & Reservasi Venue Olahraga
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**LapangIn** adalah aplikasi web manajemen dan reservasi venue olahraga multifungsi (*Futsal, Badminton, Basket, dan Mini Soccer*) berbasis **Laravel** yang mendukung reservasi online pelanggan, pembayaran digital **Midtrans**, *check-in* QR Code/Token di meja **Kasir POS**, manajemen perlengkapan *add-on*, pengajuan *reschedule*/pembatalan otomatis, serta laporan rekonsiliasi keuangan untuk **Admin Venue**.
 
-## About Laravel
+- **Aplikasi Live (Production):** https://lapangin.biz.id
+- **Program Studi:** D-IV Sistem Informasi Bisnis — Kelas SIB-3A, Jurusan Teknologi Informasi, Politeknik Negeri Malang
+- **Kelompok 4 (PBL Semester 5 — 2026/2027):**
+  1. **Yosep Bima Aprillian** (244107060027)
+  2. **M Wildan Wibisono** (244107060039)
+  3. **Widi Widayanti** (244107060015)
+  4. **Nadia Minatul Salma** (244107060013)
+  5. **Sharon Avrilunnajwa Sajidah** (244107060021)
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+---
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Fitur Utama
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### 1. Pelanggan & Tamu (*Guest*)
+- **Katalog & Matriks Jadwal Real-Time:** Pencarian lapangan berdasarkan kategori, cek ketersediaan slot per jam dengan proteksi anti *double-booking*.
+- **Checkout Fleksibel & Add-On Perlengkapan:** Pilihan pembayaran **DP 50%** atau **Lunas 100%** via **Midtrans Snap** (QRIS, e-Wallet, Virtual Account) serta penyewaan perlengkapan tambahan (*Rompi, Bola, Shuttlecock, Raket*).
+- **E-Tiket Digital & PDF:** E-Tiket lengkap dengan QR Code dan token 6-karakter yang dapat diunduh sebagai PDF.
+- **Autentikasi & SSO Google:** Registrasi/login standar, verifikasi email, reset password, Google OAuth, serta *auto-claim* pesanan tamu.
+- **Riwayat, Reschedule & Pembatalan:** Pengajuan ubah jadwal (H-1) dan pembatalan dengan kalkulasi denda otomatis.
 
-## Learning Laravel
+### 2. Kasir POS
+- **Scan QR / Input Token Check-In & Pelunasan:** Validasi E-Tiket pelanggan, pelunasan sisa tagihan (*Tunai / QRIS / Debit*), validasi kecukupan uang diterima, tambahan sewa perlengkapan di lokasi, dan cetak struk thermal.
+- **Booking Walk-In:** Pembuatan reservasi langsung untuk tamu *on-site*.
+- **Kelola Transaksi & Approval Reschedule:** Pemantauan jadwal harian, riwayat transaksi, dan persetujuan pengajuan *reschedule*.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+### 3. Admin Venue
+- **Dashboard Analitik & Operasional:** Ringkasan pendapatan, transaksi, dan utilisasi lapangan.
+- **Manajemen Master Data:** CRUD data lapangan, tarif *weekday/weekend*, **Harga Khusus** (tanggal libur/event), master perlengkapan *add-on*, dan manajemen akun kasir.
+- **Laporan & Rekonsiliasi Finansial PDF:** Audit omzet digital (Midtrans) vs tunai fisik kasir dengan filter periode dan ekspor PDF resmi.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+---
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Teknologi yang Digunakan
 
-## Agentic Development
+- **Backend:** PHP `^8.3`, Laravel `^13.17`
+- **Database:** PostgreSQL (Production/Staging) / SQLite (Pengembangan lokal & Automated Testing)
+- **Frontend:** Blade Templates, Tailwind CSS, Alpine.js, Vite `^8.0`
+- **Integrasi & Paket:** Midtrans PHP SDK (`midtrans/midtrans-php`), Laravel Socialite (Google OAuth), DomPDF (`barryvdh/laravel-dompdf`), Simple QRCode (`simplesoftwareio/simple-qrcode`)
+- **Deployment & CI/CD:** Docker, Docker Compose, Nginx, GitHub Actions
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+---
 
+## Cara Menjalankan Produk (Lokal)
+
+### Prasyarat
+- **PHP** `>= 8.3` dengan ekstensi: `pdo_pgsql` (atau `pdo_sqlite`), `mbstring`, `xml`, `ctype`, `bcmath`, `gd`, `zip`, `intl`
+- **Composer** `>= 2.x`
+- **Node.js** `>= 20.x` / `22.x` & **NPM**
+- **PostgreSQL** (opsional; secara default `.env.example` menggunakan **SQLite** agar langsung bisa dijalankan dengan cepat)
+
+### Langkah Instalasi
+
+1. **Clone repositori**
+   ```bash
+   git clone https://github.com/yosima050/lapangin-webapp.git
+   cd lapangin-webapp
+   ```
+
+2. **Install dependensi backend dan frontend**
+   ```bash
+   composer install
+   npm install
+   ```
+
+3. **Siapkan berkas konfigurasi lingkungan (`.env`)**
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
+   - Jika menggunakan **SQLite** (default di `.env.example`), buat file database kosong terlebih dahulu:
+     - **Linux / macOS:** `touch database/database.sqlite`
+     - **Windows (PowerShell):** `New-Item -ItemType File -Path database/database.sqlite -Force`
+   - Jika menggunakan **PostgreSQL**, ubah `DB_CONNECTION=pgsql` dan isi `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` di `.env`.
+   - Untuk menguji pembayaran online secara penuh, isi `MIDTRANS_SERVER_KEY` dan `MIDTRANS_CLIENT_KEY` (Sandbox) pada `.env`.
+
+4. **Jalankan migrasi database, seeder data awal, dan symlink storage**
+   ```bash
+   php artisan migrate --seed
+   php artisan storage:link
+   ```
+
+5. **Build aset frontend dan jalankan server**
+   ```bash
+   npm run build
+   php artisan serve
+   ```
+   Buka aplikasi di browser pada alamat: **http://127.0.0.1:8000**
+
+> Untuk mode pengembangan (*hot reload* Vite), jalankan `npm run dev` pada terminal terpisah bersamaan dengan `php artisan serve`.
+
+### Menjalankan Pengujian Otomatis (Automated Tests)
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer test
+```
+atau jalankan langsung dengan PHPUnit / Artisan:
+```bash
+php artisan test
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+---
 
-## Contributing
+## Akun Uji (*Dummy Seed Accounts*)
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Setelah menjalankan `php artisan migrate --seed` (atau saat menguji di aplikasi demo), berikut akun contoh yang tersedia untuk setiap peran:
 
-## Code of Conduct
+| Peran | Email | Kata Sandi | Keterangan |
+| :--- | :--- | :--- | :--- |
+| **Admin Venue** | `admin@lapangin.com` | `admin1` | Akses penuh dashboard, master lapangan, tarif, kasir, & laporan PDF |
+| **Kasir POS** | `kasir@lapangin.com` | `kasir1` | Akses scan QR/token check-in, pelunasan, walk-in, & approval reschedule |
+| **Pelanggan (Member)** | `dimas.pratama@gmail.com` | `password` | Akses katalog, booking online, E-Tiket PDF, reschedule, & pembatalan |
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+*Catatan: Seluruh akun di atas adalah akun uji contoh dari `DatabaseSeeder` (bukan akun pribadi sungguhan). Penguji juga dapat mendaftar akun pelanggan baru atau menggunakan mode Tamu (Guest).*
 
-## Security Vulnerabilities
+---
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Struktur Direktori Utama
 
-## License
+```text
+lapangin-webapp/
+├── app/                # Controllers, Models, Services (JadwalService, Midtrans, dll.)
+├── config/             # Konfigurasi aplikasi, auth, Midtrans, DomPDF
+├── database/           # Migrations, Factories, dan DatabaseSeeder
+├── deploy/             # Dockerfile, docker-compose, Nginx, deploy.sh, & template .env.*.example
+├── docs/               # Dokumentasi skenario UAT
+├── resources/views/    # Blade views (Pelanggan, Kasir, Admin, Auth, PDF E-Tiket & Laporan)
+├── routes/             # Definisi rute web, API, dan webhook Midtrans
+├── tests/              # Feature, Unit, dan E2E tests
+└── .env.example        # Template konfigurasi lingkungan (tanpa rahasia/kunci API)
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+---
+
+## Catatan Keamanan & Konfigurasi
+
+- Repositori ini **tidak menyimpan** berkas `.env` aktif, kata sandi produksi, kunci API Midtrans, maupun kredensial Google OAuth.
+- Seluruh template konfigurasi tersedia pada `.env.example`, `deploy/.env.staging.example`, dan `deploy/.env.production.example`.

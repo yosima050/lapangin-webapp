@@ -2,8 +2,9 @@
 .DS_Store
 .env
 .env.*
-!deploy/.env.staging
-!deploy/.env.production
+!.env.example
+!deploy/.env.staging.example
+!deploy/.env.production.example
 deploy/.env
 .phpactor.json
 .phpunit.result.cache
@@ -39,3 +40,6 @@ __pycache__/
 
 # Temporary QA evidence screenshots
 evidence_m2/
+test-results/
+.pytest_cache/
+scratch/
