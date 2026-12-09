@@ -358,7 +358,7 @@
                 <span class="h-2 w-2 sm:h-2.5 sm:w-2.5 shrink-0 rounded-full bg-green-500"></span>
                 <h2 class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-gray-800 truncate"
                     x-text="activeTab === 'all' ? 'Semua Jadwal Reservasi' : (activeTab === 'aktif' ? 'Jadwal Pertandingan Aktif & Mendatang' : (activeTab === 'selesai' ? 'Riwayat Pertandingan Selesai' : 'Daftar Booking Dibatalkan'))">
-                    Jadwal Pertandingan Terdekat
+                    Semua Jadwal Reservasi
                 </h2>
             </div>
             <p class="text-[10px] sm:text-[11px] text-gray-400 shrink-0 whitespace-nowrap">
@@ -724,17 +724,20 @@
                 <x-lucide-x class="w-4 h-4" />
             </button>
 
+            @php
+                $isTicketArchived = $jIsSelesai || ! empty($jadwal->checked_in_at);
+            @endphp
             {{-- Header Status (Ringkas & tanpa celah kosong atas akibat space-y) --}}
             <div class="!mt-0 flex sm:flex-col items-center gap-2.5 sm:gap-1.5 text-left sm:text-center pr-10 sm:pr-0">
-                <div class="inline-flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full bg-[#acf847] text-[#1a146b] shadow-xs">
+                <div class="inline-flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full {{ $isTicketArchived ? 'bg-gray-100 text-gray-600' : 'bg-[#acf847] text-[#1a146b]' }} shadow-xs">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
                 </div>
                 <div class="min-w-0">
-                    <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-extrabold uppercase tracking-wider">
-                        ● Akses Lapangan Aktif
+                    <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full {{ $isTicketArchived ? 'bg-gray-100 text-gray-700' : 'bg-emerald-50 text-emerald-700' }} text-[10px] font-extrabold uppercase tracking-wider">
+                        ● {{ $isTicketArchived ? (! empty($jadwal->checked_in_at) ? 'Sudah Check-In / Selesai' : 'Sesi Telah Berakhir (Arsip)') : 'Akses Lapangan Aktif' }}
                     </span>
                     <h2 class="text-sm sm:text-xl font-extrabold text-[#1a146b] sm:mt-0.5 leading-snug">
-                        Reservasi Berhasil Dikonfirmasi!
+                        {{ $isTicketArchived ? 'Arsip E-Tiket Pertandingan' : 'Reservasi Berhasil Dikonfirmasi!' }}
                     </h2>
                     <p class="sm:hidden text-[11px] font-semibold text-gray-500 truncate">
                         {{ $jadwal->lapangan?->nama }}
@@ -850,13 +853,19 @@
                     @php
                         $qrPayload = $jadwal->kode_qr ?: ($jadwal->kode_booking ?: ('LPNG-' . $jadwal->id));
                     @endphp
-                    <div class="bg-white p-3 sm:p-4 rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center mb-2">
+                    <div class="bg-white p-3 sm:p-4 rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center mb-2 {{ $isTicketArchived ? 'opacity-60' : '' }}">
                         <div class="w-36 h-36 flex items-center justify-center">
                             {!! \SimpleSoftwareIO\QrCode\Facades\QrCode::size(144)->style('round', 0.7)->eye('circle')->color(26, 20, 107)->margin(1)->errorCorrection('M')->generate($qrPayload) !!}
                         </div>
                     </div>
 
-                    <p class="text-[10px] text-gray-500 font-medium">Scan di Meja Resepsionis</p>
+                    @if ($isTicketArchived)
+                        <p class="text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1 font-semibold">
+                            Arsip tiket — sesi sudah selesai/digunakan, tidak lagi aktif untuk check-in.
+                        </p>
+                    @else
+                        <p class="text-[10px] text-gray-500 font-medium">Scan di Meja Resepsionis</p>
+                    @endif
 
                     {{-- Token Manual --}}
                     <div class="mt-2.5 w-full max-w-[220px] bg-white py-2 px-3 rounded-xl border border-gray-200">
@@ -1263,7 +1272,7 @@
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-red-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
                     </svg>
-                    Ekspor Laporan (PDF)
+                    Cetak / Simpan PDF
                 </button>
             </div>
 

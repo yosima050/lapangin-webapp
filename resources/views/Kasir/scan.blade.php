@@ -118,13 +118,13 @@
                 <!-- Video Viewfinder Container with html5-qrcode -->
                 <div class="relative w-full rounded-2xl overflow-hidden bg-[#0c1424] flex flex-col items-center justify-center min-h-[340px] shadow-inner border border-[#1a253d]">
                     <!-- Viewfinder Corner Accents -->
-                    <div class="pointer-events-none absolute inset-4 z-20 flex flex-col justify-between">
+                    <div id="scanner-viewfinder-frame" class="pointer-events-none absolute inset-4 z-20 flex flex-col justify-between">
                         <div class="flex justify-between">
                             <span class="w-8 h-8 border-t-[4px] border-l-[4px] border-[#acf847] rounded-tl-lg"></span>
                             <span class="w-8 h-8 border-t-[4px] border-r-[4px] border-[#acf847] rounded-tr-lg"></span>
                         </div>
                         <!-- Animated Scanning Laser -->
-                        <div class="w-full h-[2px] bg-gradient-to-r from-transparent via-[#acf847] to-transparent shadow-[0_0_15px_#acf847] animate-pulse"></div>
+                        <div id="scanner-laser" class="w-full h-[2px] bg-gradient-to-r from-transparent via-[#acf847] to-transparent shadow-[0_0_15px_#acf847] animate-pulse"></div>
                         <div class="flex justify-between">
                             <span class="w-8 h-8 border-b-[4px] border-l-[4px] border-[#acf847] rounded-bl-lg"></span>
                             <span class="w-8 h-8 border-b-[4px] border-r-[4px] border-[#acf847] rounded-br-lg"></span>
@@ -135,7 +135,7 @@
                     <div id="qr-reader" class="w-full h-full min-h-[320px] flex items-center justify-center"></div>
 
                     <!-- Overlay hint -->
-                    <div class="absolute bottom-3 inset-x-3 z-20 flex items-center justify-between pointer-events-none">
+                    <div id="scanner-overlay-hints" class="absolute bottom-3 inset-x-3 z-20 flex items-center justify-between pointer-events-none">
                         <span class="text-[11px] text-white/80 bg-black/60 px-3 py-1 rounded-md backdrop-blur-md font-medium">
                             Arahkan QR Tiket ke area bidik kamera
                         </span>

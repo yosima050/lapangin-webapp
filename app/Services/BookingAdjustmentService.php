@@ -174,6 +174,18 @@ class BookingAdjustmentService
             ]);
         }
 
+        // Pastikan jadwal baru bukan duplikat identik dengan jadwal semula
+        $currentDate = $jadwal->tanggal instanceof Carbon ? $jadwal->tanggal->toDateString() : substr((string) $jadwal->tanggal, 0, 10);
+        if (
+            $currentDate === Carbon::parse($tanggalBaru)->toDateString()
+            && substr((string) $jadwal->jam_mulai, 0, 5) === substr($jamMulaiBaru, 0, 5)
+            && substr((string) $jadwal->jam_selesai, 0, 5) === substr($jamSelesaiBaru, 0, 5)
+        ) {
+            throw ValidationException::withMessages([
+                'slot' => 'Jadwal baru tidak boleh sama persis dengan jadwal semula.',
+            ]);
+        }
+
         // Cek ketersediaan slot tujuan
         $available = $this->checkSlotAvailability(
             $jadwal->lapangan_id,
@@ -222,6 +234,25 @@ class BookingAdjustmentService
             if (! $jadwal) {
                 throw ValidationException::withMessages([
                     'jadwal' => 'Jadwal terkait tidak ditemukan.',
+                ]);
+            }
+
+            $newDateStr = $lockedReschedule->tanggal_baru->toDateString();
+            $currentDate = $jadwal->tanggal instanceof Carbon ? $jadwal->tanggal->toDateString() : substr((string) $jadwal->tanggal, 0, 10);
+
+            if (
+                $currentDate === $newDateStr
+                && substr((string) $jadwal->jam_mulai, 0, 5) === substr((string) $lockedReschedule->jam_mulai_baru, 0, 5)
+                && substr((string) $jadwal->jam_selesai, 0, 5) === substr((string) $lockedReschedule->jam_selesai_baru, 0, 5)
+            ) {
+                throw ValidationException::withMessages([
+                    'slot' => 'Jadwal baru identik dengan jadwal semula sehingga tidak dapat disetujui.',
+                ]);
+            }
+
+            if (Carbon::parse($newDateStr . ' ' . substr((string) $lockedReschedule->jam_mulai_baru, 0, 5), 'Asia/Jakarta')->isPast()) {
+                throw ValidationException::withMessages([
+                    'slot' => 'Waktu jadwal tujuan sudah lewat dan tidak dapat disetujui.',
                 ]);
             }
 

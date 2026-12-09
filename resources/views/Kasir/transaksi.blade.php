@@ -25,22 +25,47 @@
             </p>
         </div>
 
-        <button type="button" data-testid="transaction-print" onclick="window.print()"
-                class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1a146b] hover:bg-[#312e81] text-white text-xs font-bold transition-all shadow-md cursor-pointer">
-            <x-lucide-printer class="w-4 h-4 shrink-0" />
-            <span>Cetak Rekap Transaksi</span>
-        </button>
+        <div class="flex flex-wrap items-center gap-2 print:hidden">
+            <div class="inline-flex items-center gap-1 rounded-xl bg-white border border-[#e5eeff] p-1 shadow-2xs">
+                <a href="{{ route('kasir.transaksi', ['periode' => 'hari_ini']) }}"
+                   class="px-3 py-1.5 rounded-lg text-xs font-bold transition {{ $periode === 'hari_ini' ? 'bg-[#1a146b] text-white shadow-xs' : 'text-[#474651] hover:bg-[#eff4ff]' }}">
+                    Shift Hari Ini
+                </a>
+                <a href="{{ route('kasir.transaksi', ['periode' => '7_hari']) }}"
+                   class="px-3 py-1.5 rounded-lg text-xs font-bold transition {{ $periode === '7_hari' ? 'bg-[#1a146b] text-white shadow-xs' : 'text-[#474651] hover:bg-[#eff4ff]' }}">
+                    7 Hari
+                </a>
+                <a href="{{ route('kasir.transaksi', ['periode' => 'semua']) }}"
+                   class="px-3 py-1.5 rounded-lg text-xs font-bold transition {{ $periode === 'semua' ? 'bg-[#1a146b] text-white shadow-xs' : 'text-[#474651] hover:bg-[#eff4ff]' }}">
+                    Semua
+                </a>
+            </div>
+
+            <button type="button" data-testid="transaction-print" onclick="window.print()"
+                    class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1a146b] hover:bg-[#312e81] text-white text-xs font-bold transition-all shadow-md cursor-pointer">
+                <x-lucide-printer class="w-4 h-4 shrink-0" />
+                <span>Cetak Rekap Transaksi</span>
+            </button>
+        </div>
     </div>
+
+    @php
+        $periodeBadgeLabel = match($periode) {
+            '7_hari' => '7 Hari Terakhir',
+            'semua' => 'Seluruh Riwayat',
+            default => 'Shift ' . $shiftDateLabel,
+        };
+    @endphp
 
     <!-- Summary KPI Cards (Real Dynamic from Database) -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="p-5 rounded-2xl bg-white shadow-sm border border-[#e5eeff] flex flex-col justify-between">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">TOTAL TRANSAKSI SHIFT</span>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">TOTAL TRANSAKSI</span>
             <div class="flex items-baseline gap-2 mt-2">
                 <span class="text-3xl font-headline font-black text-[#0b1c30]">{{ $totalTransaksi }}</span>
-                <span class="text-xs font-semibold text-[#416900]">Pesanan</span>
+                <span class="text-xs font-semibold text-[#416900]">Transaksi</span>
             </div>
-            <span class="text-[10px] text-[#474651] mt-1">Tercatat pada sesi ini</span>
+            <span class="text-[10px] text-[#474651] mt-1">{{ $periodeBadgeLabel }}</span>
         </div>
 
         <div class="p-5 rounded-2xl bg-white shadow-sm border border-[#e5eeff] flex flex-col justify-between">
@@ -64,7 +89,7 @@
             <div class="flex items-baseline gap-2 mt-2">
                 <span class="text-2xl font-headline font-black text-[#416900]">Rp {{ number_format($totalOmset, 0, ',', '.') }}</span>
             </div>
-            <span class="text-[10px] text-[#416900] font-bold mt-1">Periode aktif</span>
+            <span class="text-[10px] text-[#416900] font-bold mt-1">{{ $periodeBadgeLabel }}</span>
         </div>
     </div>
 
@@ -73,7 +98,7 @@
         <!-- Table (8 cols) -->
         <div class="xl:col-span-8 bg-white rounded-2xl p-6 shadow-sm border border-[#e5eeff] flex flex-col gap-4">
             <div class="flex items-center justify-between pb-3 border-b border-[#eff4ff]">
-                <h2 class="text-base font-bold text-[#0b1c30]">Daftar Transaksi Sesi Kasir ({{ $transaksis->count() }})</h2>
+                <h2 class="text-base font-bold text-[#0b1c30]">Daftar Transaksi ({{ $periodeBadgeLabel }} • {{ $transaksis->count() }})</h2>
                 <span class="text-xs text-[#474651]">Diperbarui otomatis</span>
             </div>
 
@@ -121,6 +146,11 @@
                                         <span class="px-1.5 py-0.5 rounded bg-gray-100 text-gray-700 font-semibold text-[9px]">
                                             {{ $jenisLabel }}
                                         </span>
+                                        @if ($trx->jadwal?->isCancelled())
+                                            <span class="px-1.5 py-0.5 rounded bg-red-100 text-red-700 font-bold text-[9px]">
+                                                Jadwal Dibatalkan
+                                            </span>
+                                        @endif
                                     </div>
                                 </td>
                                 <td class="px-4 py-3 font-bold text-[#0b1c30]">Rp {{ number_format($trx->jumlah, 0, ',', '.') }}</td>
