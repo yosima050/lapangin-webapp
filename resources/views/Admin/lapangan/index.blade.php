@@ -7,17 +7,44 @@
     drawerOpen: false,
     selectedCourtId: '',
     selectedCourt: '',
+    selectedJamBuka: '07:00',
+    selectedJamTutup: '23:00',
     offPeakRate: 150000,
     primeRate: 150000,
     weekendRate: 175000,
     weekendPrimeRate: 175000,
-    openDrawer(courtId, courtName, offPeak, prime, weekend, weekendPrime) {
+    toMinutes(t, isEnd = false) {
+        if (!t) return 0;
+        const s = String(t).slice(0, 5);
+        if (isEnd && (s === '00:00' || s === '24:00')) return 1440;
+        const parts = s.split(':').map(Number);
+        return ((parts[0] || 0) * 60) + (parts[1] || 0);
+    },
+    get canSplitNight() {
+        return this.toMinutes(this.selectedJamBuka, false) < 1080 && this.toMinutes(this.selectedJamTutup, true) > 1080;
+    },
+    get isNightOnly() {
+        return this.toMinutes(this.selectedJamBuka, false) >= 1080;
+    },
+    get primaryRangeLabel() {
+        const start = this.selectedJamBuka || '07:00';
+        const end = this.selectedJamTutup || '23:00';
+        if (this.canSplitNight) return 'Reguler (' + start + ' – 18:00)';
+        if (this.isNightOnly) return 'Malam (' + start + ' – ' + end + ')';
+        return 'Operasional (' + start + ' – ' + end + ')';
+    },
+    get nightRangeLabel() {
+        return 'Malam (18:00 – ' + (this.selectedJamTutup || '23:00') + ')';
+    },
+    openDrawer(courtId, courtName, offPeak, prime, weekend, weekendPrime, jamBuka = '07:00', jamTutup = '23:00') {
         this.selectedCourtId = courtId;
         this.selectedCourt = courtName;
         this.offPeakRate = offPeak;
         this.primeRate = prime;
         this.weekendRate = weekend;
         this.weekendPrimeRate = weekendPrime;
+        this.selectedJamBuka = jamBuka || '07:00';
+        this.selectedJamTutup = jamTutup || '23:00';
         this.drawerOpen = true;
     }
 }">
@@ -150,12 +177,28 @@
                     ?? 175000;
                 $weekendPrime = $weekendMasters->filter(fn($hm) => !empty($hm->jam_mulai) && substr($hm->jam_mulai, 0, 2) >= '18')->first()?->harga
                     ?? $weekendRate;
+
+                $jamBukaShort = substr((string) ($lapangan->jam_buka ?? '07:00'), 0, 5);
+                $jamTutupShort = substr((string) ($lapangan->jam_tutup ?? '23:00'), 0, 5);
+                $bukaParts = explode(':', $jamBukaShort);
+                $bukaMin = ((int) ($bukaParts[0] ?? 0) * 60) + (int) ($bukaParts[1] ?? 0);
+                $tutupParts = explode(':', $jamTutupShort);
+                $tutupMin = in_array($jamTutupShort, ['00:00', '24:00'], true)
+                    ? 1440
+                    : (((int) ($tutupParts[0] ?? 0) * 60) + (int) ($tutupParts[1] ?? 0));
+                $canSplitNight = $bukaMin < 1080 && $tutupMin > 1080;
+                $isNightOnly = $bukaMin >= 1080;
+                $primaryLabel = $canSplitNight
+                    ? "Reguler ({$jamBukaShort} – 18:00):"
+                    : ($isNightOnly ? "Malam ({$jamBukaShort} – {$jamTutupShort}):" : "Operasional ({$jamBukaShort} – {$jamTutupShort}):");
+                $nightLabel = "Malam (18:00 – {$jamTutupShort}):";
             @endphp
             <div class="bg-white rounded-2xl p-6 shadow-sm border border-[#e5eeff] hover:shadow-md transition-all flex flex-col lg:flex-row gap-6 items-start">
                 <!-- Media Pane with Badge -->
                 <div class="relative w-full lg:w-72 h-48 rounded-2xl overflow-hidden bg-gray-900 shrink-0">
                     <img src="{{ $lapangan->foto_url }}" alt="{{ $lapangan->nama }}"
                          loading="lazy" decoding="async"
+                         onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name={{ urlencode($lapangan->nama) }}&background=1a146b&color=acf847&size=512';"
                          class="w-full h-full object-cover">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20"></div>
 
@@ -208,36 +251,40 @@
                         <div class="flex flex-col gap-1.5">
                             <span class="text-[10px] font-bold uppercase tracking-wider text-[#474651]">TARIF WEEKDAY (SENIN – JUMAT)</span>
                             <div class="flex items-center justify-between text-xs text-[#474651]">
-                                <span>Pagi – Siang (07:00 – 18:00):</span>
+                                <span>{{ $primaryLabel }}</span>
                                 <span class="font-bold text-[#0b1c30]">Rp {{ number_format($weekdayOffPeak, 0, ',', '.') }}/jam</span>
                             </div>
-                            <div class="flex items-center justify-between text-xs text-[#474651]">
-                                <span>Malam (18:00 – 24:00):</span>
-                                <span class="font-bold text-[#0b1c30]">
-                                    Rp {{ number_format($weekdayPrime, 0, ',', '.') }}/jam
-                                    @if ($weekdayPrime == $weekdayOffPeak)
-                                        <span class="text-[10px] text-[#474651] font-normal">(sama flat)</span>
-                                    @endif
-                                </span>
-                            </div>
+                            @if ($canSplitNight)
+                                <div class="flex items-center justify-between text-xs text-[#474651]">
+                                    <span>{{ $nightLabel }}</span>
+                                    <span class="font-bold text-[#0b1c30]">
+                                        Rp {{ number_format($weekdayPrime, 0, ',', '.') }}/jam
+                                        @if ($weekdayPrime == $weekdayOffPeak)
+                                            <span class="text-[10px] text-[#474651] font-normal">(sama flat)</span>
+                                        @endif
+                                    </span>
+                                </div>
+                            @endif
                         </div>
 
                         <!-- Right: Tarif Weekend -->
                         <div class="flex flex-col gap-1.5 md:border-l md:border-[#dce9ff] md:pl-4">
                             <span class="text-[10px] font-bold uppercase tracking-wider text-[#474651]">TARIF WEEKEND (SABTU – MINGGU)</span>
                             <div class="flex items-center justify-between text-xs text-[#474651]">
-                                <span>Pagi – Siang (07:00 – 18:00):</span>
+                                <span>{{ $primaryLabel }}</span>
                                 <span class="font-bold text-[#0b1c30]">Rp {{ number_format($weekendRate, 0, ',', '.') }}/jam</span>
                             </div>
-                            <div class="flex items-center justify-between text-xs text-[#474651]">
-                                <span>Malam (18:00 – 24:00):</span>
-                                <span class="font-bold text-[#0b1c30]">
-                                    Rp {{ number_format($weekendPrime, 0, ',', '.') }}/jam
-                                    @if ($weekendPrime == $weekendRate)
-                                        <span class="text-[10px] text-[#474651] font-normal">(sama flat)</span>
-                                    @endif
-                                </span>
-                            </div>
+                            @if ($canSplitNight)
+                                <div class="flex items-center justify-between text-xs text-[#474651]">
+                                    <span>{{ $nightLabel }}</span>
+                                    <span class="font-bold text-[#0b1c30]">
+                                        Rp {{ number_format($weekendPrime, 0, ',', '.') }}/jam
+                                        @if ($weekendPrime == $weekendRate)
+                                            <span class="text-[10px] text-[#474651] font-normal">(sama flat)</span>
+                                        @endif
+                                    </span>
+                                </div>
+                            @endif
                         </div>
                     </div>
 
@@ -255,7 +302,7 @@
                                 <span>Edit Detail</span>
                             </a>
                             <button type="button"
-                                    @click="openDrawer('{{ $lapangan->id }}', '{{ addslashes($lapangan->nama) }}', {{ (float) $weekdayOffPeak }}, {{ (float) $weekdayPrime }}, {{ (float) $weekendRate }}, {{ (float) $weekendPrime }})"
+                                    @click="openDrawer('{{ $lapangan->id }}', '{{ addslashes($lapangan->nama) }}', {{ (float) $weekdayOffPeak }}, {{ (float) $weekdayPrime }}, {{ (float) $weekendRate }}, {{ (float) $weekendPrime }}, '{{ $jamBukaShort }}', '{{ $jamTutupShort }}')"
                                     class="px-3.5 py-1.5 rounded-xl bg-[#1a146b] hover:bg-[#312e81] text-white font-bold text-xs shadow-xs transition-colors flex items-center gap-1 cursor-pointer">
                                 <x-lucide-sliders-horizontal class="w-4 h-4 text-[#acf847] shrink-0" />
                                 <span>Atur Tarif</span>
@@ -339,7 +386,8 @@
                             <span class="text-[10px] font-bold uppercase tracking-wider text-[#474651]">LAPANGAN SASARAN</span>
                             <p class="text-xs font-bold text-[#0b1c30] truncate" x-text="selectedCourt"></p>
                         </div>
-                        <span class="px-2 py-0.5 rounded-md bg-[#dce9ff] text-[#1a146b] text-[10px] font-bold shrink-0">Slot 60 Menit</span>
+                        <span class="px-2 py-0.5 rounded-md bg-[#dce9ff] text-[#1a146b] text-[10px] font-mono font-bold shrink-0"
+                              x-text="selectedJamBuka + ' – ' + selectedJamTutup + ' WIB'"></span>
                     </div>
 
                     <!-- Price Info Note -->
@@ -361,7 +409,9 @@
                             </span>
                             <div class="space-y-3">
                                 <div>
-                                    <label for="drawer_harga_weekday" class="text-[#474651] block mb-1 font-semibold">Pagi – Siang (07:00 – 18:00) <span class="text-red-600">*</span></label>
+                                    <label for="drawer_harga_weekday" class="text-[#474651] block mb-1 font-semibold">
+                                        <span x-text="primaryRangeLabel">Reguler (07:00 – 18:00)</span> <span class="text-red-600">*</span>
+                                    </label>
                                     <div class="relative">
                                         <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[#474651] font-bold">Rp</span>
                                         <input id="drawer_harga_weekday" type="number" name="harga_weekday" x-model.number="offPeakRate" min="0" required
@@ -369,15 +419,15 @@
                                         <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[#474651] text-[10px]">/jam</span>
                                     </div>
                                 </div>
-                                <div>
-                                    <label for="drawer_harga_weekday_malam" class="text-[#474651] block mb-1 font-semibold">Malam (18:00 – 24:00)</label>
+                                <div x-show="canSplitNight">
+                                    <label for="drawer_harga_weekday_malam" class="text-[#474651] block mb-1 font-semibold" x-text="nightRangeLabel">Malam (18:00 – 24:00)</label>
                                     <div class="relative">
                                         <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[#474651] font-bold">Rp</span>
-                                        <input id="drawer_harga_weekday_malam" type="number" name="harga_weekday_malam" x-model.number="primeRate" min="0"
+                                        <input id="drawer_harga_weekday_malam" type="number" name="harga_weekday_malam" x-model.number="primeRate" min="0" :disabled="!canSplitNight"
                                                class="w-full pl-9 pr-14 py-2 rounded-xl bg-[#eff4ff] border border-[#dce9ff] text-[#0b1c30] font-bold outline-none focus:bg-white focus:ring-2 focus:ring-[#1a146b]">
                                         <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[#474651] text-[10px]">/jam</span>
                                     </div>
-                                    <span class="text-[10px] text-[#474651] mt-0.5 block">Kosongkan atau samakan dengan pagi jika tidak ada kenaikan malam.</span>
+                                    <span class="text-[10px] text-[#474651] mt-0.5 block">Kosongkan atau samakan dengan sesi reguler jika tidak ada kenaikan malam.</span>
                                 </div>
                             </div>
                         </div>
@@ -388,7 +438,9 @@
                             </span>
                             <div class="space-y-3">
                                 <div>
-                                    <label for="drawer_harga_weekend" class="text-[#474651] block mb-1 font-semibold">Pagi – Siang (07:00 – 18:00) <span class="text-red-600">*</span></label>
+                                    <label for="drawer_harga_weekend" class="text-[#474651] block mb-1 font-semibold">
+                                        <span x-text="primaryRangeLabel">Reguler (07:00 – 18:00)</span> <span class="text-red-600">*</span>
+                                    </label>
                                     <div class="relative">
                                         <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[#474651] font-bold">Rp</span>
                                         <input id="drawer_harga_weekend" type="number" name="harga_weekend" x-model.number="weekendRate" min="0" required
@@ -396,15 +448,15 @@
                                         <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[#474651] text-[10px]">/jam</span>
                                     </div>
                                 </div>
-                                <div>
-                                    <label for="drawer_harga_weekend_malam" class="text-[#474651] block mb-1 font-semibold">Malam (18:00 – 24:00)</label>
+                                <div x-show="canSplitNight">
+                                    <label for="drawer_harga_weekend_malam" class="text-[#474651] block mb-1 font-semibold" x-text="nightRangeLabel">Malam (18:00 – 24:00)</label>
                                     <div class="relative">
                                         <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[#474651] font-bold">Rp</span>
-                                        <input id="drawer_harga_weekend_malam" type="number" name="harga_weekend_malam" x-model.number="weekendPrimeRate" min="0"
+                                        <input id="drawer_harga_weekend_malam" type="number" name="harga_weekend_malam" x-model.number="weekendPrimeRate" min="0" :disabled="!canSplitNight"
                                                class="w-full pl-9 pr-14 py-2 rounded-xl bg-[#eff4ff] border border-[#dce9ff] text-[#0b1c30] font-bold outline-none focus:bg-white focus:ring-2 focus:ring-[#1a146b]">
                                         <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[#474651] text-[10px]">/jam</span>
                                     </div>
-                                    <span class="text-[10px] text-[#474651] mt-0.5 block">Kosongkan atau samakan dengan pagi jika tidak ada kenaikan malam.</span>
+                                    <span class="text-[10px] text-[#474651] mt-0.5 block">Kosongkan atau samakan dengan sesi reguler jika tidak ada kenaikan malam.</span>
                                 </div>
                             </div>
                         </div>

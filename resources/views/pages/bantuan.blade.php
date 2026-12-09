@@ -99,7 +99,7 @@
                 <p>
                     Anda cukup membuka menu <strong>Riwayat Booking</strong> &gt; <strong>Lihat E-Tiket</strong> di ponsel Anda, lalu:
                 </p>
-                <ol class="list-decimal list-inside space-y-1 ml-2 text-gray-500">
+                <ol class="list-decimal list-inside space-y-1 ml-2 text-gray-600">
                     <li>Arahkan <strong>QR Code</strong> ke scanner kamera kasir atau scanner turnstile gerbang lapangan.</li>
                     <li>Atau sebutkan <strong>Token Manual 6-Karakter</strong> (contoh: <code>A1B2C3</code>) kepada petugas resepsionis kasir.</li>
                 </ol>
@@ -120,7 +120,7 @@
                     <strong>Bisa.</strong> Pengajuan reschedule dapat dilakukan minimal <strong>24 jam sebelum waktu kickoff</strong> melalui tombol "Ajukan Reschedule" pada tiket Anda.
                 </p>
                 <p class="mt-2">
-                    Untuk pembatalan: pembatalan lebih dari 24 jam sebelum kickoff dikenakan denda administrasi 10%. Pembatalan mepet kurang dari 24 jam dikenakan penalti DP hangus (50%). Silakan baca <a href="{{ route('kebijakan.reschedule') }}" class="font-bold text-[#1a146b] underline">Kebijakan Reschedule Lengkap</a>.
+                    Untuk pembatalan: pembatalan lebih dari 72 jam (&gt; H-3) sebelum kickoff bebas penalti (0%), pembatalan 24–72 jam (H-1 s/d H-3) dikenakan biaya administrasi 10%, dan pembatalan kurang dari 24 jam dikenakan penalti 50% (DP hangus). Silakan baca <a href="{{ route('kebijakan.reschedule') }}" class="font-bold text-[#1a146b] underline">Kebijakan Reschedule Lengkap</a>.
                 </p>
             </div>
         </div>
@@ -131,7 +131,7 @@
     <div class="mt-12 bg-white rounded-3xl p-6 sm:p-8 border border-gray-100 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4">
         <div>
             <h3 class="text-base font-headline font-bold text-[#0b1c30]">Masih memiliki pertanyaan lain?</h3>
-            <p class="text-xs text-gray-500 mt-0.5">Petugas kami siap melayani informasi ketersediaan jadwal dan booking korporat.</p>
+            <p class="text-xs text-gray-600 mt-0.5">Petugas kami siap melayani informasi ketersediaan jadwal dan booking korporat.</p>
         </div>
         <a href="{{ route('kontak') }}" class="py-3 px-5 rounded-2xl bg-[#1a146b] hover:bg-[#2a229c] text-white text-xs font-bold transition shadow-xs flex items-center gap-1.5 shrink-0">
             <x-lucide-headset class="w-4 h-4 shrink-0" />

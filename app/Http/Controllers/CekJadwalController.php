@@ -49,13 +49,8 @@ class CekJadwalController extends Controller
             'kategori' => $l->kategori,
         ]);
 
+        // Kirim seluruh lapangan aktif agar filter kategori/pencarian Alpine.js di browser selalu lengkap
         $lapangans = $allActiveLapangans;
-        if ($kategori && $kategori !== 'Semua') {
-            $lapangans = $lapangans->where('kategori', $kategori)->values();
-        }
-        if (!empty($selectedLapanganId)) {
-            $lapangans = $lapangans->where('id', $selectedLapanganId)->values();
-        }
 
         // Generate 7 hari cepat navigasi kalender (geser jendela jika tanggal dipilih > 6 hari dari hari ini)
         $currentDateCarbon = Carbon::parse($tanggal, 'Asia/Jakarta')->startOfDay();

@@ -19,6 +19,11 @@ class BookingAdjustmentService
     public const H_MINUS_HOURS = 24;
 
     /**
+     * Batas jam bebas penalti pembatalan (> H-3 / > 72 jam sebelum kickoff).
+     */
+    public const FREE_CANCEL_HOURS = 72;
+
+    /**
      * Mengecek kelayakan jadwal untuk pengajuan reschedule mandiri oleh pelanggan.
      *
      * @return array{
@@ -169,6 +174,23 @@ class BookingAdjustmentService
             ]);
         }
 
+        // Pastikan jadwal baru bukan duplikat identik dengan jadwal semula
+        $currentDate = $jadwal->tanggal instanceof Carbon ? $jadwal->tanggal->toDateString() : substr((string) $jadwal->tanggal, 0, 10);
+        $currentEndShort = substr((string) $jadwal->jam_selesai, 0, 5);
+        $currentEndNormalized = in_array($currentEndShort, ['00:00', '24:00'], true) ? '24:00' : $currentEndShort;
+        $newEndShort = substr($jamSelesaiBaru, 0, 5);
+        $newEndNormalized = in_array($newEndShort, ['00:00', '24:00'], true) ? '24:00' : $newEndShort;
+
+        if (
+            $currentDate === Carbon::parse($tanggalBaru)->toDateString()
+            && substr((string) $jadwal->jam_mulai, 0, 5) === substr($jamMulaiBaru, 0, 5)
+            && $currentEndNormalized === $newEndNormalized
+        ) {
+            throw ValidationException::withMessages([
+                'slot' => 'Jadwal baru tidak boleh sama persis dengan jadwal semula.',
+            ]);
+        }
+
         // Cek ketersediaan slot tujuan
         $available = $this->checkSlotAvailability(
             $jadwal->lapangan_id,
@@ -184,12 +206,16 @@ class BookingAdjustmentService
             ]);
         }
 
-        return DB::transaction(function () use ($jadwal, $tanggalBaru, $jamMulaiBaru, $jamSelesaiBaru, $alasan) {
+        $jamSelesaiFormatted = in_array($newEndShort, ['00:00', '24:00'], true)
+            ? '24:00:00'
+            : $newEndShort . ':00';
+
+        return DB::transaction(function () use ($jadwal, $tanggalBaru, $jamMulaiBaru, $jamSelesaiFormatted, $alasan) {
             return Reschedule::create([
                 'jadwal_id' => $jadwal->id,
                 'tanggal_baru' => $tanggalBaru,
                 'jam_mulai_baru' => substr($jamMulaiBaru, 0, 5) . ':00',
-                'jam_selesai_baru' => substr($jamSelesaiBaru, 0, 5) . ':00',
+                'jam_selesai_baru' => $jamSelesaiFormatted,
                 'status' => 'diajukan',
                 'alasan_pengajuan' => $alasan,
                 'created_at' => now(),
@@ -217,6 +243,29 @@ class BookingAdjustmentService
             if (! $jadwal) {
                 throw ValidationException::withMessages([
                     'jadwal' => 'Jadwal terkait tidak ditemukan.',
+                ]);
+            }
+
+            $newDateStr = $lockedReschedule->tanggal_baru->toDateString();
+            $currentDate = $jadwal->tanggal instanceof Carbon ? $jadwal->tanggal->toDateString() : substr((string) $jadwal->tanggal, 0, 10);
+            $currentEndShort = substr((string) $jadwal->jam_selesai, 0, 5);
+            $currentEndNormalized = in_array($currentEndShort, ['00:00', '24:00'], true) ? '24:00' : $currentEndShort;
+            $newEndShort = substr((string) $lockedReschedule->jam_selesai_baru, 0, 5);
+            $newEndNormalized = in_array($newEndShort, ['00:00', '24:00'], true) ? '24:00' : $newEndShort;
+
+            if (
+                $currentDate === $newDateStr
+                && substr((string) $jadwal->jam_mulai, 0, 5) === substr((string) $lockedReschedule->jam_mulai_baru, 0, 5)
+                && $currentEndNormalized === $newEndNormalized
+            ) {
+                throw ValidationException::withMessages([
+                    'slot' => 'Jadwal baru identik dengan jadwal semula sehingga tidak dapat disetujui.',
+                ]);
+            }
+
+            if (Carbon::parse($newDateStr . ' ' . substr((string) $lockedReschedule->jam_mulai_baru, 0, 5), 'Asia/Jakarta')->isPast()) {
+                throw ValidationException::withMessages([
+                    'slot' => 'Waktu jadwal tujuan sudah lewat dan tidak dapat disetujui.',
                 ]);
             }
 
@@ -356,7 +405,23 @@ class BookingAdjustmentService
             ];
         }
 
-        // Kasus 2: Pembatalan terencana minimal 24 jam sebelumnya (>= H-24 Jam)
+        // Kasus 2: Pembatalan lebih dari 72 jam sebelum kickoff (> H-3) -> Bebas penalti (0%)
+        if ($hoursUntilKickoff > self::FREE_CANCEL_HOURS) {
+            return [
+                'hours_until_kickoff' => $hoursUntilKickoff,
+                'is_h_minus_24' => false,
+                'policy_rule' => 'over_72h',
+                'policy_badge' => 'Bebas Penalti (> H-3)',
+                'total_price' => $totalPrice,
+                'total_paid' => $totalPaid,
+                'penalty_percentage' => 0,
+                'penalty_amount' => 0.0,
+                'estimated_refund' => $totalPaid,
+                'policy_description' => 'Pembatalan dilakukan lebih dari 72 jam (> H-3) sebelum jadwal bermain. Sesuai kebijakan venue, pembatalan ini bebas biaya penalti (0%) dan estimasi pengembalian dana penuh: Rp ' . number_format($totalPaid, 0, ',', '.') . '.',
+            ];
+        }
+
+        // Kasus 3: Pembatalan terencana 24–72 jam sebelumnya (H-1 s/d H-3)
         // Dikenakan biaya penalti administrasi pelepasan slot 10%
         $adminFeePercentage = 10;
         $penaltyAmount = (float) round($totalPrice * ($adminFeePercentage / 100));
@@ -366,13 +431,13 @@ class BookingAdjustmentService
             'hours_until_kickoff' => $hoursUntilKickoff,
             'is_h_minus_24' => false,
             'policy_rule' => 'over_24h',
-            'policy_badge' => 'Refund Parsial (H >= 24 Jam)',
+            'policy_badge' => 'Refund Parsial (H-1 s/d H-3)',
             'total_price' => $totalPrice,
             'total_paid' => $totalPaid,
             'penalty_percentage' => $adminFeePercentage,
             'penalty_amount' => $penaltyAmount,
             'estimated_refund' => $estimatedRefund,
-            'policy_description' => 'Pembatalan memenuhi ketentuan minimal H-24 jam. Dikenakan biaya penalti administrasi pelepasan slot ' . $adminFeePercentage . '% (Rp ' . number_format($penaltyAmount, 0, ',', '.') . '), estimasi dana yang dapat dikembalikan: Rp ' . number_format($estimatedRefund, 0, ',', '.') . '.',
+            'policy_description' => 'Pembatalan dilakukan 24–72 jam (H-1 s/d H-3) sebelum jadwal bermain. Dikenakan biaya penalti administrasi pelepasan slot ' . $adminFeePercentage . '% (Rp ' . number_format($penaltyAmount, 0, ',', '.') . '), estimasi dana yang dapat dikembalikan: Rp ' . number_format($estimatedRefund, 0, ',', '.') . '.',
         ];
     }
 

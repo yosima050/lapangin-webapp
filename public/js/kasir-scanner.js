@@ -141,9 +141,51 @@ class KasirScanner {
         }
     }
 
+    setCameraUnavailableState(badgeText, selectText, title, description) {
+        this.updateCameraStatus(badgeText, 'offline');
+
+        if (this.cameraSelect) {
+            this.cameraSelect.innerHTML = '';
+            const opt = document.createElement('option');
+            opt.value = '';
+            opt.text = selectText;
+            this.cameraSelect.appendChild(opt);
+            this.cameraSelect.disabled = true;
+        }
+
+        const frame = document.getElementById('scanner-viewfinder-frame');
+        const laser = document.getElementById('scanner-laser');
+        const hints = document.getElementById('scanner-overlay-hints');
+        if (frame) frame.classList.add('hidden');
+        if (laser) laser.classList.add('hidden');
+        if (hints) hints.classList.add('hidden');
+
+        if (this.btnStop) this.btnStop.classList.add('hidden');
+        if (this.btnStart) this.btnStart.classList.remove('hidden');
+
+        const readerElem = document.getElementById(this.readerContainerId);
+        if (readerElem) {
+            readerElem.innerHTML = `
+                <div class="p-6 text-center flex flex-col items-center justify-center gap-3 text-slate-200 max-w-sm">
+                    <svg class="w-10 h-10 text-slate-400 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.66 6H14a2 2 0 0 1 2 2v2.5l5.248-3.062A.5.5 0 0 1 22 7.87v8.196"/><path d="M16 16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2"/><path d="m2 2 20 20"/></svg>
+                    <div class="space-y-1">
+                        <h3 class="font-bold text-sm text-white">${title}</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">${description}</p>
+                    </div>
+                </div>
+            `;
+        }
+    }
+
     async initCameraDevices() {
         if (typeof Html5Qrcode === 'undefined') {
             console.warn('Pustaka Html5Qrcode belum dimuat.');
+            this.setCameraUnavailableState(
+                'Pemindai Kamera Offline',
+                'Kamera tidak tersedia',
+                'Kamera Pemindai Tidak Tersedia',
+                'Modul kamera belum termuat. Silakan gunakan Token Manual 6 Karakter (F2) di bawah ini.'
+            );
             return;
         }
 
@@ -151,6 +193,7 @@ class KasirScanner {
             this.cameras = await Html5Qrcode.getCameras();
             if (this.cameras && this.cameras.length > 0) {
                 if (this.cameraSelect) {
+                    this.cameraSelect.disabled = false;
                     this.cameraSelect.innerHTML = '';
                     this.cameras.forEach((camera, index) => {
                         const opt = document.createElement('option');
@@ -169,7 +212,12 @@ class KasirScanner {
                 // Otomatis nyalakan kamera
                 this.startScanning();
             } else {
-                this.updateCameraStatus('Tidak Ada Kamera', 'offline');
+                this.setCameraUnavailableState(
+                    'Tidak Ada Kamera',
+                    'Tidak ada kamera terdeteksi',
+                    'Perangkat Kamera Tidak Ditemukan',
+                    'Tidak ada kamera yang terpasang. Gunakan Token Manual 6 Karakter (F2) di bawah ini untuk check-in.'
+                );
             }
         } catch (err) {
             console.warn('Gagal membaca perangkat kamera:', err);
@@ -177,10 +225,20 @@ class KasirScanner {
                 || String(err).includes('NotAllowedError')
                 || String(err).includes('Permission denied');
             if (isPermissionDenied) {
-                this.updateCameraStatus('Izin Kamera Diblokir', 'offline');
+                this.setCameraUnavailableState(
+                    'Izin Kamera Diblokir',
+                    'Izin kamera diblokir',
+                    'Izin Akses Kamera Ditolak Browser',
+                    'Klik ikon Gembok di bilah URL untuk mengizinkan kamera lalu refresh, atau gunakan Token Manual 6 Karakter (F2) di bawah ini.'
+                );
                 this.showNotification('Izin kamera diblokir browser. Klik ikon Gembok di bilah URL, ubah Kamera ke "Izinkan", lalu refresh.', 'error');
             } else {
-                this.updateCameraStatus('Kamera Tidak Ditemukan', 'offline');
+                this.setCameraUnavailableState(
+                    'Kamera Tidak Ditemukan',
+                    'Kamera tidak ditemukan',
+                    'Kamera Tidak Ditemukan',
+                    'Kamera tidak dapat diakses dari perangkat ini. Gunakan Token Manual 6 Karakter (F2) di bawah ini untuk check-in.'
+                );
             }
         }
     }
@@ -193,6 +251,13 @@ class KasirScanner {
         if (this.isScanning) {
             return;
         }
+
+        const frame = document.getElementById('scanner-viewfinder-frame');
+        const laser = document.getElementById('scanner-laser');
+        const hints = document.getElementById('scanner-overlay-hints');
+        if (frame) frame.classList.remove('hidden');
+        if (laser) laser.classList.remove('hidden');
+        if (hints) hints.classList.remove('hidden');
 
         try {
             if (!this.html5QrCode) {

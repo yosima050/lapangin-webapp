@@ -22,7 +22,7 @@
 <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
 
     {{-- Breadcrumb --}}
-    <nav class="flex items-center gap-2 text-xs text-gray-500 mb-6 font-medium">
+    <nav class="flex items-center gap-2 text-xs text-gray-600 mb-6 font-medium">
         <a href="{{ route('home') }}" class="hover:text-[#1a146b] flex items-center gap-1">
             <x-lucide-house class="w-4 h-4 shrink-0" />
             <span>Beranda</span>
@@ -42,7 +42,7 @@
             <h1 class="text-2xl sm:text-3xl font-headline font-black text-[#0b1c30] tracking-tight">
                 Ketentuan Layanan &amp; Tata Tertib LapangIn
             </h1>
-            <p class="text-xs text-gray-400 mt-1">Terakhir diperbarui: 29 Oktober 2026</p>
+            <p class="text-xs text-gray-600 mt-1">Terakhir diperbarui: 29 Oktober 2026</p>
         </header>
 
         <section class="space-y-4 text-xs sm:text-sm text-gray-600 leading-relaxed">
@@ -57,7 +57,7 @@
             </p>
             <ul class="list-disc list-inside space-y-1 ml-2 text-gray-600">
                 <li><strong>Lapangan Futsal Vinyl &amp; Interlock:</strong> Wajib menggunakan sepatu futsal dengan sol karet non-marking (tanpa stud / pul tajam). Dilarang keras menggunakan sepatu sepak bola outdoor bersol stud/spikes.</li>
-                <li><strong>Badminton Court:</strong> Wajib menggunakan sepatu badminton sol karet mentah (*gum sole*) yang bersih dan tidak meninggalkan jejak hitam.</li>
+                <li><strong>Badminton Court:</strong> Wajib menggunakan sepatu badminton sol karet mentah (<em>gum sole</em>) yang bersih dan tidak meninggalkan jejak hitam.</li>
                 <li><strong>Mini Soccer Turf:</strong> Menggunakan sepatu sol TF (turf) atau karet lembut.</li>
             </ul>
 
@@ -83,7 +83,7 @@
                 @endif
                 <span>{{ $legalBackLabel }}</span>
             </a>
-            <a href="{{ route('kebijakan.privasi') }}" class="text-xs font-bold text-gray-500 hover:text-gray-900">
+            <a href="{{ route('kebijakan.privasi') }}" class="text-xs font-bold text-gray-600 hover:text-gray-900">
                 Baca Kebijakan Privasi &rarr;
             </a>
         </footer>

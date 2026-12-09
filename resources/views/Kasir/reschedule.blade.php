@@ -14,6 +14,7 @@
 
 <div class="w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col gap-6" x-data="{
     activeTab: 'pending',
+    searchQuery: '',
     approvalNote: 'Jadwal baru disetujui kasir. Silakan gunakan E-Tiket dengan QR Code yang telah diperbarui di pintu akses lapangan.',
     setRejectPreset(reason) {
         this.approvalNote = 'Mohon maaf permohonan reschedule ditolak karena: ' + reason;
@@ -150,7 +151,9 @@
         <div class="flex items-center gap-2">
             <div class="relative">
                 <x-lucide-search class="absolute left-3 top-1/2 -translate-y-1/2 text-[#474651] w-4 h-4 shrink-0" />
-                <input type="text" placeholder="Cari nama pemesan..."
+                <input type="text"
+                       x-model="searchQuery"
+                       placeholder="Cari nama pemesan / lapangan..."
                        class="pl-9 pr-3 py-1.5 rounded-xl bg-[#eff4ff] text-xs text-[#0b1c30] font-bold border border-[#e5eeff] outline-none focus:bg-white focus:ring-1 focus:ring-[#1a146b] transition-all">
             </div>
         </div>
@@ -174,16 +177,28 @@
                     $itemDp = (float) $item->jadwal?->transaksis->where('status', 'berhasil')->sum('jumlah');
                     $itemCourt = $item->jadwal?->lapangan?->nama ?? 'Lapangan Olahraga';
 
-                    // Cek selisih jam ke jadwal awal
+                    // Cek selisih jam ke jadwal awal (aturan venue minimal 24 jam sebelum kickoff)
                     $jadwalAwalDate = $item->jadwal?->tanggal;
                     $jamMulaiAwal = $item->jadwal?->jam_mulai;
-                    $isValid12Jam = true;
-                    if ($jadwalAwalDate && $jamMulaiAwal) {
-                        $startTime = \Carbon\Carbon::parse($jadwalAwalDate->format('Y-m-d') . ' ' . $jamMulaiAwal);
-                        $isValid12Jam = now()->diffInHours($startTime, false) >= 12;
+                    $timeBadgeText = 'Selesai diproses';
+                    $timeBadgeClass = 'text-[#474651]';
+                    if ($item->status === 'diajukan' && $jadwalAwalDate && $jamMulaiAwal) {
+                        $startTime = \Carbon\Carbon::parse($jadwalAwalDate->format('Y-m-d') . ' ' . substr((string) $jamMulaiAwal, 0, 5), 'Asia/Jakarta');
+                        $hoursLeft = now('Asia/Jakarta')->diffInHours($startTime, false);
+                        if ($hoursLeft < 0) {
+                            $timeBadgeText = 'Jadwal Sudah Lewat';
+                            $timeBadgeClass = 'text-[#ba1a1a]';
+                        } elseif ($hoursLeft < 24) {
+                            $timeBadgeText = 'Kurang dari 24 Jam';
+                            $timeBadgeClass = 'text-[#ba1a1a]';
+                        } else {
+                            $timeBadgeText = 'Valid ≥ 24 Jam';
+                            $timeBadgeClass = 'text-[#416900]';
+                        }
                     }
+                    $searchHaystack = strtolower($itemCust . ' ' . $itemPhone . ' ' . $itemCourt);
                 @endphp
-                <div x-show="activeTab === 'all' || activeTab === '{{ $item->status === 'diajukan' ? 'pending' : ($item->status === 'disetujui' ? 'approved' : 'rejected') }}'">
+                <div x-show="(activeTab === 'all' || activeTab === '{{ $item->status === 'diajukan' ? 'pending' : ($item->status === 'disetujui' ? 'approved' : 'rejected') }}') && (!searchQuery.trim() || {{ Js::from($searchHaystack) }}.includes(searchQuery.toLowerCase().trim()))">
                     <a href="{{ route('kasir.reschedule', ['id' => $item->id]) }}"
                        class="relative bg-white p-5 rounded-2xl shadow-sm border-2 {{ $isItemActive ? 'border-[#acf847]' : 'border-[#e5eeff] hover:border-[#1a146b]' }} flex flex-col gap-4 transition-all block">
                         @if ($isItemActive)
@@ -198,8 +213,8 @@
                                 <x-lucide-clock class="w-4 h-4 shrink-0" />
                                 <span>{{ $item->created_at ? $item->created_at->diffForHumans() : 'Baru saja' }}</span>
                                 <span>•</span>
-                                <span class="{{ $isValid12Jam ? 'text-[#416900]' : 'text-[#ba1a1a]' }} font-bold">
-                                    {{ $isValid12Jam ? 'Valid >12 Jam' : 'Kurang dari 12 Jam' }}
+                                <span class="{{ $timeBadgeClass }} font-bold">
+                                    {{ $timeBadgeText }}
                                 </span>
                             </div>
                         </div>
@@ -282,7 +297,27 @@
                     </div>
 
                     <!-- Green/Red Banner: Slot Availability Check from DB -->
-                    @if ($isSlotAvailable)
+                    @if ($isIdenticalSchedule)
+                        <div class="p-4 rounded-xl bg-[#ffdad6] border border-[#ffb4ab] flex items-center gap-3">
+                            <span class="w-8 h-8 rounded-full bg-[#ba1a1a] text-white flex items-center justify-center shrink-0">
+                                <x-lucide-alert-circle class="w-5 h-5 font-bold shrink-0" />
+                            </span>
+                            <div>
+                                <h3 class="text-xs font-bold text-[#ba1a1a]">Jadwal Pengganti Identik</h3>
+                                <p class="text-[11px] text-[#93000a]">Tanggal dan jam usulan baru sama persis dengan jadwal semula.</p>
+                            </div>
+                        </div>
+                    @elseif ($isTargetInPast)
+                        <div class="p-4 rounded-xl bg-[#ffdad6] border border-[#ffb4ab] flex items-center gap-3">
+                            <span class="w-8 h-8 rounded-full bg-[#ba1a1a] text-white flex items-center justify-center shrink-0">
+                                <x-lucide-alert-circle class="w-5 h-5 font-bold shrink-0" />
+                            </span>
+                            <div>
+                                <h3 class="text-xs font-bold text-[#ba1a1a]">Waktu Jadwal Tujuan Sudah Lewat</h3>
+                                <p class="text-[11px] text-[#93000a]">Slot tujuan sudah melewati waktu saat ini sehingga tidak dapat disetujui.</p>
+                            </div>
+                        </div>
+                    @elseif ($isSlotAvailable)
                         <div class="p-4 rounded-xl bg-[#acf847]/20 border border-[#acf847] flex items-center gap-3">
                             <span class="w-8 h-8 rounded-full bg-[#acf847] text-[#102000] flex items-center justify-center shrink-0">
                                 <x-lucide-check class="w-5 h-5 font-bold shrink-0" />
@@ -350,9 +385,9 @@
                                     class="px-2.5 py-1 rounded-lg bg-[#eff4ff] hover:bg-[#ffdad6] hover:text-[#ba1a1a] text-[11px] font-semibold text-[#474651] transition-colors border border-[#e5eeff]">
                                 Slot Bentrok
                             </button>
-                            <button type="button" @click="setRejectPreset('Kurang dari Batas Minimal 12 Jam')"
+                            <button type="button" @click="setRejectPreset('Kurang dari Batas Minimal 24 Jam')"
                                     class="px-2.5 py-1 rounded-lg bg-[#eff4ff] hover:bg-[#ffdad6] hover:text-[#ba1a1a] text-[11px] font-semibold text-[#474651] transition-colors border border-[#e5eeff]">
-                                &lt;12 Jam
+                                &lt;24 Jam
                             </button>
                             <button type="button" @click="setRejectPreset('Pemeliharaan / Maintenance Lapangan')"
                                     class="px-2.5 py-1 rounded-lg bg-[#eff4ff] hover:bg-[#ffdad6] hover:text-[#ba1a1a] text-[11px] font-semibold text-[#474651] transition-colors border border-[#e5eeff]">
@@ -368,15 +403,16 @@
                                 @csrf
                                 <input type="hidden" name="catatan" :value="approvalNote">
                                 <button type="submit"
-                                        class="w-full py-3.5 px-4 rounded-xl bg-[#1a146b] hover:bg-[#312e81] text-white font-headline font-bold text-xs flex items-center justify-center gap-2 shadow-md transition-all active:scale-95 cursor-pointer">
-                                    <x-lucide-circle-check class="w-5 h-5 text-[#acf847] shrink-0" />
-                                    <span>Setujui Reschedule &amp; Re-issue E-Tiket</span>
+                                        @disabled(! $canApprove)
+                                        class="w-full py-3.5 px-4 rounded-xl font-headline font-bold text-xs flex items-center justify-center gap-2 transition-all {{ $canApprove ? 'bg-[#1a146b] hover:bg-[#312e81] text-white shadow-md active:scale-95 cursor-pointer' : 'bg-gray-200 text-gray-500 cursor-not-allowed shadow-none' }}">
+                                    <x-lucide-circle-check class="w-5 h-5 shrink-0 {{ $canApprove ? 'text-[#acf847]' : 'text-gray-400' }}" />
+                                    <span>{{ $canApprove ? 'Setujui Reschedule & Re-issue E-Tiket' : 'Tidak Dapat Disetujui (Slot Bermasalah)' }}</span>
                                 </button>
                             </form>
 
                             <form method="POST" action="{{ route('kasir.reschedule.reject', $currentReschedule->id) }}">
                                 @csrf
-                                <input type="hidden" name="catatan" :value="approvalNote">
+                                <input type="hidden" name="alasan" :value="approvalNote">
                                 <button type="submit"
                                         class="w-full py-2.5 px-4 rounded-xl border border-[#ba1a1a] text-[#ba1a1a] hover:bg-[#ffdad6] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
                                     <x-lucide-x class="w-4 h-4 shrink-0" />

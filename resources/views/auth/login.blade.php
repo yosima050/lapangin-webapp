@@ -120,7 +120,7 @@
                 </h1>
 
                 <p class="mt-4 text-base text-gray-600 leading-relaxed max-w-lg">
-                    Satu portal untuk reservasi mini soccer, padel, badminton, dan tenis di puluhan arena terverifikasi.
+                    Satu portal untuk reservasi futsal, basket, badminton, mini soccer, dan padel di arena terverifikasi.
                 </p>
 
                 {{-- Showcase Media Card --}}
@@ -156,7 +156,7 @@
                                     <path d="M8 9h8M12 5v8" stroke-dasharray="1 1" />
                                 </svg>
                             </span>
-                            <span class="w-7 h-7 rounded-full bg-[#acf847] border-2 border-white flex items-center justify-center text-[#102000] shadow-xs" title="Tenis">
+                            <span class="w-7 h-7 rounded-full bg-[#acf847] border-2 border-white flex items-center justify-center text-[#102000] shadow-xs" title="Basket &amp; Padel">
                                 <svg class="w-3.5 h-3.5 stroke-current fill-none" viewBox="0 0 24 24" stroke-width="1.8">
                                     <circle cx="12" cy="12" r="9" />
                                     <path d="M12 3a9 9 0 010 18M12 3a9 9 0 000 18" />
@@ -298,7 +298,7 @@
                                         name="password"
                                         required
                                         autocomplete="current-password"
-                                        placeholder="••••••••••••"
+                                        placeholder="Masukkan kata sandi"
                                         class="w-full pl-11 pr-11 py-3 bg-transparent text-sm text-gray-900 font-medium placeholder-gray-400 outline-none border-none focus:ring-0"
                                     >
                                     <button
@@ -322,12 +322,12 @@
 
                             {{-- Remember Me --}}
                             <div class="flex items-center pt-1">
-                                <label for="remember_me" class="inline-flex items-center gap-2 cursor-pointer">
+                                <label for="remember_me" class="inline-flex items-center gap-2.5 cursor-pointer">
                                     <input
                                         id="remember_me"
                                         type="checkbox"
                                         name="remember"
-                                        class="rounded border-gray-300 text-[#1a146b] shadow-xs focus:ring-[#acf847]"
+                                        class="w-4 h-4 rounded border-gray-300 text-[#1a146b] shadow-xs focus:ring-[#acf847]"
                                     >
                                     <span class="text-xs font-semibold text-gray-600">
                                         Ingat Saya di Perangkat Ini

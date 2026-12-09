@@ -194,12 +194,169 @@ class KasirAndAdminDynamicFlowTest extends TestCase
         ]);
 
         $responseReject = $this->actingAs($this->kasir)->post(route('kasir.reschedule.reject', $reschedule2->id), [
-            'catatan' => 'Slot bentrok',
+            'alasan' => 'Slot bentrok',
         ]);
 
         $responseReject->assertRedirect(route('kasir.reschedule'));
         $reschedule2->refresh();
         $this->assertSame('ditolak', $reschedule2->status);
+        $this->assertStringContainsString('Slot bentrok', (string) $reschedule2->jadwal->fresh()->catatan_kasir);
+    }
+
+    public function test_walkin_badminton_pricing_and_lpng_prefix_match_katalog(): void
+    {
+        $badminton = Lapangan::create([
+            'nama' => 'Badminton Court 1 & 2 (Karpet Yonex)',
+            'kategori' => 'Badminton',
+            'jam_buka' => '08:00:00',
+            'jam_tutup' => '23:00:00',
+        ]);
+
+        HargaMaster::create([
+            'lapangan_id' => $badminton->id,
+            'jenis_hari' => 'weekday',
+            'jam_mulai' => '08:00:00',
+            'jam_selesai' => '18:00:00',
+            'harga' => 60000,
+        ]);
+
+        HargaMaster::create([
+            'lapangan_id' => $badminton->id,
+            'jenis_hari' => 'weekend',
+            'jam_mulai' => '08:00:00',
+            'jam_selesai' => '18:00:00',
+            'harga' => 60000,
+        ]);
+
+        $tanggal = now()->next(\Carbon\Carbon::WEDNESDAY)->toDateString();
+
+        $this->actingAs($this->kasir)->post(route('kasir.walkin.store'), [
+            'nama_tamu' => 'Pelanggan Badminton',
+            'no_wa_tamu' => '081233339999',
+            'lapangan_id' => $badminton->id,
+            'tanggal' => $tanggal,
+            'jam_mulai' => '14:00',
+            'durasi' => 2,
+            'payType' => 'full',
+        ])->assertRedirect();
+
+        $jadwal = Jadwal::where('lapangan_id', $badminton->id)->firstOrFail();
+        $this->assertEquals(120000.0, (float) $jadwal->harga_disepakati);
+        $this->assertStringStartsWith('LPNG-', (string) $jadwal->kode_qr);
+        $this->assertSame(6, strlen((string) $jadwal->token_manual));
+
+        // Pastikan halaman jadwal menampilkan rasio okupansi berpenyebut dan tidak fallback lintas tanggal
+        $jadwalPage = $this->actingAs($this->kasir)->get(route('kasir.jadwal', ['tanggal' => $tanggal, 'lapangan_id' => $badminton->id]));
+        $jadwalPage->assertOk();
+        $jadwalPage->assertSee('2/');
+    }
+
+    public function test_kasir_transaksi_defaults_to_today_shift_and_supports_all_period(): void
+    {
+        $oldJadwal = Jadwal::create([
+            'lapangan_id' => $this->lapangan->id,
+            'nama_tamu' => 'Tamu Oktober',
+            'no_wa_tamu' => '081200001111',
+            'tanggal' => now()->subDays(15)->toDateString(),
+            'jam_mulai' => '10:00:00',
+            'jam_selesai' => '11:00:00',
+            'harga_disepakati' => 120000,
+            'biaya_layanan' => 0,
+            'sewa_rompi' => 0,
+            'sewa_bola' => 0,
+            'denda_pembatalan' => 0,
+            'status_pembayaran' => 'lunas_kasir',
+            'status' => 'terverifikasi',
+            'created_at' => now()->subDays(15),
+        ]);
+
+        Transaksi::create([
+            'jadwal_id' => $oldJadwal->id,
+            'order_id' => 'LPNG-OLD-001',
+            'jenis' => 'full',
+            'jumlah' => 120000,
+            'metode' => 'tunai',
+            'status' => 'berhasil',
+            'dibayar_pada' => now()->subDays(15),
+        ]);
+
+        $todayJadwal = Jadwal::create([
+            'lapangan_id' => $this->lapangan->id,
+            'nama_tamu' => 'Tamu Hari Ini',
+            'no_wa_tamu' => '081200002222',
+            'tanggal' => now('Asia/Jakarta')->toDateString(),
+            'jam_mulai' => '16:00:00',
+            'jam_selesai' => '17:00:00',
+            'harga_disepakati' => 120000,
+            'biaya_layanan' => 0,
+            'sewa_rompi' => 0,
+            'sewa_bola' => 0,
+            'denda_pembatalan' => 0,
+            'status_pembayaran' => 'lunas_kasir',
+            'status' => 'terverifikasi',
+            'created_at' => now('Asia/Jakarta'),
+        ]);
+
+        Transaksi::create([
+            'jadwal_id' => $todayJadwal->id,
+            'order_id' => 'LPNG-TODAY-001',
+            'jenis' => 'full',
+            'jumlah' => 120000,
+            'metode' => 'tunai',
+            'status' => 'berhasil',
+            'dibayar_pada' => now('Asia/Jakarta'),
+        ]);
+
+        $shiftResp = $this->actingAs($this->kasir)->get(route('kasir.transaksi'));
+        $shiftResp->assertOk();
+        $shiftResp->assertSee('Tamu Hari Ini');
+        $shiftResp->assertDontSee('Tamu Oktober');
+
+        $allResp = $this->actingAs($this->kasir)->get(route('kasir.transaksi', ['periode' => 'semua']));
+        $allResp->assertOk();
+        $allResp->assertSee('Tamu Hari Ini');
+        $allResp->assertSee('Tamu Oktober');
+    }
+
+    public function test_kasir_reschedule_blocks_identical_or_conflicting_approval(): void
+    {
+        $targetDate = now()->addDays(3)->toDateString();
+        $jadwal = Jadwal::create([
+            'lapangan_id' => $this->lapangan->id,
+            'nama_tamu' => 'Pemohon Identik',
+            'no_wa_tamu' => '081244445555',
+            'tanggal' => $targetDate,
+            'jam_mulai' => '10:00:00',
+            'jam_selesai' => '12:00:00',
+            'harga_disepakati' => 240000,
+            'biaya_layanan' => 0,
+            'sewa_rompi' => 0,
+            'sewa_bola' => 0,
+            'denda_pembatalan' => 0,
+            'status_pembayaran' => 'dp_terverifikasi',
+            'status' => 'terverifikasi',
+            'created_at' => now(),
+        ]);
+
+        $identicalReschedule = Reschedule::create([
+            'jadwal_id' => $jadwal->id,
+            'tanggal_baru' => $targetDate,
+            'jam_mulai_baru' => '10:00:00',
+            'jam_selesai_baru' => '12:00:00',
+            'status' => 'diajukan',
+            'alasan_pengajuan' => 'Uji identik',
+            'created_at' => now(),
+        ]);
+
+        $viewResp = $this->actingAs($this->kasir)->get(route('kasir.reschedule', ['id' => $identicalReschedule->id]));
+        $viewResp->assertOk();
+        $viewResp->assertSee('Jadwal Pengganti Identik');
+        $viewResp->assertSee('Tidak Dapat Disetujui');
+
+        $approveResp = $this->actingAs($this->kasir)
+            ->post(route('kasir.reschedule.approve', $identicalReschedule->id), ['catatan' => 'Paksa']);
+        $approveResp->assertSessionHasErrors('slot');
+        $this->assertSame('diajukan', $identicalReschedule->fresh()->status);
     }
 
     public function test_admin_can_store_new_kasir_account_dynamically(): void

@@ -86,21 +86,37 @@ class BookingRescheduleController extends Controller
         );
         $durasiJam = max(1, (int) round($mulaiCarbon->diffInMinutes($selesaiCarbon) / 60));
 
-        $jamBuka = Carbon::parse($lapangan->jam_buka ?? '08:00');
-        $jamTutup = Carbon::parse($lapangan->jam_tutup ?? '23:00');
+        $baseDate = Carbon::parse($tanggal)->startOfDay();
+        $jamBukaStr = substr((string) ($lapangan->jam_buka ?? '08:00'), 0, 5);
+        $jamTutupStr = substr((string) ($lapangan->jam_tutup ?? '23:00'), 0, 5);
+        $jamBuka = $baseDate->copy()->setTimeFromTimeString($jamBukaStr);
+        $jamTutup = in_array($jamTutupStr, ['24:00', '00:00'], true)
+            ? $baseDate->copy()->addDay()->startOfDay()
+            : $baseDate->copy()->setTimeFromTimeString($jamTutupStr);
+
+        $origDate = $jadwal->tanggal instanceof Carbon
+            ? $jadwal->tanggal->toDateString()
+            : substr((string) $jadwal->tanggal, 0, 10);
+        $origMulai = substr((string) $jadwal->jam_mulai, 0, 5);
+        $origSelesaiRaw = substr((string) $jadwal->jam_selesai, 0, 5);
+        $origSelesai = in_array($origSelesaiRaw, ['00:00', '24:00'], true) ? '24:00' : $origSelesaiRaw;
 
         $availableSlots = [];
 
         for ($curr = $jamBuka->copy(); $curr->copy()->addHours($durasiJam)->lte($jamTutup); $curr->addHour()) {
+            $slotEndCarbon = $curr->copy()->addHours($durasiJam);
             $slotMulai = $curr->format('H:i');
-            $slotSelesai = $curr->copy()->addHours($durasiJam)->format('H:i');
+            $slotSelesai = ($slotEndCarbon->gt($baseDate) && $slotEndCarbon->format('H:i') === '00:00')
+                ? '24:00'
+                : $slotEndCarbon->format('H:i');
 
             // Cek apakah slot berjarak minimal 24 jam dari waktu saat ini
             $slotDateTime = Carbon::parse($tanggal . ' ' . $slotMulai);
             $hoursUntilSlot = now()->diffInHours($slotDateTime, false);
             $isTooClose = $hoursUntilSlot < BookingAdjustmentService::H_MINUS_HOURS;
+            $isCurrentSlot = ($tanggal === $origDate && $slotMulai === $origMulai && $slotSelesai === $origSelesai);
 
-            $isAvailable = ! $isTooClose && $this->adjustmentService->checkSlotAvailability(
+            $isAvailable = ! $isTooClose && ! $isCurrentSlot && $this->adjustmentService->checkSlotAvailability(
                 $lapangan,
                 $tanggal,
                 $slotMulai,
@@ -114,6 +130,7 @@ class BookingRescheduleController extends Controller
                 'label' => "{$slotMulai} - {$slotSelesai} WIB ({$durasiJam} Jam)",
                 'is_available' => $isAvailable,
                 'is_too_close' => $isTooClose,
+                'is_current_slot' => $isCurrentSlot,
                 'hours_until_slot' => (int) $hoursUntilSlot,
             ];
         }
@@ -140,13 +157,34 @@ class BookingRescheduleController extends Controller
         $validated = $request->validate([
             'tanggal_baru' => 'required|date|after_or_equal:tomorrow',
             'jam_mulai_baru' => 'required|date_format:H:i',
-            'jam_selesai_baru' => 'required|date_format:H:i|after:jam_mulai_baru',
+            'jam_selesai_baru' => [
+                'required',
+                'regex:/^(?:[01]\d|2[0-3]):[0-5]\d$|^24:00$/',
+                function (string $attribute, mixed $value, \Closure $fail) use ($request): void {
+                    $start = (string) $request->input('jam_mulai_baru', '');
+                    if (! preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $start)) {
+                        return;
+                    }
+                    [$sh, $sm] = array_map('intval', explode(':', $start));
+                    $startMins = ($sh * 60) + $sm;
+                    $endStr = (string) $value;
+                    if (in_array($endStr, ['00:00', '24:00'], true)) {
+                        $endMins = 24 * 60;
+                    } else {
+                        [$eh, $em] = array_map('intval', explode(':', $endStr));
+                        $endMins = ($eh * 60) + $em;
+                    }
+                    if ($endMins <= $startMins) {
+                        $fail('Jam selesai harus lebih besar dari jam mulai.');
+                    }
+                },
+            ],
             'alasan_pengajuan' => 'required|string|min:5|max:1000',
         ], [
             'tanggal_baru.after_or_equal' => 'Tanggal jadwal baru minimal H+1 dari hari ini.',
             'jam_mulai_baru.required' => 'Jam mulai harus dipilih.',
             'jam_selesai_baru.required' => 'Jam selesai harus dipilih.',
-            'jam_selesai_baru.after' => 'Jam selesai harus lebih besar dari jam mulai.',
+            'jam_selesai_baru.regex' => 'Format jam selesai tidak valid.',
             'alasan_pengajuan.required' => 'Mohon sertakan alasan pengajuan perubahan jadwal.',
             'alasan_pengajuan.min' => 'Alasan pengajuan minimal 5 karakter.',
         ]);

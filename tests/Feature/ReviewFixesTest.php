@@ -150,17 +150,18 @@ class ReviewFixesTest extends TestCase
             'harga' => 150000,
         ]);
 
+        $testDate = Carbon::now('Asia/Jakarta')->next(Carbon::TUESDAY)->toDateString();
+        $unrelatedSpecialDate = Carbon::now('Asia/Jakarta')->next(Carbon::TUESDAY)->addWeeks(2)->toDateString();
+
         // Unrelated special date (in future) with cheap promo rate: 50,000
         HargaMaster::create([
             'lapangan_id' => $lapangan->id,
             'jenis_hari' => 'weekday',
-            'tanggal_khusus' => '2026-12-25',
+            'tanggal_khusus' => $unrelatedSpecialDate,
             'jam_mulai' => '08:00',
             'jam_selesai' => '22:00',
             'harga' => 50000,
         ]);
-
-        $testDate = Carbon::now()->next(Carbon::TUESDAY)->toDateString();
 
         $response = $this->get(route('katalog.index', ['tanggal' => $testDate]));
         $response->assertStatus(200);
@@ -210,7 +211,7 @@ class ReviewFixesTest extends TestCase
             'harga' => 100000,
         ]);
 
-        $specialDate = '2026-11-20';
+        $specialDate = Carbon::now('Asia/Jakarta')->next(Carbon::WEDNESDAY)->toDateString();
 
         // Special date rate: 180,000 replaces regular rate for full operating hours
         HargaMaster::create([

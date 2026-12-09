@@ -21,7 +21,37 @@
 
     {{-- Form Card --}}
     <div class="bg-white rounded-2xl border border-[#e5eeff] shadow-sm p-8">
-        <form action="{{ route('admin.lapangan.store') }}" method="POST" enctype="multipart/form-data" class="space-y-8">
+        <form action="{{ route('admin.lapangan.store') }}"
+              method="POST"
+              enctype="multipart/form-data"
+              class="space-y-8"
+              x-data="{
+                  jamBuka: {{ Js::from(old('jam_buka', '08:00')) }},
+                  jamTutup: {{ Js::from(old('jam_tutup', '23:00')) }},
+                  toMinutes(t, isEnd = false) {
+                      if (!t) return 0;
+                      const s = String(t).slice(0, 5);
+                      if (isEnd && (s === '00:00' || s === '24:00')) return 1440;
+                      const parts = s.split(':').map(Number);
+                      return ((parts[0] || 0) * 60) + (parts[1] || 0);
+                  },
+                  get canSplitNight() {
+                      return this.toMinutes(this.jamBuka, false) < 1080 && this.toMinutes(this.jamTutup, true) > 1080;
+                  },
+                  get isNightOnly() {
+                      return this.toMinutes(this.jamBuka, false) >= 1080;
+                  },
+                  get primaryRangeLabel() {
+                      const start = this.jamBuka || '08:00';
+                      const end = this.jamTutup || '23:00';
+                      if (this.canSplitNight) return 'Tarif Reguler (' + start + ' – 18:00)';
+                      if (this.isNightOnly) return 'Tarif Malam (' + start + ' – ' + end + ')';
+                      return 'Tarif Operasional (' + start + ' – ' + end + ')';
+                  },
+                  get nightRangeLabel() {
+                      return 'Tarif Malam (18:00 – ' + (this.jamTutup || '23:00') + ')';
+                  }
+              }">
             @csrf
 
             {{-- Bagian 1: Data Utama Lapangan --}}
@@ -69,6 +99,7 @@
                                 id="jam_buka"
                                 name="jam_buka"
                                 :value="old('jam_buka', '08:00')"
+                                x-model="jamBuka"
                                 :required="true"
                                 size="sm"
                             />
@@ -85,6 +116,7 @@
                                 id="jam_tutup"
                                 name="jam_tutup"
                                 :value="old('jam_tutup', '23:00')"
+                                x-model="jamTutup"
                                 :required="true"
                                 size="sm"
                             />
@@ -133,11 +165,15 @@
 
             {{-- Bagian 2: Manajemen Tarif Dasar (Harga Master) --}}
             <div>
-                <div class="border-b border-[#eff4ff] pb-3 flex items-center justify-between">
+                <div class="border-b border-[#eff4ff] pb-3 flex flex-wrap items-center justify-between gap-2">
                     <h2 class="text-base font-headline font-extrabold text-[#0b1c30] flex items-center gap-2">
                         <x-lucide-banknote class="w-5 h-5 text-[#1a146b] shrink-0" />
                         <span>Tarif Dasar (Harga Master)</span>
                     </h2>
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#eff4ff] border border-[#dce9ff] text-[11px] font-mono font-bold text-[#1a146b]">
+                        <x-lucide-clock class="w-3.5 h-3.5 shrink-0" />
+                        <span x-text="jamBuka + ' – ' + jamTutup + ' WIB'">{{ old('jam_buka', '08:00') }} – {{ old('jam_tutup', '23:00') }} WIB</span>
+                    </span>
                 </div>
 
                 <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
@@ -152,7 +188,7 @@
 
                         <div>
                             <label for="harga_weekday" class="block font-bold text-[#0b1c30] text-[11px] mb-1">
-                                Tarif Pagi – Siang (07:00 – 18:00) <span class="text-[#ba1a1a]">*</span>
+                                <span x-text="primaryRangeLabel">Tarif Reguler ({{ old('jam_buka', '08:00') }} – 18:00)</span> <span class="text-[#ba1a1a]">*</span>
                             </label>
                             <div class="relative">
                                 <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-xs font-bold text-[#474651]">Rp</span>
@@ -165,21 +201,25 @@
                             @enderror
                         </div>
 
-                        <div>
+                        <div x-show="canSplitNight" x-transition>
                             <label for="harga_weekday_malam" class="block font-bold text-[#0b1c30] text-[11px] mb-1">
-                                Tarif Malam (18:00 – 24:00) <span class="text-[10px] text-[#474651] font-normal">(Opsional)</span>
+                                <span x-text="nightRangeLabel">Tarif Malam (18:00 – {{ old('jam_tutup', '23:00') }})</span> <span class="text-[10px] text-[#474651] font-normal">(Opsional)</span>
                             </label>
                             <div class="relative">
                                 <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-xs font-bold text-[#474651]">Rp</span>
-                                <input type="number" name="harga_weekday_malam" id="harga_weekday_malam" value="{{ old('harga_weekday_malam', 190000) }}" min="0"
+                                <input type="number" name="harga_weekday_malam" id="harga_weekday_malam" value="{{ old('harga_weekday_malam', 190000) }}" min="0" :disabled="!canSplitNight"
                                        placeholder="190000"
                                        class="w-full pl-11 pr-4 py-2.5 rounded-xl bg-white border border-[#dce9ff] text-xs font-bold text-[#0b1c30] focus:ring-2 focus:ring-[#acf847] outline-none transition @error('harga_weekday_malam') border-[#ba1a1a] @enderror">
                             </div>
-                            <p class="text-[10px] text-[#474651] mt-1">Jika dikosongkan, tarif malam akan otomatis mengikuti tarif pagi.</p>
+                            <p class="text-[10px] text-[#474651] mt-1">Jika dikosongkan, tarif malam akan otomatis mengikuti tarif sesi sebelumnya.</p>
                             @error('harga_weekday_malam')
                                 <p class="text-xs text-[#ba1a1a] mt-1 font-medium">{{ $message }}</p>
                             @enderror
                         </div>
+
+                        <p x-show="!canSplitNight" x-cloak class="text-[11px] text-[#474651] leading-relaxed">
+                            Seluruh jam operasional (<span class="font-mono font-semibold text-[#0b1c30]" x-text="jamBuka + ' – ' + jamTutup + ' WIB'"></span>) menggunakan tarif di atas.
+                        </p>
                     </div>
 
                     {{-- Tarif Weekend --}}
@@ -192,7 +232,7 @@
 
                         <div>
                             <label for="harga_weekend" class="block font-bold text-[#0b1c30] text-[11px] mb-1">
-                                Tarif Pagi – Siang (07:00 – 18:00) <span class="text-[#ba1a1a]">*</span>
+                                <span x-text="primaryRangeLabel">Tarif Reguler ({{ old('jam_buka', '08:00') }} – 18:00)</span> <span class="text-[#ba1a1a]">*</span>
                             </label>
                             <div class="relative">
                                 <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-xs font-bold text-[#474651]">Rp</span>
@@ -205,21 +245,25 @@
                             @enderror
                         </div>
 
-                        <div>
+                        <div x-show="canSplitNight" x-transition>
                             <label for="harga_weekend_malam" class="block font-bold text-[#0b1c30] text-[11px] mb-1">
-                                Tarif Malam (18:00 – 24:00) <span class="text-[10px] text-[#474651] font-normal">(Opsional)</span>
+                                <span x-text="nightRangeLabel">Tarif Malam (18:00 – {{ old('jam_tutup', '23:00') }})</span> <span class="text-[10px] text-[#474651] font-normal">(Opsional)</span>
                             </label>
                             <div class="relative">
                                 <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-xs font-bold text-[#474651]">Rp</span>
-                                <input type="number" name="harga_weekend_malam" id="harga_weekend_malam" value="{{ old('harga_weekend_malam', 215000) }}" min="0"
+                                <input type="number" name="harga_weekend_malam" id="harga_weekend_malam" value="{{ old('harga_weekend_malam', 215000) }}" min="0" :disabled="!canSplitNight"
                                        placeholder="215000"
                                        class="w-full pl-11 pr-4 py-2.5 rounded-xl bg-white border border-[#dce9ff] text-xs font-bold text-[#0b1c30] focus:ring-2 focus:ring-[#acf847] outline-none transition @error('harga_weekend_malam') border-[#ba1a1a] @enderror">
                             </div>
-                            <p class="text-[10px] text-[#474651] mt-1">Jika dikosongkan, tarif malam akan otomatis mengikuti tarif pagi.</p>
+                            <p class="text-[10px] text-[#474651] mt-1">Jika dikosongkan, tarif malam akan otomatis mengikuti tarif sesi sebelumnya.</p>
                             @error('harga_weekend_malam')
                                 <p class="text-xs text-[#ba1a1a] mt-1 font-medium">{{ $message }}</p>
                             @enderror
                         </div>
+
+                        <p x-show="!canSplitNight" x-cloak class="text-[11px] text-[#474651] leading-relaxed">
+                            Seluruh jam operasional (<span class="font-mono font-semibold text-[#0b1c30]" x-text="jamBuka + ' – ' + jamTutup + ' WIB'"></span>) menggunakan tarif di atas.
+                        </p>
                     </div>
 
                 </div>

@@ -32,7 +32,9 @@
 
                 {{-- Foto Lapangan --}}
                 <div class="bg-[#eff4ff] h-64 md:h-auto min-h-[240px]">
-                    <img src="{{ $lapangan->foto_url }}" alt="{{ $lapangan->nama }}" class="w-full h-full object-cover">
+                    <img src="{{ $lapangan->foto_url }}" alt="{{ $lapangan->nama }}"
+                         onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name={{ urlencode($lapangan->nama) }}&background=1a146b&color=acf847&size=512';"
+                         class="w-full h-full object-cover">
                 </div>
 
                 {{-- Metadata --}}

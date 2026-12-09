@@ -255,6 +255,9 @@
                                 <span class="inline-flex items-center gap-1 text-emerald-700">
                                     <span class="h-2 w-2 rounded-full bg-emerald-500"></span> Tersedia
                                 </span>
+                                <span class="inline-flex items-center gap-1 text-indigo-800">
+                                    <span class="h-2 w-2 rounded-full bg-indigo-500"></span> Jadwal Saat Ini
+                                </span>
                                 <span class="inline-flex items-center gap-1 text-amber-700">
                                     <span class="h-2 w-2 rounded-full bg-amber-400"></span> Mepet (&lt; 24 Jam)
                                 </span>
@@ -288,17 +291,18 @@
                                             @click="selectSlot(slot)"
                                             :disabled="!slot.is_available"
                                             :class="{
-                                                'border-[#1a146b] bg-[#1a146b] text-white ring-2 ring-[#acf847] shadow-md': jamMulai === slot.jam_mulai,
-                                                'border-emerald-200 bg-emerald-50/50 hover:bg-emerald-100/60 text-emerald-950': slot.is_available && jamMulai !== slot.jam_mulai,
-                                                'border-amber-200 bg-amber-50/60 text-amber-800 cursor-not-allowed opacity-75': !slot.is_available && slot.is_too_close,
-                                                'border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed opacity-60': !slot.is_available && !slot.is_too_close
+                                                'border-[#1a146b] bg-[#1a146b] text-white ring-2 ring-[#acf847] shadow-md cursor-pointer': jamMulai === slot.jam_mulai,
+                                                'border-emerald-200 bg-emerald-50/50 hover:bg-emerald-100/60 text-emerald-950 cursor-pointer': slot.is_available && jamMulai !== slot.jam_mulai,
+                                                'border-indigo-300 bg-indigo-50/80 text-indigo-900 cursor-not-allowed opacity-85': !slot.is_available && slot.is_current_slot,
+                                                'border-amber-200 bg-amber-50/60 text-amber-800 cursor-not-allowed opacity-75': !slot.is_available && !slot.is_current_slot && slot.is_too_close,
+                                                'border-gray-200 bg-gray-100 text-gray-500 cursor-not-allowed opacity-65': !slot.is_available && !slot.is_current_slot && !slot.is_too_close
                                             }"
-                                            class="relative flex flex-col items-center justify-center p-3 rounded-xl border text-center transition cursor-pointer">
+                                            class="relative flex flex-col items-center justify-center p-3 rounded-xl border text-center transition">
                                         
                                         <span class="text-xs font-extrabold" x-text="slot.jam_mulai + ' - ' + slot.jam_selesai"></span>
                                         <span class="text-[10px] mt-1 font-semibold"
-                                              :class="jamMulai === slot.jam_mulai ? 'text-[#acf847]' : (slot.is_available ? 'text-emerald-700' : (slot.is_too_close ? 'text-amber-700' : 'text-gray-600'))"
-                                              x-text="slot.is_available ? (jamMulai === slot.jam_mulai ? 'Terpilih' : 'Tersedia') : (slot.is_too_close ? 'Mepet (<24 Jam)' : 'Terisi')">
+                                              :class="jamMulai === slot.jam_mulai ? 'text-[#acf847]' : (slot.is_available ? 'text-emerald-700' : (slot.is_current_slot ? 'text-indigo-700 font-bold' : (slot.is_too_close ? 'text-amber-700' : 'text-gray-600')))"
+                                              x-text="slot.is_available ? (jamMulai === slot.jam_mulai ? 'Terpilih' : 'Tersedia') : (slot.is_current_slot ? 'Jadwal Saat Ini' : (slot.is_too_close ? 'Mepet (<24 Jam)' : 'Terisi'))">
                                         </span>
                                     </button>
                                 </template>

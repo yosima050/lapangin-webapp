@@ -3,28 +3,77 @@
 @section('title', 'Jadwal Lapangan & Booking Walk-in - LapangIn')
 
 @section('content')
+@php
+    $activeJadwalCount = $jadwals->reject->isCancelled()->count();
+    $cancelledJadwalCount = $jadwals->filter->isCancelled()->count();
+    $defaultCourtObj = $lapangans->firstWhere('id', $defaultWalkinCourtId) ?? $lapangans->first();
+    $defaultCourtRate = (float) ($courtSlotMaps[$defaultWalkinCourtId]['base_rate'] ?? 125000);
+@endphp
 <div class="w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col gap-6" x-data="{
-    filterCourt: '{{ $selectedCourtId }}',
+    filterCourt: {{ Js::from($selectedCourtId) }},
     customerName: '',
     whatsapp: '',
-    selectedCourtId: '{{ $lapangans->first()?->id }}',
-    selectedCourtName: '{{ $lapangans->first()?->nama }}',
-    startTime: '{{ $availableSlots[0] ?? '14:00' }}',
-   duration: 2,
-    ratePerHour: {{ (int) ($lapangans->first()?->hargaMasters->whereNull('tanggal_khusus')->where('jenis_hari', 'weekday')->first()?->harga ?? 120000) }},
+    timelineTab: 'aktif',
+    courtSlotMaps: {{ Js::from($courtSlotMaps) }},
+    selectedCourtId: {{ Js::from((string) ($defaultWalkinCourtId ?? '')) }},
+    selectedCourtName: {{ Js::from($defaultCourtObj?->nama ?? '') }},
+    startTime: {{ Js::from($availableSlots[0] ?? '14:00') }},
+    duration: 1,
+    ratePerHour: {{ (int) $defaultCourtRate }},
 
-    equipmentQty: @js($perlengkapans->mapWithKeys(fn ($item) => [$item->id => 0])),
-    equipmentPrices: @js($perlengkapans->mapWithKeys(fn ($item) => [$item->id => (float) $item->harga])),
+    equipmentQty: {{ Js::from($perlengkapans->mapWithKeys(fn ($item) => [$item->id => 0])) }},
+    equipmentPrices: {{ Js::from($perlengkapans->mapWithKeys(fn ($item) => [$item->id => (float) $item->harga])) }},
 
     payType: 'full',
 
+    get activeCourtSlots() {
+        return (this.courtSlotMaps[this.selectedCourtId]?.slots) || [];
+    },
+    get availableCourtSlots() {
+        return this.activeCourtSlots.filter(s => s.is_tersedia);
+    },
+    get endTime() {
+        const parts = String(this.startTime || '14:00').split(':').map(Number);
+        const h = Number.isFinite(parts[0]) ? parts[0] : 14;
+        const m = Number.isFinite(parts[1]) ? parts[1] : 0;
+        const endHour = (h + Number(this.duration || 1)) % 24;
+        return String(endHour).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+    },
     get equipmentTotal() {
         return Object.keys(this.equipmentQty).reduce((total, id) => {
             return total + (Number(this.equipmentQty[id]) || 0) * Number(this.equipmentPrices[id]);
         }, 0);
     },
     get courtFee() {
-        return this.ratePerHour * this.duration;
+        const court = this.courtSlotMaps[this.selectedCourtId];
+        const slots = court?.slots || [];
+        const baseRate = Number(court?.base_rate ?? this.ratePerHour ?? 125000);
+        const primeRate = Number(court?.prime_rate ?? baseRate);
+        const parts = String(this.startTime || '14:00').split(':').map(Number);
+        const startH = Number.isFinite(parts[0]) ? parts[0] : 14;
+        const startM = Number.isFinite(parts[1]) ? parts[1] : 0;
+        const dur = Math.max(1, Number(this.duration || 1));
+
+        let total = 0;
+        for (let i = 0; i < dur; i++) {
+            const hh = (startH + i) % 24;
+            const targetKey = String(hh).padStart(2, '0') + ':' + String(startM).padStart(2, '0');
+            const exactSlot = slots.find(s => s.jam_mulai === targetKey);
+            if (exactSlot) {
+                total += Number(exactSlot.harga);
+            } else {
+                const hourFallback = slots.find(s => String(s.jam_mulai).startsWith(String(hh).padStart(2, '0') + ':'));
+                if (hourFallback) {
+                    total += Number(hourFallback.harga);
+                } else {
+                    total += (hh >= 18 ? primeRate : baseRate);
+                }
+            }
+        }
+        return total;
+    },
+    get effectiveHourlyRate() {
+        return Math.round(this.courtFee / Math.max(1, Number(this.duration || 1)));
     },
     get totalFee() {
         return this.courtFee + this.equipmentTotal;
@@ -36,12 +85,16 @@
         return new Intl.NumberFormat('id-ID').format(val);
     },
     selectCourt(courtId, courtName, rate) {
-        this.selectedCourtId = courtId;
+        this.selectedCourtId = String(courtId);
         this.selectedCourtName = courtName;
         this.ratePerHour = rate;
+        const avail = this.availableCourtSlots;
+        if (avail.length > 0 && !avail.some(s => s.jam_mulai === this.startTime)) {
+            this.startTime = avail[0].jam_mulai;
+        }
     },
     selectSlot(courtId, courtName, time, rate) {
-        this.selectedCourtId = courtId;
+        this.selectedCourtId = String(courtId);
         this.selectedCourtName = courtName;
         this.startTime = time;
         this.ratePerHour = rate;
@@ -116,8 +169,8 @@
 
         <div class="flex items-center gap-3 px-4 py-2 bg-[#eff4ff] rounded-xl border border-[#dce9ff] shrink-0">
             <div class="flex flex-col">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-[#474651]">OKUPANSI HARI INI</span>
-                <span class="text-xs font-extrabold text-[#1a146b]">{{ $occupancyRate }}% Terisi ({{ $occupancyCount }} Slot)</span>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-[#474651]">OKUPANSI TANGGAL INI</span>
+                <span class="text-xs font-extrabold text-[#1a146b]">{{ $occupancyRate }}% Terisi ({{ $occupancyCount }}/{{ $totalDailySlots }} Slot)</span>
             </div>
             <div class="w-16 h-2 bg-[#dce9ff] rounded-full overflow-hidden">
                 <div class="bg-[#acf847] h-full" style="width: {{ min(100, $occupancyRate) }}%;"></div>
@@ -155,16 +208,40 @@
         <!-- LEFT: Real Schedule Timeline from Database (7 cols) -->
         <div class="xl:col-span-7 flex flex-col gap-4">
 
+            @if ($jadwals->isNotEmpty())
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-white px-4 py-2.5 rounded-2xl border border-[#e5eeff] shadow-2xs">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">Timeline Reservasi:</span>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" @click="timelineTab = 'aktif'"
+                                :class="timelineTab === 'aktif' ? 'bg-[#1a146b] text-white font-bold shadow-xs' : 'bg-[#eff4ff] text-[#474651] hover:bg-[#dce9ff] font-semibold'"
+                                class="px-3 py-1.5 rounded-xl text-[11px] transition cursor-pointer">
+                            Aktif ({{ $activeJadwalCount }})
+                        </button>
+                        <button type="button" @click="timelineTab = 'dibatalkan'"
+                                :class="timelineTab === 'dibatalkan' ? 'bg-[#ba1a1a] text-white font-bold shadow-xs' : 'bg-[#eff4ff] text-[#474651] hover:bg-[#ffdad6] font-semibold'"
+                                class="px-3 py-1.5 rounded-xl text-[11px] transition cursor-pointer">
+                            Dibatalkan ({{ $cancelledJadwalCount }})
+                        </button>
+                        <button type="button" @click="timelineTab = 'semua'"
+                                :class="timelineTab === 'semua' ? 'bg-[#1a146b] text-white font-bold shadow-xs' : 'bg-[#eff4ff] text-[#474651] hover:bg-[#dce9ff] font-semibold'"
+                                class="px-3 py-1.5 rounded-xl text-[11px] transition cursor-pointer">
+                            Semua ({{ $jadwals->count() }})
+                        </button>
+                    </div>
+                </div>
+            @endif
+
             @forelse ($jadwals as $jadwal)
                 @php
-                    $isCancelled = in_array($jadwal->status, ['dibatalkan', 'cancelled', 'rejected']);
+                    $isCancelled = $jadwal->isCancelled();
                     $isLunas = $jadwal->status_pembayaran === 'lunas_online' || $jadwal->status_pembayaran === 'lunas_kasir';
                     $isDp = $jadwal->status_pembayaran === 'dp_terverifikasi';
                     $dpPaid = (float) $jadwal->transaksis->where('status', 'berhasil')->sum('jumlah');
                     $sisaTagihan = max(0, (float)$jadwal->harga_disepakati - $dpPaid);
                     $namaPenyewa = $jadwal->pelanggan->nama ?? $jadwal->nama_tamu ?? 'Penyewa Terdaftar';
                 @endphp
-                <div class="bg-white p-5 rounded-2xl shadow-sm border {{ $isCancelled ? 'border-2 border-red-300 bg-red-50/40' : ($isDp ? 'border-2 border-[#f59e0b]/40' : 'border-[#e5eeff]') }} flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div x-show="timelineTab === 'semua' || (timelineTab === 'aktif' && {{ $isCancelled ? 'false' : 'true' }}) || (timelineTab === 'dibatalkan' && {{ $isCancelled ? 'true' : 'false' }})"
+                     class="bg-white p-5 rounded-2xl shadow-sm border {{ $isCancelled ? 'border-2 border-red-300 bg-red-50/40' : ($isDp ? 'border-2 border-[#f59e0b]/40' : 'border-[#e5eeff]') }} flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div class="flex items-center gap-4">
                         <div class="flex flex-col items-center justify-center w-24 py-2 px-1 {{ $isCancelled ? 'bg-red-100 text-red-900' : 'bg-[#eff4ff]' }} rounded-xl shrink-0">
                             <span class="text-lg font-headline font-extrabold {{ $isCancelled ? 'text-red-700 line-through' : 'text-[#0b1c30]' }} tracking-tight">
@@ -237,26 +314,34 @@
                 </div>
             @endforelse
 
-            <!-- Dynamic Available Slots Pickers from Database -->
-            @if (!empty($availableSlots))
-                <div class="mt-2 flex flex-col gap-2">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">SLOT KOSONG TERSEDIA HARI INI:</span>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                        @foreach ($availableSlots as $slotTime)
-                            @php
-                                $firstCourt = $lapangans->first();
-                                $firstRate = $firstCourt?->hargaMasters->whereNull('tanggal_khusus')->where('jenis_hari', 'weekday')->first()?->harga ?? 120000;
-                            @endphp
-                            <button type="button" @click="selectSlot('{{ $firstCourt?->id }}', '{{ $firstCourt?->nama }}', '{{ $slotTime }}', {{ (int)$firstRate }})"
-                                    class="p-3 rounded-xl bg-white hover:bg-[#acf847]/20 border border-[#e5eeff] hover:border-[#acf847] text-left transition-all group cursor-pointer shadow-xs">
-                                <span class="text-[10px] font-bold text-[#416900] block">TERSEDIA</span>
-                                <span class="text-sm font-headline font-black text-[#0b1c30] group-hover:text-[#1a146b]">{{ $slotTime }}</span>
-                                <span class="text-[10px] text-[#474651] block mt-0.5">Pilih Slot →</span>
-                            </button>
-                        @endforeach
-                    </div>
+            <!-- Dynamic Available Slots Pickers from JadwalService -->
+            <div class="mt-2 flex flex-col gap-2">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">
+                        SLOT KOSONG TERSEDIA (<span class="text-[#1a146b]" x-text="selectedCourtName"></span>):
+                    </span>
+                    <span class="text-[11px] font-bold text-[#416900]" x-text="availableCourtSlots.length + ' Slot'"></span>
                 </div>
-            @endif
+                <div x-show="availableCourtSlots.length > 0" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <template x-for="slot in availableCourtSlots" :key="slot.jam_mulai">
+                        <button type="button"
+                                @click="selectSlot(selectedCourtId, selectedCourtName, slot.jam_mulai, slot.harga)"
+                                :class="startTime === slot.jam_mulai ? 'bg-[#1a146b] text-white border-[#1a146b] shadow-md' : 'bg-white hover:bg-[#acf847]/20 border-[#e5eeff] hover:border-[#acf847] text-[#0b1c30]'"
+                                class="p-3 rounded-xl border text-left transition-all group cursor-pointer shadow-xs">
+                            <span class="text-[10px] font-bold block"
+                                  :class="startTime === slot.jam_mulai ? 'text-[#acf847]' : 'text-[#416900]'"
+                                  x-text="startTime === slot.jam_mulai ? 'DIPILIH' : 'TERSEDIA'"></span>
+                            <span class="text-sm font-headline font-black block" x-text="slot.jam_mulai + ' – ' + slot.jam_selesai"></span>
+                            <span class="text-[10px] block mt-0.5"
+                                  :class="startTime === slot.jam_mulai ? 'text-white/85' : 'text-[#474651]'"
+                                  x-text="'Rp ' + formatRupiah(slot.harga) + '/jam'"></span>
+                        </button>
+                    </template>
+                </div>
+                <div x-show="availableCourtSlots.length === 0" x-cloak class="p-4 rounded-xl bg-white border border-[#e5eeff] text-xs text-[#474651]">
+                    Tidak ada slot tersisa yang belum lewat atau masih kosong untuk lapangan ini pada tanggal terpilih.
+                </div>
+            </div>
 
         </div>
 
@@ -309,8 +394,8 @@
 
                     <!-- Pilihan Lapangan (Custom Dropdown LapangIn) -->
                     @php
-                        $walkinCourts = $lapangans->map(function ($lap) {
-                            $courtRate = (int) ($lap->hargaMasters->whereNull('tanggal_khusus')->where('jenis_hari', 'weekday')->first()?->harga ?? 120000);
+                        $walkinCourts = $lapangans->map(function ($lap) use ($courtSlotMaps) {
+                            $courtRate = (int) ($courtSlotMaps[(string) $lap->id]['base_rate'] ?? 125000);
                             return [
                                 'id' => (string) $lap->id,
                                 'nama' => $lap->nama,
@@ -319,7 +404,7 @@
                             ];
                         })->values()->all();
                     @endphp
-                    <div class="flex flex-col gap-1.5 relative" x-data="{ courtOpen: false, courts: @js($walkinCourts) }" @click.outside="courtOpen = false" @keydown.escape.window="courtOpen = false">
+                    <div class="flex flex-col gap-1.5 relative" x-data="{ courtOpen: false, courts: {{ Js::from($walkinCourts) }} }" @click.outside="courtOpen = false" @keydown.escape.window="courtOpen = false">
                         <label for="walkin_lapangan_id" class="text-xs font-bold text-[#0b1c30]">Pilihan Lapangan</label>
                         <input type="hidden" id="walkin_lapangan_id" name="lapangan_id" :value="selectedCourtId">
                         <button type="button"
@@ -446,11 +531,16 @@
 <!-- Cost Summary Box -->
 <div class="rounded-xl border border-[#dce9ff] bg-[#eff4ff] p-4 flex flex-col gap-3">
 
+    <div class="flex items-center justify-between gap-2 pb-2 border-b border-[#dce9ff] text-[11px] font-bold text-[#1a146b]">
+        <span class="truncate" x-text="selectedCourtName || 'Lapangan'"></span>
+        <span class="font-mono shrink-0" x-text="startTime + ' – ' + endTime + ' WIB'"></span>
+    </div>
+
     <!-- Biaya Sewa Lapangan -->
     <div class="flex items-center justify-between gap-3 text-xs text-[#474651]">
         <span>
             Biaya Sewa Lapangan
-            (<span x-text="duration"></span> Jam)
+            (<span x-text="duration"></span> Jam × Rp <span x-text="formatRupiah(effectiveHourlyRate)"></span>)
         </span>
         <span class="shrink-0 font-bold text-[#0b1c30]">
             Rp <span x-text="formatRupiah(courtFee)"></span>

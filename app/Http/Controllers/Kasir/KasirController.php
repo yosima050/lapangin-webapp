@@ -12,6 +12,7 @@ use App\Models\DetailSewaPerlengkapan;
 use App\Models\HargaKhusus;
 use App\Services\BookingAdjustmentService;
 use App\Services\GuestAccountProvisioner;
+use App\Services\JadwalService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -735,19 +736,20 @@ class KasirController extends Controller
         return redirect()->route('kasir.struk', $jadwal->id)->with('success', $successMessage);
     }
 
-    public function jadwal(Request $request): View
+    public function jadwal(Request $request, JadwalService $jadwalService): View
     {
-        $selectedDate = $request->input(
-            'tanggal',
-            now()->toDateString()
-        );
+        $todayWib = Carbon::now('Asia/Jakarta')->toDateString();
+        $selectedDate = (string) ($request->input('tanggal') ?: $todayWib);
+        $selectedCourtId = (string) $request->input('lapangan_id', 'all');
 
-        $selectedCourtId = $request->input('lapangan_id', 'all');
+        $lapangans = Lapangan::with('hargaMasters')
+            ->where('is_active', true)
+            ->orderBy('nama')
+            ->get();
 
-        $lapangans = Lapangan::with('hargaMasters')->get();
         $perlengkapans = Perlengkapan::where('is_active', true)
-        ->orderBy('nama')
-        ->get();
+            ->orderBy('nama')
+            ->get();
 
         $jadwalsQuery = Jadwal::with([
             'lapangan',
@@ -755,10 +757,7 @@ class KasirController extends Controller
             'transaksis',
         ])->whereDate('tanggal', $selectedDate);
 
-        if (
-            $selectedCourtId !== 'all'
-            && ! empty($selectedCourtId)
-        ) {
+        if ($selectedCourtId !== 'all' && $selectedCourtId !== '') {
             $jadwalsQuery->where('lapangan_id', $selectedCourtId);
         }
 
@@ -766,48 +765,57 @@ class KasirController extends Controller
             ->orderBy('jam_mulai')
             ->get();
 
-        if ($jadwals->isEmpty()) {
-            $jadwals = Jadwal::with([
-                'lapangan',
-                'pelanggan',
-                'transaksis',
-            ])
-                ->orderBy('tanggal')
-                ->orderBy('jam_mulai')
-                ->take(6)
-                ->get();
-        }
+        $bulkSlotData = $jadwalService->getBulkSlotStatus($lapangans, $selectedDate);
 
-        $totalDailySlots = 14;
-        $occupancyCount = $jadwals->reject->isCancelled()->count();
+        $scopeLapangans = ($selectedCourtId !== 'all' && $selectedCourtId !== '')
+            ? $lapangans->where('id', $selectedCourtId)
+            : $lapangans;
 
-        $occupancyRate = round(
-            ($occupancyCount / $totalDailySlots) * 100
-        );
-
-        $bookedHours = $jadwals
-            ->reject->isCancelled()
-            ->map(fn ($jadwal) => substr($jadwal->jam_mulai, 0, 5))
-            ->toArray();
-
-        $availableSlots = [];
-
-        $operatingHours = [
-            '08:00',
-            '10:00',
-            '12:00',
-            '14:00',
-            '16:00',
-            '18:00',
-            '20:00',
-            '22:00',
-        ];
-
-        foreach ($operatingHours as $hour) {
-            if (! in_array($hour, $bookedHours, true)) {
-                $availableSlots[] = $hour;
+        $totalDailySlots = 0;
+        $occupancyCount = 0;
+        foreach ($scopeLapangans as $lap) {
+            $slots = $bulkSlotData[(string) $lap->id]['slots'] ?? [];
+            $totalDailySlots += count($slots);
+            foreach ($slots as $slot) {
+                if (($slot['status'] ?? 'tersedia') !== 'tersedia' && ($slot['status'] ?? '') !== 'lewat_jam') {
+                    $occupancyCount++;
+                }
             }
         }
+
+        $occupancyRate = $totalDailySlots > 0
+            ? (int) round(($occupancyCount / $totalDailySlots) * 100)
+            : 0;
+
+        $courtSlotMaps = [];
+        foreach ($lapangans as $lap) {
+            $slotData = $bulkSlotData[(string) $lap->id] ?? [];
+            $courtSlotMaps[(string) $lap->id] = [
+                'id' => (string) $lap->id,
+                'nama' => $lap->nama,
+                'kategori' => $lap->kategori,
+                'base_rate' => (float) ($slotData['base_rate'] ?? 125000),
+                'prime_rate' => (float) ($slotData['prime_rate'] ?? ($slotData['base_rate'] ?? 125000)),
+                'slots' => collect($slotData['slots'] ?? [])->map(fn ($s) => [
+                    'jam_mulai' => $s['jam_mulai'],
+                    'jam_selesai' => $s['jam_selesai'],
+                    'harga' => (float) $s['harga'],
+                    'is_tersedia' => (bool) $s['is_tersedia'],
+                    'status' => $s['status'],
+                ])->values()->all(),
+            ];
+        }
+
+        $defaultWalkinCourt = ($selectedCourtId !== 'all' && $selectedCourtId !== '')
+            ? ($lapangans->firstWhere('id', $selectedCourtId) ?? $lapangans->first())
+            : $lapangans->first();
+        $defaultWalkinCourtId = $defaultWalkinCourt ? (string) $defaultWalkinCourt->id : '';
+
+        $availableSlots = collect($courtSlotMaps[$defaultWalkinCourtId]['slots'] ?? [])
+            ->where('is_tersedia', true)
+            ->pluck('jam_mulai')
+            ->values()
+            ->all();
 
         return view('Kasir.jadwal', compact(
             'lapangans',
@@ -818,7 +826,9 @@ class KasirController extends Controller
             'occupancyRate',
             'occupancyCount',
             'totalDailySlots',
-            'availableSlots'
+            'availableSlots',
+            'courtSlotMaps',
+            'defaultWalkinCourtId'
         ));
     }
 
@@ -957,20 +967,13 @@ for ($i = 0; $i < $durasi; $i++) {
         if ($legacyCustomPrice) {
             $rate = (float) $legacyCustomPrice->harga;
         } else {
-            $defaultPrice = $lapangan->hargaMasters
-                ->filter(function ($hm) use (
-                    $jenisHari,
-                    $baseDate,
-                    $slotStart,
-                    $slotEnd
-                ) {
-                    if (
-                        $hm->tanggal_khusus !== null
-                        || $hm->jenis_hari !== $jenisHari
-                    ) {
-                        return false;
-                    }
+            $mastersJenisHari = $lapangan->hargaMasters
+                ->whereNull('tanggal_khusus')
+                ->where('jenis_hari', $jenisHari);
 
+            $defaultPrice = $mastersJenisHari
+                ->sortByDesc(fn ($hm) => $hm->jam_mulai ?: '00:00:00')
+                ->first(function ($hm) use ($baseDate, $slotStart, $slotEnd) {
                     $matchesStart = true;
                     if (! empty($hm->jam_mulai)) {
                         $hmMulai = $baseDate->copy()->setTimeFromTimeString(
@@ -982,23 +985,25 @@ for ($i = 0; $i < $durasi; $i++) {
                     $matchesEnd = true;
                     if (! empty($hm->jam_selesai)) {
                         $jamSelesaiMaster = substr($hm->jam_selesai, 0, 5);
-                        $hmSelesai = in_array(
-                            $jamSelesaiMaster,
-                            ['24:00', '00:00'],
-                            true
-                        )
+                        $hmSelesai = in_array($jamSelesaiMaster, ['24:00', '00:00'], true)
                             ? $baseDate->copy()->addDay()->startOfDay()
-                            : $baseDate->copy()->setTimeFromTimeString(
-                                $jamSelesaiMaster
-                            );
+                            : $baseDate->copy()->setTimeFromTimeString($jamSelesaiMaster);
                         $matchesEnd = $slotEnd->lte($hmSelesai);
                     }
 
                     return $matchesStart && $matchesEnd;
-                })
-                ->first();
+                });
 
-            $rate = (float) ($defaultPrice?->harga ?? 150000);
+            if ($defaultPrice) {
+                $rate = (float) $defaultPrice->harga;
+            } else {
+                $nightMaster = $mastersJenisHari->first(fn ($hm) => ! empty($hm->jam_mulai) && substr($hm->jam_mulai, 0, 2) >= '18');
+                $dayMaster = $mastersJenisHari->first(fn ($hm) => empty($hm->jam_mulai) || substr($hm->jam_mulai, 0, 2) < '18')
+                    ?? $mastersJenisHari->first();
+                $fallbackDay = (float) ($dayMaster?->harga ?? ($jenisHari === 'weekend' ? 175000 : 125000));
+                $fallbackNight = (float) ($nightMaster?->harga ?? $fallbackDay);
+                $rate = (int) $slotStart->format('H') >= 18 ? $fallbackNight : $fallbackDay;
+            }
         }
     }
 
@@ -1067,6 +1072,10 @@ for ($i = 0; $i < $durasi; $i++) {
     ) {
         $payFull = $validated['payType'] === 'full';
 
+        do {
+            $tokenManual = strtoupper(Str::random(6));
+        } while (Jadwal::where('token_manual', $tokenManual)->exists());
+
         $jadwal = Jadwal::create([
             'lapangan_id' => $lapangan->id,
             'pelanggan_id' => $pelangganTamu->id,
@@ -1081,11 +1090,11 @@ for ($i = 0; $i < $durasi; $i++) {
                 ? 'lunas_kasir'
                 : 'dp_terverifikasi',
             'status' => 'terverifikasi',
-            'kode_qr' => 'LPGN-'
+            'kode_qr' => 'LPNG-WLK-'
                 . now()->format('Ymd')
                 . '-'
                 . strtoupper(Str::random(8)),
-            'token_manual' => strtoupper(Str::random(6)),
+            'token_manual' => $tokenManual,
             'sewa_rompi' => 0,
             'sewa_bola' => 0,
             'denda_pembatalan' => 0,
@@ -1104,8 +1113,12 @@ for ($i = 0; $i < $durasi; $i++) {
             ? $totalTarif
             : ($totalTarif * 0.5);
 
+        $walkinOrderId = 'LPNG-WLK-' . now()->format('Ymd') . '-' . strtoupper(Str::random(6));
+
         Transaksi::create([
             'jadwal_id' => $jadwal->id,
+            'order_id' => $walkinOrderId,
+            'referensi_midtrans' => $walkinOrderId,
             'jenis' => $payFull ? 'full' : 'dp',
             'jumlah' => $bayarNominal,
             'metode' => 'tunai',
@@ -1130,7 +1143,7 @@ for ($i = 0; $i < $durasi; $i++) {
     );
 }
 
-    public function reschedule(Request $request): View
+    public function reschedule(Request $request, BookingAdjustmentService $adjustmentService): View
     {
         $lapangans = Lapangan::with('hargaMasters')->get();
 
@@ -1157,28 +1170,40 @@ for ($i = 0; $i < $durasi; $i++) {
             );
 
         $isSlotAvailable = true;
+        $isIdenticalSchedule = false;
+        $isTargetInPast = false;
+        $canApprove = false;
         $tarifSesiBaru = 0;
         $selisihBiaya = 0;
 
         if ($selectedReschedule) {
-            $conflictCount = Jadwal::where(
-                'lapangan_id',
-                $selectedReschedule->jadwal?->lapangan_id
-            )
-                ->where('id', '!=', $selectedReschedule->jadwal_id)
-                ->whereDate('tanggal', $selectedReschedule->tanggal_baru)
-                ->where(function ($query) use ($selectedReschedule) {
-                    $query->whereBetween('jam_mulai', [
-                        $selectedReschedule->jam_mulai_baru,
-                        $selectedReschedule->jam_selesai_baru,
-                    ])->orWhereBetween('jam_selesai', [
-                        $selectedReschedule->jam_mulai_baru,
-                        $selectedReschedule->jam_selesai_baru,
-                    ]);
-                })
-                ->count();
+            $origDate = $selectedReschedule->jadwal?->tanggal?->toDateString();
+            $newDateStr = $selectedReschedule->tanggal_baru?->toDateString();
 
-            $isSlotAvailable = $conflictCount === 0;
+            $isIdenticalSchedule = $origDate !== null
+                && $newDateStr !== null
+                && $origDate === $newDateStr
+                && substr((string) $selectedReschedule->jadwal?->jam_mulai, 0, 5) === substr((string) $selectedReschedule->jam_mulai_baru, 0, 5)
+                && substr((string) $selectedReschedule->jadwal?->jam_selesai, 0, 5) === substr((string) $selectedReschedule->jam_selesai_baru, 0, 5);
+
+            $isTargetInPast = $newDateStr
+                ? Carbon::parse($newDateStr . ' ' . substr((string) $selectedReschedule->jam_mulai_baru, 0, 5), 'Asia/Jakarta')->isPast()
+                : false;
+
+            $isSlotAvailable = ($selectedReschedule->jadwal && $newDateStr)
+                ? $adjustmentService->checkSlotAvailability(
+                    $selectedReschedule->jadwal->lapangan_id,
+                    $newDateStr,
+                    $selectedReschedule->jam_mulai_baru,
+                    $selectedReschedule->jam_selesai_baru,
+                    $selectedReschedule->jadwal_id
+                )
+                : false;
+
+            $canApprove = $selectedReschedule->status === 'diajukan'
+                && $isSlotAvailable
+                && ! $isIdenticalSchedule
+                && ! $isTargetInPast;
 
             $court = $selectedReschedule->jadwal?->lapangan;
 
@@ -1366,6 +1391,9 @@ for ($i = 0; $i < $durasi; $i++) {
             'rejectedCount',
             'totalPengajuan',
             'isSlotAvailable',
+            'isIdenticalSchedule',
+            'isTargetInPast',
+            'canApprove',
             'tarifSesiBaru',
             'selisihBiaya',
             'totalDailySlots'
@@ -1410,9 +1438,11 @@ for ($i = 0; $i < $durasi; $i++) {
             ?? $reschedule->jadwal?->nama_tamu
             ?? 'Penyewa';
 
+        $rejectReason = trim((string) ($request->input('alasan') ?: $request->input('catatan') ?: 'Ditolak oleh kasir arena'));
+
         $adjustmentService->rejectReschedule(
             $reschedule,
-            $request->input('alasan', 'Ditolak oleh kasir arena')
+            $rejectReason
         );
 
         return redirect()->route('kasir.reschedule')
@@ -1423,27 +1453,35 @@ for ($i = 0; $i < $durasi; $i++) {
             );
     }
 
-    public function transaksi(): View
+    public function transaksi(Request $request): View
     {
         $lapangans = Lapangan::all();
+        $periode = (string) $request->input('periode', 'hari_ini');
+        if (! in_array($periode, ['hari_ini', '7_hari', 'semua'], true)) {
+            $periode = 'hari_ini';
+        }
 
-        // Hanya tampilkan transaksi yang berhasil (penerimaan kas valid untuk rekonsiliasi)
-        $transaksis = Transaksi::with([
+        $todayWib = Carbon::now('Asia/Jakarta');
+        $shiftDateLabel = $todayWib->locale('id')->translatedFormat('d M Y');
+
+        $query = Transaksi::with([
             'jadwal.lapangan',
             'jadwal.pelanggan',
-        ])
-            ->where('status', 'berhasil')
+        ])->where('status', 'berhasil');
+
+        if ($periode === 'hari_ini') {
+            $query->whereDate('dibayar_pada', $todayWib->toDateString());
+        } elseif ($periode === '7_hari') {
+            $query->where('dibayar_pada', '>=', $todayWib->copy()->subDays(6)->startOfDay());
+        }
+
+        // Hanya tampilkan transaksi yang berhasil pada periode shift terpilih
+        $transaksis = $query
             ->orderByRaw('dibayar_pada DESC NULLS LAST')
             ->get();
 
-        $totalTunai = Transaksi::where('metode', 'tunai')
-            ->where('status', 'berhasil')
-            ->sum('jumlah');
-
-        $totalNonTunai = Transaksi::where('metode', 'online')
-            ->where('status', 'berhasil')
-            ->sum('jumlah');
-
+        $totalTunai = (float) $transaksis->where('metode', 'tunai')->sum('jumlah');
+        $totalNonTunai = (float) $transaksis->where('metode', '!=', 'tunai')->sum('jumlah');
         $totalOmset = $totalTunai + $totalNonTunai;
         $totalTransaksi = $transaksis->count();
 
@@ -1453,7 +1491,9 @@ for ($i = 0; $i < $durasi; $i++) {
             'totalTunai',
             'totalNonTunai',
             'totalOmset',
-            'totalTransaksi'
+            'totalTransaksi',
+            'periode',
+            'shiftDateLabel'
         ));
     }
 }

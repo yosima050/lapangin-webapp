@@ -438,10 +438,22 @@
                                     {{ $lapangan->nama }}
                                 </h1>
 
-                                <p class="text-[11px] sm:text-xs text-gray-600 mt-1 sm:mt-1.5 flex items-start sm:items-center gap-1.5 leading-relaxed">
-                                    <x-lucide-map-pin class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-400 shrink-0 mt-0.5 sm:mt-0" />
-                                    <span class="line-clamp-2 sm:line-clamp-none">{{ $lapangan->deskripsi ?: 'Arena futsal, badminton, dan multisport resmi dengan standar pencahayaan turnamen.' }}</span>
-                                </p>
+                                @php
+                                    $venueDeskripsi = $lapangan->deskripsi ?: 'Arena futsal, badminton, dan multisport resmi dengan standar pencahayaan turnamen.';
+                                    $isLongDeskripsi = mb_strlen($venueDeskripsi) > 90;
+                                @endphp
+                                <div x-data="{ descExpanded: false }" class="text-[11px] sm:text-xs text-gray-600 mt-1 sm:mt-1.5 flex items-start gap-1.5 leading-relaxed">
+                                    <x-lucide-map-pin class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-500 shrink-0 mt-0.5" />
+                                    <div>
+                                        <span :class="descExpanded ? '' : 'line-clamp-2 sm:line-clamp-none'">{{ $venueDeskripsi }}</span>
+                                        @if ($isLongDeskripsi)
+                                            <button type="button"
+                                                    @click="descExpanded = !descExpanded"
+                                                    class="sm:hidden inline-block mt-0.5 text-[11px] font-bold text-[#1a146b] hover:underline cursor-pointer"
+                                                    x-text="descExpanded ? 'Ringkas' : 'Selengkapnya'"></button>
+                                        @endif
+                                    </div>
+                                </div>
 
                                 {{-- Hidden pricing metadata for automated test assertions (KatalogSyncAndApiTest) --}}
                                 <div class="sr-only" aria-hidden="true">
@@ -624,8 +636,8 @@
                         <div class="flex items-center justify-between gap-2 mb-3 sm:mb-3.5">
                             <div class="flex items-center gap-2 min-w-0">
                                 <span class="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-[#416900] shrink-0"></span>
-                                <h3 class="text-xs sm:text-sm font-bold text-[#0b1c30] truncate">Sesi Siang &amp; Sore</h3>
-                                <span class="hidden sm:inline text-xs text-gray-600 font-mono">13:00 – 17:00</span>
+                                <h3 class="text-xs sm:text-sm font-bold text-[#0b1c30] truncate">Sesi Pagi – Sore</h3>
+                                <span class="hidden sm:inline text-xs text-gray-600 font-mono" x-text="slotsSiang.length ? (slotsSiang[0].jam_mulai.substring(0, 5) + ' – ' + slotsSiang[slotsSiang.length - 1].jam_selesai.substring(0, 5)) : ''"></span>
                             </div>
                             <span class="text-[11px] sm:text-xs font-bold text-gray-600 shrink-0 whitespace-nowrap" x-text="formatRp(baseRate) + ' / jam'"></span>
                         </div>
@@ -642,7 +654,7 @@
                                                 <span class="font-headline font-black text-xs sm:text-sm tracking-tight" x-text="slot.jam_mulai.substring(0, 5)"></span>
                                                 <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full" :class="isSlotSelected(slot) ? 'bg-[#acf847]' : 'bg-[#416900]'"></span>
                                             </div>
-                                            <span class="text-[9px] sm:text-[10px]" :class="isSlotSelected(slot) ? 'text-white/80' : 'text-gray-600'" x-text="slot.jam_mulai.substring(0, 5) + ' - ' + slot.jam_selesai.substring(0, 5)"></span>
+                                            <span class="text-[9px] sm:text-[10px]" :class="isSlotSelected(slot) ? 'text-white/80' : 'text-gray-600'" x-text="'s/d ' + slot.jam_selesai.substring(0, 5)"></span>
                                             <template x-if="slot.is_harga_khusus">
                                                 <span class="text-[8px] sm:text-[9px] font-black px-1.5 py-0.5 rounded-md"
                                                       :class="isSlotSelected(slot) ? 'bg-amber-300 text-amber-950' : 'bg-amber-100 text-amber-800'"
@@ -662,7 +674,7 @@
                                                 <x-lucide-clock x-show="slot.status === 'lewat_jam'" class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
                                                 <x-lucide-lock x-show="slot.status !== 'lewat_jam'" class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
                                             </div>
-                                            <span class="text-[9px] sm:text-[10px] text-gray-600" x-text="slot.jam_mulai.substring(0, 5) + ' - ' + slot.jam_selesai.substring(0, 5)"></span>
+                                            <span class="text-[9px] sm:text-[10px] text-gray-600" x-text="'s/d ' + slot.jam_selesai.substring(0, 5)"></span>
                                             <span class="text-[9px] sm:text-[10px] font-semibold text-gray-600" x-text="slot.status === 'lewat_jam' ? 'Lewat Jam' : 'Terisi'"></span>
                                         </div>
                                     </template>
@@ -677,6 +689,7 @@
                             <div class="flex items-center gap-2 min-w-0">
                                 <span class="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-[#1a146b] shrink-0"></span>
                                 <h3 class="text-xs sm:text-sm font-bold text-[#0b1c30] truncate">Sesi Malam Prime Time</h3>
+                                <span class="hidden sm:inline text-xs text-gray-600 font-mono" x-text="slotsMalam.length ? (slotsMalam[0].jam_mulai.substring(0, 5) + ' – ' + slotsMalam[slotsMalam.length - 1].jam_selesai.substring(0, 5)) : ''"></span>
                             </div>
                             <span class="text-[11px] sm:text-xs font-bold text-[#1a146b] shrink-0 whitespace-nowrap" x-text="formatRp(primeRate) + ' / jam'"></span>
                         </div>
@@ -693,7 +706,7 @@
                                                 <span class="font-headline font-black text-xs sm:text-sm tracking-tight" x-text="slot.jam_mulai.substring(0, 5)"></span>
                                                 <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full" :class="isSlotSelected(slot) ? 'bg-[#acf847]' : 'bg-[#416900]'"></span>
                                             </div>
-                                            <span class="text-[9px] sm:text-[10px]" :class="isSlotSelected(slot) ? 'text-white/80' : 'text-gray-600'" x-text="slot.jam_mulai.substring(0, 5) + ' - ' + slot.jam_selesai.substring(0, 5)"></span>
+                                            <span class="text-[9px] sm:text-[10px]" :class="isSlotSelected(slot) ? 'text-white/80' : 'text-gray-600'" x-text="'s/d ' + slot.jam_selesai.substring(0, 5)"></span>
                                             <template x-if="slot.is_harga_khusus">
                                                 <span class="text-[8px] sm:text-[9px] font-black px-1.5 py-0.5 rounded-md"
                                                       :class="isSlotSelected(slot) ? 'bg-amber-300 text-amber-950' : 'bg-amber-100 text-amber-800'"
@@ -713,7 +726,7 @@
                                                 <x-lucide-clock x-show="slot.status === 'lewat_jam'" class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
                                                 <x-lucide-lock x-show="slot.status !== 'lewat_jam'" class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
                                             </div>
-                                            <span class="text-[9px] sm:text-[10px] text-gray-600" x-text="slot.jam_mulai.substring(0, 5) + ' - ' + slot.jam_selesai.substring(0, 5)"></span>
+                                            <span class="text-[9px] sm:text-[10px] text-gray-600" x-text="'s/d ' + slot.jam_selesai.substring(0, 5)"></span>
                                             <span class="text-[9px] sm:text-[10px] font-semibold text-gray-600" x-text="slot.status === 'lewat_jam' ? 'Lewat Jam' : 'Terisi'"></span>
                                         </div>
                                     </template>
@@ -1016,7 +1029,7 @@
                     {{-- Lock Reassurance Box --}}
                     <div class="p-3 rounded-2xl bg-gray-50 border border-gray-100 flex items-start gap-2.5 text-gray-600 text-[11px] leading-snug">
                         <x-lucide-clock-alert class="w-4 h-4 text-[#1a146b] shrink-0 mt-0.5" />
-                        <span>Slot otomatis terkunci aman selama 10 menit saat Anda menekan tombol Pesan Sekarang.</span>
+                        <span>Slot otomatis terkunci aman selama 10 menit saat Anda melanjutkan ke halaman pembayaran.</span>
                     </div>
 
                     {{-- Helpline Note --}}

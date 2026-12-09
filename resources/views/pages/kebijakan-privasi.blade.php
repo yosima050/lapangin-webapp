@@ -22,7 +22,7 @@
 <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
 
     {{-- Breadcrumb --}}
-    <nav class="flex items-center gap-2 text-xs text-gray-500 mb-6 font-medium">
+    <nav class="flex items-center gap-2 text-xs text-gray-600 mb-6 font-medium">
         <a href="{{ route('home') }}" class="hover:text-[#1a146b] flex items-center gap-1">
             <x-lucide-house class="w-4 h-4 shrink-0" />
             <span>Beranda</span>
@@ -42,7 +42,7 @@
             <h1 class="text-2xl sm:text-3xl font-headline font-black text-[#0b1c30] tracking-tight">
                 Kebijakan Privasi Pengguna LapangIn
             </h1>
-            <p class="text-xs text-gray-400 mt-1">Terakhir diperbarui: 29 Oktober 2026</p>
+            <p class="text-xs text-gray-600 mt-1">Terakhir diperbarui: 29 Oktober 2026</p>
         </header>
 
         <section class="space-y-4 text-xs sm:text-sm text-gray-600 leading-relaxed">
@@ -62,9 +62,9 @@
             </p>
             <ul class="list-disc list-inside space-y-1 ml-2 text-gray-600">
                 <li>Memproses reservasi lapangan dan menerbitkan E-Tiket QR Code resmi.</li>
-                <li>Menghubungkan riwayat pemesanan *walk-in* lama ke akun resmi baru Anda secara otomatis (*auto-claim*).</li>
+                <li>Menghubungkan riwayat pemesanan <em>walk-in</em> lama ke akun resmi baru Anda secara otomatis (<em>auto-claim</em>).</li>
                 <li>Verifikasi identitas pemesan saat check-in di kasir venue.</li>
-                <li>Memfasilitasi pengembalian dana atau penjadwalan ulang (*reschedule*) jika terjadi pembatalan.</li>
+                <li>Memfasilitasi pengembalian dana atau penjadwalan ulang (<em>reschedule</em>) jika terjadi pembatalan.</li>
             </ul>
 
             <h2 class="text-base font-headline font-bold text-[#0b1c30] pt-4 border-t border-gray-100">3. Keamanan Transaksi Finansial</h2>
@@ -87,7 +87,7 @@
                 @endif
                 <span>{{ $legalBackLabel }}</span>
             </a>
-            <a href="{{ route('syarat.ketentuan') }}" class="text-xs font-bold text-gray-500 hover:text-gray-900">
+            <a href="{{ route('syarat.ketentuan') }}" class="text-xs font-bold text-gray-600 hover:text-gray-900">
                 Baca Syarat &amp; Ketentuan &rarr;
             </a>
         </footer>
