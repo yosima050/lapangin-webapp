@@ -39,11 +39,37 @@
              return this.formatISO(dt.getFullYear(), dt.getMonth(), dt.getDate());
          },
 
+         matchesKategori(itemKat, selected) {
+             if (!selected || selected === 'Semua') return true;
+             const a = String(itemKat || '').toLowerCase();
+             const b = String(selected || '').toLowerCase();
+             return a === b || a.includes(b);
+         },
+
+         syncUrlParams() {
+             const url = new URL(window.location.href);
+             if (this.selectedKategori && this.selectedKategori !== 'Semua') {
+                 url.searchParams.set('kategori', this.selectedKategori);
+             } else {
+                 url.searchParams.delete('kategori');
+             }
+             if (this.selectedLapangan) {
+                 url.searchParams.set('lapangan_id', this.selectedLapangan);
+             } else {
+                 url.searchParams.delete('lapangan_id');
+             }
+             window.history.replaceState({}, '', url.toString());
+         },
+
          jadwalDateUrl(dateStr) {
              const url = new URL(this.jadwalBaseUrl, window.location.origin);
-             const current = new URLSearchParams(window.location.search);
-             current.forEach((v, k) => url.searchParams.set(k, v));
              url.searchParams.set('tanggal', dateStr);
+             if (this.selectedKategori && this.selectedKategori !== 'Semua') {
+                 url.searchParams.set('kategori', this.selectedKategori);
+             }
+             if (this.selectedLapangan) {
+                 url.searchParams.set('lapangan_id', this.selectedLapangan);
+             }
              return url.toString();
          },
 
@@ -96,8 +122,14 @@
                  this.clickedSlotKey = null;
                  this.isLoadingDate = false;
              });
-             this.$watch('selectedKategori', () => { this.currentPage = 1; });
-             this.$watch('selectedLapangan', () => { this.currentPage = 1; });
+             this.$watch('selectedKategori', () => {
+                 this.currentPage = 1;
+                 this.syncUrlParams();
+             });
+             this.$watch('selectedLapangan', () => {
+                 this.currentPage = 1;
+                 this.syncUrlParams();
+             });
              this.$watch('searchLapangan', () => { this.currentPage = 1; });
          },
 
@@ -184,7 +216,7 @@
 
          filterMatrix() {
              return this.matrix.filter(row => {
-                 const matchKategori = (this.selectedKategori === 'Semua' || !this.selectedKategori || row.lapangan.kategori === this.selectedKategori);
+                 const matchKategori = this.matchesKategori(row.lapangan.kategori, this.selectedKategori);
                  const matchLapangan = (!this.selectedLapangan || row.lapangan.id === this.selectedLapangan);
                  const matchSearch = (!this.searchLapangan.trim() || 
                      (row.lapangan.nama && row.lapangan.nama.toLowerCase().includes(this.searchLapangan.toLowerCase().trim())) ||
@@ -414,7 +446,7 @@
                                 <button
                                     type="button"
                                     @click="selectedKategori = '{{ $kat }}'"
-                                    :class="selectedKategori === '{{ $kat }}' ? 'bg-[#1a146b] text-white shadow-xs' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'"
+                                    :class="selectedKategori === '{{ $kat }}' || (selectedKategori !== 'Semua' && '{{ $kat }}'.toLowerCase().includes(selectedKategori.toLowerCase())) ? 'bg-[#1a146b] text-white shadow-xs' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'"
                                     class="px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer shrink-0 whitespace-nowrap"
                                 >
                                     {{ $kat }}

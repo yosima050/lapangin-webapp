@@ -19,6 +19,11 @@ class BookingAdjustmentService
     public const H_MINUS_HOURS = 24;
 
     /**
+     * Batas jam bebas penalti pembatalan (> H-3 / > 72 jam sebelum kickoff).
+     */
+    public const FREE_CANCEL_HOURS = 72;
+
+    /**
      * Mengecek kelayakan jadwal untuk pengajuan reschedule mandiri oleh pelanggan.
      *
      * @return array{
@@ -356,7 +361,23 @@ class BookingAdjustmentService
             ];
         }
 
-        // Kasus 2: Pembatalan terencana minimal 24 jam sebelumnya (>= H-24 Jam)
+        // Kasus 2: Pembatalan lebih dari 72 jam sebelum kickoff (> H-3) -> Bebas penalti (0%)
+        if ($hoursUntilKickoff > self::FREE_CANCEL_HOURS) {
+            return [
+                'hours_until_kickoff' => $hoursUntilKickoff,
+                'is_h_minus_24' => false,
+                'policy_rule' => 'over_72h',
+                'policy_badge' => 'Bebas Penalti (> H-3)',
+                'total_price' => $totalPrice,
+                'total_paid' => $totalPaid,
+                'penalty_percentage' => 0,
+                'penalty_amount' => 0.0,
+                'estimated_refund' => $totalPaid,
+                'policy_description' => 'Pembatalan dilakukan lebih dari 72 jam (> H-3) sebelum jadwal bermain. Sesuai kebijakan venue, pembatalan ini bebas biaya penalti (0%) dan estimasi pengembalian dana penuh: Rp ' . number_format($totalPaid, 0, ',', '.') . '.',
+            ];
+        }
+
+        // Kasus 3: Pembatalan terencana 24–72 jam sebelumnya (H-1 s/d H-3)
         // Dikenakan biaya penalti administrasi pelepasan slot 10%
         $adminFeePercentage = 10;
         $penaltyAmount = (float) round($totalPrice * ($adminFeePercentage / 100));
@@ -366,13 +387,13 @@ class BookingAdjustmentService
             'hours_until_kickoff' => $hoursUntilKickoff,
             'is_h_minus_24' => false,
             'policy_rule' => 'over_24h',
-            'policy_badge' => 'Refund Parsial (H >= 24 Jam)',
+            'policy_badge' => 'Refund Parsial (H-1 s/d H-3)',
             'total_price' => $totalPrice,
             'total_paid' => $totalPaid,
             'penalty_percentage' => $adminFeePercentage,
             'penalty_amount' => $penaltyAmount,
             'estimated_refund' => $estimatedRefund,
-            'policy_description' => 'Pembatalan memenuhi ketentuan minimal H-24 jam. Dikenakan biaya penalti administrasi pelepasan slot ' . $adminFeePercentage . '% (Rp ' . number_format($penaltyAmount, 0, ',', '.') . '), estimasi dana yang dapat dikembalikan: Rp ' . number_format($estimatedRefund, 0, ',', '.') . '.',
+            'policy_description' => 'Pembatalan dilakukan 24–72 jam (H-1 s/d H-3) sebelum jadwal bermain. Dikenakan biaya penalti administrasi pelepasan slot ' . $adminFeePercentage . '% (Rp ' . number_format($penaltyAmount, 0, ',', '.') . '), estimasi dana yang dapat dikembalikan: Rp ' . number_format($estimatedRefund, 0, ',', '.') . '.',
         ];
     }
 

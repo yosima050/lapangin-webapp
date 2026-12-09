@@ -213,7 +213,7 @@ class BookingAdjustmentServiceTest extends TestCase
         $jadwal = Jadwal::create([
             'lapangan_id' => $this->lapangan->id,
             'pelanggan_id' => $this->pelanggan->id,
-            'tanggal' => now()->addDays(3)->toDateString(),
+            'tanggal' => now()->addDays(2)->toDateString(),
             'jam_mulai' => '10:00:00',
             'jam_selesai' => '12:00:00',
             'harga_disepakati' => 200000,
@@ -243,6 +243,42 @@ class BookingAdjustmentServiceTest extends TestCase
         $this->assertEquals(20000.0, $penalty['penalty_amount']);
         // Total bayar 100.000 - denda 20.000 = refund 80.000
         $this->assertEquals(80000.0, $penalty['estimated_refund']);
+    }
+
+    public function test_auto_penalty_calculation_for_free_cancellation_over_72h(): void
+    {
+        $jadwal = Jadwal::create([
+            'lapangan_id' => $this->lapangan->id,
+            'pelanggan_id' => $this->pelanggan->id,
+            'tanggal' => now()->addDays(5)->toDateString(),
+            'jam_mulai' => '10:00:00',
+            'jam_selesai' => '12:00:00',
+            'harga_disepakati' => 200000,
+            'biaya_layanan' => 0,
+            'status_pembayaran' => 'dp_terverifikasi',
+            'status' => 'terverifikasi',
+            'sewa_rompi' => 0,
+            'sewa_bola' => 0,
+            'denda_pembatalan' => 0,
+            'created_at' => now(),
+        ]);
+
+        Transaksi::create([
+            'jadwal_id' => $jadwal->id,
+            'jenis' => 'dp',
+            'jumlah' => 100000,
+            'metode' => 'midtrans',
+            'status' => 'berhasil',
+            'dibayar_pada' => now(),
+        ]);
+
+        $penalty = $this->service->calculateCancellationPenalty($jadwal);
+
+        $this->assertEquals('over_72h', $penalty['policy_rule']);
+        $this->assertFalse($penalty['is_h_minus_24']);
+        $this->assertEquals(0, $penalty['penalty_percentage']);
+        $this->assertEquals(0.0, $penalty['penalty_amount']);
+        $this->assertEquals(100000.0, $penalty['estimated_refund']);
     }
 
     public function test_auto_penalty_calculation_for_sudden_cancellation_under_24h(): void

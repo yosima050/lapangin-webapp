@@ -430,13 +430,13 @@ class EndToEndBookingTest extends TestCase
         $this->assertEquals(60000, $jadwal->denda_pembatalan);
     }
 
-    /** UAT-CANCEL-02: Pembatalan ≥ 24 jam hanya penalti 10% administrasi */
+    /** UAT-CANCEL-02: Pembatalan 24–72 jam (H-1 s/d H-3) penalti 10% administrasi */
     public function test_cancellation_over_24h_applies_10_percent_admin_fee(): void
     {
         $jadwal = Jadwal::create([
             'lapangan_id'       => $this->lapangan->id,
             'pelanggan_id'      => $this->pelanggan->id,
-            'tanggal'           => now()->addDays(5)->toDateString(),
+            'tanggal'           => now()->addDays(2)->toDateString(),
             'jam_mulai'         => '09:00:00',
             'jam_selesai'       => '10:00:00',
             'harga_disepakati'  => 120000,
@@ -457,6 +457,35 @@ class EndToEndBookingTest extends TestCase
         $jadwal->refresh();
         $this->assertEquals('dibatalkan', $jadwal->status);
         $this->assertEquals(12000, $jadwal->denda_pembatalan);
+    }
+
+    /** UAT-CANCEL-03: Pembatalan > 72 jam (> H-3) bebas penalti (0%) */
+    public function test_cancellation_over_72h_is_free_of_penalty(): void
+    {
+        $jadwal = Jadwal::create([
+            'lapangan_id'       => $this->lapangan->id,
+            'pelanggan_id'      => $this->pelanggan->id,
+            'tanggal'           => now()->addDays(5)->toDateString(),
+            'jam_mulai'         => '09:00:00',
+            'jam_selesai'       => '10:00:00',
+            'harga_disepakati'  => 120000,
+            'biaya_layanan'     => 0,
+            'status'            => 'terverifikasi',
+            'status_pembayaran' => 'dp_terverifikasi',
+            'sewa_rompi'        => 0,
+            'sewa_bola'         => 0,
+            'denda_pembatalan'  => 0,
+            'created_at'        => now(),
+        ]);
+
+        $response = $this->actingAs($this->pelanggan)
+            ->post(route('pelanggan.booking.cancel', $jadwal->id), [
+                'alasan' => 'Reschedule jauh hari',
+            ]);
+
+        $jadwal->refresh();
+        $this->assertEquals('dibatalkan', $jadwal->status);
+        $this->assertEquals(0, $jadwal->denda_pembatalan);
     }
 
     // =========================================================================

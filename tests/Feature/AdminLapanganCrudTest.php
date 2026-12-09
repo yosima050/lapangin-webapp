@@ -436,4 +436,116 @@ class AdminLapanganCrudTest extends TestCase
             'harga' => 105000,
         ]);
     }
+
+    public function test_admin_dynamic_operating_hours_save_valid_master_price_ranges(): void
+    {
+        // 1. Buka dini hari (02:30 – 21:00) dengan tarif reguler & malam berbeda
+        $earlyRes = $this->actingAs($this->admin)->post(route('admin.lapangan.store'), [
+            'nama' => 'Arena Voli Dini Hari',
+            'kategori' => 'Voli',
+            'jam_buka' => '02:30',
+            'jam_tutup' => '21:00',
+            'harga_weekday' => 150000,
+            'harga_weekday_malam' => 190000,
+            'harga_weekend' => 175000,
+            'harga_weekend_malam' => 215000,
+        ]);
+        $earlyRes->assertRedirect(route('admin.lapangan.index'));
+
+        $earlyCourt = Lapangan::where('nama', 'Arena Voli Dini Hari')->firstOrFail();
+        $this->assertDatabaseHas('harga_masters', [
+            'lapangan_id' => $earlyCourt->id,
+            'jenis_hari' => 'weekday',
+            'jam_mulai' => '02:30:00',
+            'jam_selesai' => '18:00:00',
+            'harga' => 150000,
+        ]);
+        $this->assertDatabaseHas('harga_masters', [
+            'lapangan_id' => $earlyCourt->id,
+            'jenis_hari' => 'weekday',
+            'jam_mulai' => '18:00:00',
+            'jam_selesai' => '21:00:00',
+            'harga' => 190000,
+        ]);
+
+        $indexRes = $this->actingAs($this->admin)->get(route('admin.lapangan.index'));
+        $indexRes->assertOk();
+        $indexRes->assertSee('02:30 – 18:00');
+        $indexRes->assertSee('18:00 – 21:00');
+
+        // 2. Operasional siang saja (06:00 – 17:00) tidak boleh membuat baris malam 18:00–17:00
+        $dayOnlyRes = $this->actingAs($this->admin)->post(route('admin.lapangan.store'), [
+            'nama' => 'Arena Pagi Sore Only',
+            'kategori' => 'Badminton',
+            'jam_buka' => '06:00',
+            'jam_tutup' => '17:00',
+            'harga_weekday' => 90000,
+            'harga_weekday_malam' => 130000,
+            'harga_weekend' => 110000,
+            'harga_weekend_malam' => 140000,
+        ]);
+        $dayOnlyRes->assertRedirect(route('admin.lapangan.index'));
+
+        $dayOnlyCourt = Lapangan::where('nama', 'Arena Pagi Sore Only')->firstOrFail();
+        $this->assertDatabaseHas('harga_masters', [
+            'lapangan_id' => $dayOnlyCourt->id,
+            'jenis_hari' => 'weekday',
+            'jam_mulai' => '06:00:00',
+            'jam_selesai' => '17:00:00',
+            'harga' => 90000,
+        ]);
+        $this->assertDatabaseMissing('harga_masters', [
+            'lapangan_id' => $dayOnlyCourt->id,
+            'jam_mulai' => '18:00:00',
+        ]);
+
+        // 3. Operasional khusus malam (18:00 – 23:00) tidak boleh membuat baris 18:00–18:00
+        $nightOnlyRes = $this->actingAs($this->admin)->post(route('admin.lapangan.store'), [
+            'nama' => 'Arena Khusus Malam',
+            'kategori' => 'Futsal',
+            'jam_buka' => '18:00',
+            'jam_tutup' => '23:00',
+            'harga_weekday' => 180000,
+            'harga_weekday_malam' => 200000,
+            'harga_weekend' => 210000,
+            'harga_weekend_malam' => 240000,
+        ]);
+        $nightOnlyRes->assertRedirect(route('admin.lapangan.index'));
+
+        $nightOnlyCourt = Lapangan::where('nama', 'Arena Khusus Malam')->firstOrFail();
+        $this->assertDatabaseHas('harga_masters', [
+            'lapangan_id' => $nightOnlyCourt->id,
+            'jenis_hari' => 'weekday',
+            'jam_mulai' => '18:00:00',
+            'jam_selesai' => '23:00:00',
+            'harga' => 180000,
+        ]);
+        $this->assertDatabaseMissing('harga_masters', [
+            'lapangan_id' => $nightOnlyCourt->id,
+            'jam_mulai' => '18:00:00',
+            'jam_selesai' => '18:00:00',
+        ]);
+    }
+
+    public function test_uploaded_public_storage_image_is_accessible_via_storage_route(): void
+    {
+        Storage::fake('public');
+
+        $file = UploadedFile::fake()->image('lapangan_route_test.png', 400, 300);
+
+        $this->actingAs($this->admin)->post(route('admin.lapangan.store'), [
+            'nama' => 'Arena Test Foto Route',
+            'kategori' => 'Voli',
+            'jam_buka' => '08:00',
+            'jam_tutup' => '21:00',
+            'foto' => $file,
+            'harga_weekday' => 120000,
+            'harga_weekend' => 150000,
+        ])->assertRedirect(route('admin.lapangan.index'));
+
+        $lapangan = Lapangan::where('nama', 'Arena Test Foto Route')->firstOrFail();
+
+        $this->get('/storage/' . $lapangan->foto)->assertOk();
+        $this->get('/storage/../.env')->assertNotFound();
+    }
 }

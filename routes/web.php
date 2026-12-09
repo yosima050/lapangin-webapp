@@ -32,6 +32,23 @@ Route::get('/', function () {
 Route::get('/health', function () {
     return response('OK', 200)->header('Content-Type', 'text/plain');
 });
+
+// Fallback penyajian file disk public jika web server belum memetakan symlink public/storage
+Route::get('/storage/{path}', function (string $path) {
+    $normalized = ltrim(str_replace('\\', '/', $path), '/');
+    if ($normalized === '' || str_contains($normalized, '..') || str_contains($normalized, "\0")) {
+        abort(404);
+    }
+
+    $disk = \Illuminate\Support\Facades\Storage::disk('public');
+    if (! $disk->exists($normalized)) {
+        abort(404);
+    }
+
+    return $disk->response($normalized, null, [
+        'Cache-Control' => 'public, max-age=31536000',
+    ]);
+})->where('path', '.*')->name('storage.public');
 Route::get('/lapangan/{id}', [KatalogController::class, 'show'])->name('katalog.show');
 Route::get('/katalog', [KatalogController::class, 'index'])->name('katalog.index');
 Route::get('/jadwal', [CekJadwalController::class, 'index'])->name('jadwal.index');

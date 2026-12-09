@@ -186,7 +186,7 @@ class PelangganRescheduleAndCancelTest extends TestCase
         $jadwal = Jadwal::create([
             'lapangan_id' => $this->lapangan->id,
             'pelanggan_id' => $this->pelanggan->id,
-            'tanggal' => now()->addDays(3)->toDateString(),
+            'tanggal' => now()->addDays(2)->toDateString(),
             'jam_mulai' => '10:00:00',
             'jam_selesai' => '12:00:00',
             'harga_disepakati' => 400000,
@@ -219,6 +219,48 @@ class PelangganRescheduleAndCancelTest extends TestCase
                 'penalty_percentage' => 10,
                 'penalty_amount' => 40000,
                 'estimated_refund' => 160000,
+            ],
+        ]);
+    }
+
+    public function test_cancel_preview_api_returns_zero_penalty_over_72h(): void
+    {
+        $jadwal = Jadwal::create([
+            'lapangan_id' => $this->lapangan->id,
+            'pelanggan_id' => $this->pelanggan->id,
+            'tanggal' => now()->addDays(5)->toDateString(),
+            'jam_mulai' => '10:00:00',
+            'jam_selesai' => '12:00:00',
+            'harga_disepakati' => 400000,
+            'biaya_layanan' => 0,
+            'status_pembayaran' => 'dp_terverifikasi',
+            'status' => 'terverifikasi',
+            'sewa_rompi' => 0,
+            'sewa_bola' => 0,
+            'denda_pembatalan' => 0,
+            'created_at' => now(),
+        ]);
+
+        Transaksi::create([
+            'jadwal_id' => $jadwal->id,
+            'jenis' => 'dp',
+            'jumlah' => 200000,
+            'metode' => 'midtrans',
+            'status' => 'berhasil',
+            'dibayar_pada' => now(),
+        ]);
+
+        $response = $this->actingAs($this->pelanggan)
+            ->getJson(route('pelanggan.booking.cancel.preview', $jadwal->id));
+
+        $response->assertOk();
+        $response->assertJson([
+            'jadwal_id' => $jadwal->id,
+            'penalty' => [
+                'policy_rule' => 'over_72h',
+                'penalty_percentage' => 0,
+                'penalty_amount' => 0,
+                'estimated_refund' => 200000,
             ],
         ]);
     }

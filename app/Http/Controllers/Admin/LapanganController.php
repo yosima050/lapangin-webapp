@@ -50,65 +50,26 @@ class LapanganController extends Controller
             $hargaWeekend = $request->validated('harga_weekend');
             $hargaWeekendMalam = $request->validated('harga_weekend_malam');
 
-            // Simpan tarif dasar Weekday (Pagi/Siang vs Malam)
-            if ($hargaWeekdayMalam !== null && $hargaWeekdayMalam !== '') {
-                HargaMaster::create([
-                    'lapangan_id' => $lapangan->id,
-                    'jenis_hari' => 'weekday',
-                    'tanggal_khusus' => null,
-                    'jam_mulai' => $jamBuka ?: '07:00:00',
-                    'jam_selesai' => '18:00:00',
-                    'harga' => $hargaWeekday,
-                ]);
+            // Simpan tarif dasar Weekday & Weekend secara dinamis sesuai jam operasional
+            $this->syncBaseHargaMaster(
+                $lapangan,
+                'weekday',
+                $jamBuka ?: '07:00:00',
+                $jamTutup ?: '24:00:00',
+                $hargaWeekday,
+                $hargaWeekdayMalam,
+                false
+            );
 
-                HargaMaster::create([
-                    'lapangan_id' => $lapangan->id,
-                    'jenis_hari' => 'weekday',
-                    'tanggal_khusus' => null,
-                    'jam_mulai' => '18:00:00',
-                    'jam_selesai' => $jamTutup ?: '24:00:00',
-                    'harga' => $hargaWeekdayMalam,
-                ]);
-            } else {
-                HargaMaster::create([
-                    'lapangan_id' => $lapangan->id,
-                    'jenis_hari' => 'weekday',
-                    'tanggal_khusus' => null,
-                    'jam_mulai' => $jamBuka,
-                    'jam_selesai' => $jamTutup,
-                    'harga' => $hargaWeekday,
-                ]);
-            }
-
-            // Simpan tarif dasar Weekend (Pagi/Siang vs Malam)
-            if ($hargaWeekendMalam !== null && $hargaWeekendMalam !== '') {
-                HargaMaster::create([
-                    'lapangan_id' => $lapangan->id,
-                    'jenis_hari' => 'weekend',
-                    'tanggal_khusus' => null,
-                    'jam_mulai' => $jamBuka ?: '07:00:00',
-                    'jam_selesai' => '18:00:00',
-                    'harga' => $hargaWeekend,
-                ]);
-
-                HargaMaster::create([
-                    'lapangan_id' => $lapangan->id,
-                    'jenis_hari' => 'weekend',
-                    'tanggal_khusus' => null,
-                    'jam_mulai' => '18:00:00',
-                    'jam_selesai' => $jamTutup ?: '24:00:00',
-                    'harga' => $hargaWeekendMalam,
-                ]);
-            } else {
-                HargaMaster::create([
-                    'lapangan_id' => $lapangan->id,
-                    'jenis_hari' => 'weekend',
-                    'tanggal_khusus' => null,
-                    'jam_mulai' => $jamBuka,
-                    'jam_selesai' => $jamTutup,
-                    'harga' => $hargaWeekend,
-                ]);
-            }
+            $this->syncBaseHargaMaster(
+                $lapangan,
+                'weekend',
+                $jamBuka ?: '07:00:00',
+                $jamTutup ?: '24:00:00',
+                $hargaWeekend,
+                $hargaWeekendMalam,
+                false
+            );
 
             // Simpan tarif khusus tanggal merah (jika diisi)
             if ($request->filled('harga_tanggal_merah') && $request->filled('tanggal_khusus')) {
@@ -141,6 +102,8 @@ class LapanganController extends Controller
     {
         $lapangan->load('hargaMasters');
 
+        $canSplitNight = $this->canSplitNightSession((string) $lapangan->jam_buka, (string) $lapangan->jam_tutup);
+
         $hargaWeekdayPagi = $lapangan->hargaMasters
             ->whereNull('tanggal_khusus')
             ->where('jenis_hari', 'weekday')
@@ -151,11 +114,13 @@ class LapanganController extends Controller
                 ->where('jenis_hari', 'weekday')
                 ->first()?->harga;
 
-        $hargaWeekdayMalam = $lapangan->hargaMasters
-            ->whereNull('tanggal_khusus')
-            ->where('jenis_hari', 'weekday')
-            ->where('jam_mulai', '>=', '18:00:00')
-            ->first()?->harga;
+        $hargaWeekdayMalam = $canSplitNight
+            ? $lapangan->hargaMasters
+                ->whereNull('tanggal_khusus')
+                ->where('jenis_hari', 'weekday')
+                ->where('jam_mulai', '>=', '18:00:00')
+                ->first()?->harga
+            : null;
 
         $hargaWeekendPagi = $lapangan->hargaMasters
             ->whereNull('tanggal_khusus')
@@ -167,11 +132,13 @@ class LapanganController extends Controller
                 ->where('jenis_hari', 'weekend')
                 ->first()?->harga;
 
-        $hargaWeekendMalam = $lapangan->hargaMasters
-            ->whereNull('tanggal_khusus')
-            ->where('jenis_hari', 'weekend')
-            ->where('jam_mulai', '>=', '18:00:00')
-            ->first()?->harga;
+        $hargaWeekendMalam = $canSplitNight
+            ? $lapangan->hargaMasters
+                ->whereNull('tanggal_khusus')
+                ->where('jenis_hari', 'weekend')
+                ->where('jam_mulai', '>=', '18:00:00')
+                ->first()?->harga
+            : null;
 
         $hargaWeekday = $hargaWeekdayPagi;
         $hargaWeekend = $hargaWeekendPagi;
@@ -216,76 +183,28 @@ class LapanganController extends Controller
 
             // Update tarif weekday jika diberikan
             if ($request->filled('harga_weekday')) {
-                HargaMaster::where('lapangan_id', $lapangan->id)
-                    ->where('jenis_hari', 'weekday')
-                    ->whereNull('tanggal_khusus')
-                    ->delete();
-
-                if ($request->filled('harga_weekday_malam') && (float) $hargaWeekdayMalam !== (float) $hargaWeekday) {
-                    HargaMaster::create([
-                        'lapangan_id' => $lapangan->id,
-                        'jenis_hari' => 'weekday',
-                        'tanggal_khusus' => null,
-                        'jam_mulai' => $jamBuka ?: '07:00:00',
-                        'jam_selesai' => '18:00:00',
-                        'harga' => $hargaWeekday,
-                    ]);
-
-                    HargaMaster::create([
-                        'lapangan_id' => $lapangan->id,
-                        'jenis_hari' => 'weekday',
-                        'tanggal_khusus' => null,
-                        'jam_mulai' => '18:00:00',
-                        'jam_selesai' => $jamTutup ?: '24:00:00',
-                        'harga' => $hargaWeekdayMalam,
-                    ]);
-                } else {
-                    HargaMaster::create([
-                        'lapangan_id' => $lapangan->id,
-                        'jenis_hari' => 'weekday',
-                        'tanggal_khusus' => null,
-                        'jam_mulai' => $jamBuka ?: '07:00:00',
-                        'jam_selesai' => $jamTutup ?: '24:00:00',
-                        'harga' => $hargaWeekday,
-                    ]);
-                }
+                $this->syncBaseHargaMaster(
+                    $lapangan,
+                    'weekday',
+                    $jamBuka ?: '07:00:00',
+                    $jamTutup ?: '24:00:00',
+                    $hargaWeekday,
+                    $hargaWeekdayMalam,
+                    true
+                );
             }
 
             // Update tarif weekend jika diberikan
             if ($request->filled('harga_weekend')) {
-                HargaMaster::where('lapangan_id', $lapangan->id)
-                    ->where('jenis_hari', 'weekend')
-                    ->whereNull('tanggal_khusus')
-                    ->delete();
-
-                if ($request->filled('harga_weekend_malam') && (float) $hargaWeekendMalam !== (float) $hargaWeekend) {
-                    HargaMaster::create([
-                        'lapangan_id' => $lapangan->id,
-                        'jenis_hari' => 'weekend',
-                        'tanggal_khusus' => null,
-                        'jam_mulai' => $jamBuka ?: '07:00:00',
-                        'jam_selesai' => '18:00:00',
-                        'harga' => $hargaWeekend,
-                    ]);
-
-                    HargaMaster::create([
-                        'lapangan_id' => $lapangan->id,
-                        'jenis_hari' => 'weekend',
-                        'tanggal_khusus' => null,
-                        'jam_mulai' => '18:00:00',
-                        'jam_selesai' => $jamTutup ?: '24:00:00',
-                        'harga' => $hargaWeekendMalam,
-                    ]);
-                } else {
-                    HargaMaster::create([
-                        'lapangan_id' => $lapangan->id,
-                        'jenis_hari' => 'weekend',
-                        'tanggal_khusus' => null,
-                        'jam_mulai' => $jamBuka ?: '07:00:00',
-                        'jam_selesai' => $jamTutup ?: '24:00:00',
-                        'harga' => $hargaWeekend,
-                    ]);
-                }
+                $this->syncBaseHargaMaster(
+                    $lapangan,
+                    'weekend',
+                    $jamBuka ?: '07:00:00',
+                    $jamTutup ?: '24:00:00',
+                    $hargaWeekend,
+                    $hargaWeekendMalam,
+                    true
+                );
             }
 
             // Update tarif tanggal merah jika diisi
@@ -336,78 +255,99 @@ class LapanganController extends Controller
         $hargaWeekend = $validated['harga_weekend'];
         $hargaWeekendMalam = $validated['harga_weekend_malam'] ?? null;
 
-        // Weekday
-        HargaMaster::where('lapangan_id', $lapangan->id)
-            ->where('jenis_hari', 'weekday')
-            ->whereNull('tanggal_khusus')
-            ->delete();
+        // Weekday & Weekend
+        $this->syncBaseHargaMaster(
+            $lapangan,
+            'weekday',
+            $jamBuka ?: '07:00:00',
+            $jamTutup ?: '24:00:00',
+            $hargaWeekday,
+            $hargaWeekdayMalam,
+            true
+        );
 
-        if ($hargaWeekdayMalam !== null && $hargaWeekdayMalam !== '' && (float) $hargaWeekdayMalam !== (float) $hargaWeekday) {
-            HargaMaster::create([
-                'lapangan_id' => $lapangan->id,
-                'jenis_hari' => 'weekday',
-                'tanggal_khusus' => null,
-                'jam_mulai' => $jamBuka ?: '07:00:00',
-                'jam_selesai' => '18:00:00',
-                'harga' => $hargaWeekday,
-            ]);
-
-            HargaMaster::create([
-                'lapangan_id' => $lapangan->id,
-                'jenis_hari' => 'weekday',
-                'tanggal_khusus' => null,
-                'jam_mulai' => '18:00:00',
-                'jam_selesai' => $jamTutup ?: '24:00:00',
-                'harga' => $hargaWeekdayMalam,
-            ]);
-        } else {
-            HargaMaster::create([
-                'lapangan_id' => $lapangan->id,
-                'jenis_hari' => 'weekday',
-                'tanggal_khusus' => null,
-                'jam_mulai' => $jamBuka ?: '07:00:00',
-                'jam_selesai' => $jamTutup ?: '24:00:00',
-                'harga' => $hargaWeekday,
-            ]);
-        }
-
-        // Weekend
-        HargaMaster::where('lapangan_id', $lapangan->id)
-            ->where('jenis_hari', 'weekend')
-            ->whereNull('tanggal_khusus')
-            ->delete();
-
-        if ($hargaWeekendMalam !== null && $hargaWeekendMalam !== '' && (float) $hargaWeekendMalam !== (float) $hargaWeekend) {
-            HargaMaster::create([
-                'lapangan_id' => $lapangan->id,
-                'jenis_hari' => 'weekend',
-                'tanggal_khusus' => null,
-                'jam_mulai' => $jamBuka ?: '07:00:00',
-                'jam_selesai' => '18:00:00',
-                'harga' => $hargaWeekend,
-            ]);
-
-            HargaMaster::create([
-                'lapangan_id' => $lapangan->id,
-                'jenis_hari' => 'weekend',
-                'tanggal_khusus' => null,
-                'jam_mulai' => '18:00:00',
-                'jam_selesai' => $jamTutup ?: '24:00:00',
-                'harga' => $hargaWeekendMalam,
-            ]);
-        } else {
-            HargaMaster::create([
-                'lapangan_id' => $lapangan->id,
-                'jenis_hari' => 'weekend',
-                'tanggal_khusus' => null,
-                'jam_mulai' => $jamBuka ?: '07:00:00',
-                'jam_selesai' => $jamTutup ?: '24:00:00',
-                'harga' => $hargaWeekend,
-            ]);
-        }
+        $this->syncBaseHargaMaster(
+            $lapangan,
+            'weekend',
+            $jamBuka ?: '07:00:00',
+            $jamTutup ?: '24:00:00',
+            $hargaWeekend,
+            $hargaWeekendMalam,
+            true
+        );
 
         return redirect()->route('admin.lapangan.index')
             ->with('success', "Tarif sewa master untuk {$lapangan->nama} berhasil disimpan!");
+    }
+
+    private function timeToMinutes(string $time, bool $isEnd = false): int
+    {
+        $hhmm = substr($time, 0, 5);
+        if ($isEnd && in_array($hhmm, ['00:00', '24:00'], true)) {
+            return 1440;
+        }
+        $parts = explode(':', $hhmm);
+        $hours = (int) ($parts[0] ?? 0);
+        $minutes = (int) ($parts[1] ?? 0);
+
+        return ($hours * 60) + $minutes;
+    }
+
+    private function canSplitNightSession(string $jamBuka, string $jamTutup): bool
+    {
+        return $this->timeToMinutes($jamBuka, false) < 1080
+            && $this->timeToMinutes($jamTutup, true) > 1080;
+    }
+
+    private function syncBaseHargaMaster(
+        Lapangan $lapangan,
+        string $jenisHari,
+        string $jamBuka,
+        string $jamTutup,
+        mixed $hargaUtama,
+        mixed $hargaMalam = null,
+        bool $requireDifferentNight = true
+    ): void {
+        HargaMaster::where('lapangan_id', $lapangan->id)
+            ->where('jenis_hari', $jenisHari)
+            ->whereNull('tanggal_khusus')
+            ->delete();
+
+        $hasNightInput = $hargaMalam !== null && $hargaMalam !== '';
+        $shouldSplit = $this->canSplitNightSession($jamBuka, $jamTutup)
+            && $hasNightInput
+            && (! $requireDifferentNight || (float) $hargaMalam !== (float) $hargaUtama);
+
+        if ($shouldSplit) {
+            HargaMaster::create([
+                'lapangan_id' => $lapangan->id,
+                'jenis_hari' => $jenisHari,
+                'tanggal_khusus' => null,
+                'jam_mulai' => $jamBuka,
+                'jam_selesai' => '18:00:00',
+                'harga' => $hargaUtama,
+            ]);
+
+            HargaMaster::create([
+                'lapangan_id' => $lapangan->id,
+                'jenis_hari' => $jenisHari,
+                'tanggal_khusus' => null,
+                'jam_mulai' => '18:00:00',
+                'jam_selesai' => $jamTutup,
+                'harga' => $hargaMalam,
+            ]);
+
+            return;
+        }
+
+        HargaMaster::create([
+            'lapangan_id' => $lapangan->id,
+            'jenis_hari' => $jenisHari,
+            'tanggal_khusus' => null,
+            'jam_mulai' => $jamBuka,
+            'jam_selesai' => $jamTutup,
+            'harga' => $hargaUtama,
+        ]);
     }
 
     public function toggleStatus(Lapangan $lapangan): RedirectResponse

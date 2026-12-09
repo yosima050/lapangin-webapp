@@ -1169,13 +1169,16 @@
             <div x-show="!cancelLoading && cancelPenalty" class="space-y-3.5 sm:space-y-4">
 
                 {{-- Banner Kebijakan Penalti --}}
-                <div :class="cancelPenalty?.is_h_minus_24 ? 'bg-red-50/80 border-red-200/80 text-red-900' : 'bg-amber-50 border-amber-200 text-amber-900'"
+                <div :class="cancelPenalty?.is_h_minus_24 ? 'bg-red-50/80 border-red-200/80 text-red-900' : (cancelPenalty?.penalty_percentage === 0 ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-amber-50 border-amber-200 text-amber-900')"
                      class="rounded-2xl border p-3.5 text-xs leading-relaxed">
                     <div class="flex items-center gap-2 font-bold text-xs sm:text-sm">
                         <template x-if="cancelPenalty?.is_h_minus_24">
-                            <x-lucide-triangle-alert class="w-4 h-4 text-red-600 shrink-0" />
+                            <x-lucide-triangle-alert class="w-4 h-4 text-red-700 shrink-0" />
                         </template>
-                        <template x-if="!cancelPenalty?.is_h_minus_24">
+                        <template x-if="!cancelPenalty?.is_h_minus_24 && cancelPenalty?.penalty_percentage === 0">
+                            <x-lucide-circle-check class="w-4 h-4 text-emerald-700 shrink-0" />
+                        </template>
+                        <template x-if="!cancelPenalty?.is_h_minus_24 && cancelPenalty?.penalty_percentage !== 0">
                             <x-lucide-info class="w-4 h-4 text-amber-700 shrink-0" />
                         </template>
                         <span x-text="cancelPenalty?.policy_badge"></span>
@@ -1193,7 +1196,8 @@
                         <span>Dana Terbayar</span>
                         <span class="font-bold text-gray-900 whitespace-nowrap shrink-0" x-text="formatRupiah(cancelPenalty?.total_paid)"></span>
                     </div>
-                    <div class="flex items-center justify-between gap-3 text-red-600 font-bold border-t border-gray-200/70 pt-2">
+                    <div :class="cancelPenalty?.penalty_percentage === 0 ? 'text-emerald-700' : 'text-red-700'"
+                         class="flex items-center justify-between gap-3 font-bold border-t border-gray-200/70 pt-2">
                         <span>Denda Penalti (<span x-text="cancelPenalty?.penalty_percentage"></span>%)</span>
                         <span class="whitespace-nowrap shrink-0" x-text="'- ' + formatRupiah(cancelPenalty?.penalty_amount)"></span>
                     </div>

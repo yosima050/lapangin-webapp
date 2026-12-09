@@ -584,13 +584,14 @@
                 <div class="group relative rounded-2xl overflow-hidden bg-white border border-gray-200 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between">
                     <div class="relative h-28 sm:h-48 overflow-hidden bg-gray-900">
                         <img
-                            src="https://images.unsplash.com/photo-1529900748604-07564a03e7a6?auto=format&fit=crop&w=500&q=75"
+                            src="https://images.unsplash.com/photo-1529900748604-07564a03e7a6?auto=format&fit=crop&w=500&fm=webp&q=75"
                             alt="Futsal"
                             width="350"
                             height="192"
                             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                             loading="lazy"
                             decoding="async"
+                            onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name=Futsal&background=1a146b&color=acf847&size=512';"
                         />
                         <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
                         <span class="absolute top-2 left-2 sm:top-3 sm:left-3 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md bg-[#1a146b] text-white text-[10px] sm:text-xs font-semibold">
@@ -619,13 +620,14 @@
                 <div class="group relative rounded-2xl overflow-hidden bg-white border border-gray-200 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between">
                     <div class="relative h-28 sm:h-48 overflow-hidden bg-gray-900">
                         <img
-                            src="https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=500&q=75"
+                            src="https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=500&fm=webp&q=75"
                             alt="Badminton"
                             width="350"
                             height="192"
                             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                             loading="lazy"
                             decoding="async"
+                            onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name=Badminton&background=416900&color=ffffff&size=512';"
                         />
                         <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
                         <span class="absolute top-2 left-2 sm:top-3 sm:left-3 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md bg-[#416900] text-white text-[10px] sm:text-xs font-semibold">
@@ -654,13 +656,14 @@
                 <div class="group relative rounded-2xl overflow-hidden bg-white border border-gray-200 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between">
                     <div class="relative h-28 sm:h-48 overflow-hidden bg-gray-900">
                         <img
-                            src="https://images.unsplash.com/photo-1546519638-68e109498ffc?auto=format&fit=crop&w=500&q=75"
+                            src="https://images.unsplash.com/photo-1546519638-68e109498ffc?auto=format&fit=crop&w=500&fm=webp&q=75"
                             alt="Basket"
                             width="350"
                             height="192"
                             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                             loading="lazy"
                             decoding="async"
+                            onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name=Basket&background=1a146b&color=acf847&size=512';"
                         />
                         <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
                         <span class="absolute top-2 left-2 sm:top-3 sm:left-3 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md bg-[#1a146b] text-white text-[10px] sm:text-xs font-semibold">
@@ -689,13 +692,14 @@
                 <div class="group relative rounded-2xl overflow-hidden bg-white border border-gray-200 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between">
                     <div class="relative h-28 sm:h-48 overflow-hidden bg-gray-900">
                         <img
-                            src="https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=500&q=75"
+                            src="https://images.unsplash.com/photo-1556056504-5c7696c4c28d?auto=format&fit=crop&w=500&fm=webp&q=75"
                             alt="Mini Soccer"
                             width="350"
                             height="192"
                             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                             loading="lazy"
                             decoding="async"
+                            onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name=Mini+Soccer&background=416900&color=ffffff&size=512';"
                         />
                         <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
                         <span class="absolute top-2 left-2 sm:top-3 sm:left-3 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md bg-[#416900] text-white text-[10px] sm:text-xs font-semibold">

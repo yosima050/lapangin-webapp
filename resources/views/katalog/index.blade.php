@@ -5,6 +5,10 @@
 @php
     $firstKatalogItem = $katalog->first();
     $katalogLcpImage = $firstKatalogItem['foto_card_url'] ?? $firstKatalogItem['foto_url'] ?? null;
+    $katalogMeta = collect($katalog)->map(fn ($item) => [
+        'kategori' => (string) ($item['kategori'] ?? ''),
+        'keyword' => strtolower(($item['lapangan_nama'] ?? '') . ' ' . ($item['kategori'] ?? '') . ' ' . ($item['deskripsi'] ?? '')),
+    ])->values();
 @endphp
 
 @push('head')
@@ -16,12 +20,39 @@
 @section('content')
 <div
     x-data="{
-        sport: '{{ request('kategori', 'Semua') }}',
+        sport: {{ Js::from(request('kategori', 'Semua')) }},
         date: '{{ request('tanggal', now()->toDateString()) }}',
         searchQuery: '',
         dp: false,
         parking: false,
-        indoor: false
+        indoor: false,
+        katalogItems: {{ Js::from($katalogMeta) }},
+        init() {
+            this.$watch('sport', (val) => {
+                const url = new URL(window.location.href);
+                if (val && val !== 'Semua') {
+                    url.searchParams.set('kategori', val);
+                } else {
+                    url.searchParams.delete('kategori');
+                }
+                window.history.replaceState({}, '', url.toString());
+            });
+        },
+        matchesKategori(itemKat) {
+            if (!this.sport || this.sport === 'Semua') return true;
+            const a = String(itemKat || '').toLowerCase();
+            const b = String(this.sport || '').toLowerCase();
+            return a === b || a.includes(b);
+        },
+        matchesItem(itemKat, keyword) {
+            if (!this.matchesKategori(itemKat)) return false;
+            const q = this.searchQuery.toLowerCase().trim();
+            if (!q) return true;
+            return String(keyword || '').includes(q);
+        },
+        filteredCount() {
+            return this.katalogItems.filter(i => this.matchesItem(i.kategori, i.keyword)).length;
+        }
     }"
     class="min-h-screen bg-[#f8f9ff] text-[#0b1c30]"
 >
@@ -70,7 +101,7 @@
                         <button
                             type="button"
                             @click="sport = '{{ $kat }}'"
-                            :class="sport === '{{ $kat }}'
+                            :class="sport === '{{ $kat }}' || (sport !== 'Semua' && '{{ $kat }}'.toLowerCase().includes(sport.toLowerCase()))
                                 ? 'border-[#416900] bg-[#eaf7d8] text-[#284200] font-black ring-1 ring-[#acf847] shadow-xs'
                                 : 'border-gray-200 bg-white text-gray-700 font-bold hover:bg-gray-50 hover:border-gray-300'"
                             class="shrink-0 px-5 py-2 rounded-full text-xs sm:text-sm border transition-all inline-flex items-center justify-center cursor-pointer whitespace-nowrap"
@@ -130,7 +161,7 @@
                         $searchKeyword = strtolower($item['lapangan_nama'] . ' ' . $item['kategori'] . ' ' . ($item['deskripsi'] ?? ''));
                     @endphp
                     <article
-                        x-show="(sport === 'Semua' || '{{ $item['kategori'] }}' === sport) && (!searchQuery.trim() || {{ json_encode($searchKeyword) }}.includes(searchQuery.toLowerCase().trim()))"
+                        x-show="matchesItem({{ Js::from($item['kategori']) }}, {{ Js::from($searchKeyword) }})"
                         x-transition
                         @if($loop->index >= 2)
                             style="content-visibility: auto; contain-intrinsic-size: 1px 160px;"
@@ -235,24 +266,27 @@
                     </div>
                 @endforelse
 
-                {{-- Empty state saat filter pencarian nama lapangan tidak ditemukan --}}
+                {{-- Empty state saat hasil filter kategori atau pencarian nama lapangan tidak ditemukan --}}
                 @if (count($katalog) > 0)
                     <div
-                        x-show="searchQuery.trim().length > 0 && !Array.from($el.closest('.grid').querySelectorAll('article')).some(el => el.style.display !== 'none')"
+                        x-show="filteredCount() === 0"
                         class="col-span-full py-12 text-center bg-white rounded-2xl border border-gray-100 p-8"
                         style="display: none;"
                     >
                         <x-lucide-search-x class="w-10 h-10 mx-auto mb-3 text-gray-500 shrink-0" />
                         <h3 class="text-base font-bold text-gray-800">Tidak ada lapangan yang cocok</h3>
-                        <p class="mt-1 text-xs sm:text-sm text-gray-600">
+                        <p class="mt-1 text-xs sm:text-sm text-gray-600" x-show="searchQuery.trim().length > 0">
                             Tidak ditemukan venue dengan kata kunci "<span class="font-bold text-[#0b1c30]" x-text="searchQuery"></span>".
+                        </p>
+                        <p class="mt-1 text-xs sm:text-sm text-gray-600" x-show="searchQuery.trim().length === 0">
+                            Belum ada venue tersedia untuk kategori "<span class="font-bold text-[#0b1c30]" x-text="sport"></span>".
                         </p>
                         <button
                             type="button"
                             @click="searchQuery = ''; sport = 'Semua'"
                             class="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1a146b] text-white text-xs font-bold hover:bg-indigo-900 transition cursor-pointer shadow-xs"
                         >
-                            Reset Pencarian
+                            Reset Filter &amp; Pencarian
                         </button>
                     </div>
                 @endif
