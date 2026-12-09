@@ -17,18 +17,22 @@ Route::middleware('guest')->group(function () {
     Route::get('register', [RegisteredUserController::class, 'create'])
         ->name('register');
 
-    Route::post('register', [RegisteredUserController::class, 'store']);
+    Route::post('register', [RegisteredUserController::class, 'store'])
+        ->middleware('throttle:10,1');
 
     Route::get('register/verify-otp', [RegisterOtpController::class, 'show'])
         ->name('register.otp.show');
 
     Route::post('register/verify-otp', [RegisterOtpController::class, 'verify'])
+        ->middleware('throttle:6,1')
         ->name('register.otp.verify');
 
     Route::post('register/resend-otp', [RegisterOtpController::class, 'resend'])
+        ->middleware('throttle:5,1')
         ->name('register.otp.resend');
 
     Route::post('register/check-email', [RegisteredUserController::class, 'checkEmail'])
+        ->middleware('throttle:10,1')
         ->name('register.check-email');
 
     Route::get('/auth/google/redirect', [AuthLoginGoogle::class, 'google_redirect'])
@@ -49,12 +53,14 @@ Route::middleware('guest')->group(function () {
         ->name('password.request');
 
     Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])
+        ->middleware('throttle:5,1')
         ->name('password.email');
 
     Route::get('reset-password/{token}', [NewPasswordController::class, 'create'])
         ->name('password.reset');
 
     Route::post('reset-password', [NewPasswordController::class, 'store'])
+        ->middleware('throttle:5,1')
         ->name('password.store');
 });
 

@@ -87,7 +87,9 @@ Route::get('/checkout/success/{orderId}', [CheckoutController::class, 'success']
 Route::get('/checkout/success/{orderId}/tiket-pdf', [CheckoutController::class, 'downloadTiketPdf'])->name('checkout.tiketPdf');
 Route::get('/checkout/status/{orderId}', [CheckoutController::class, 'status'])->name('checkout.status');
 Route::get('/checkout/check-status/{orderId}', [CheckoutController::class, 'checkStatus'])->name('checkout.checkStatus');
-Route::post('/checkout/expire/{id}', [CheckoutController::class, 'expire'])->name('checkout.expire');
+Route::post('/checkout/expire/{id}', [CheckoutController::class, 'expire'])
+    ->middleware(['auth', 'throttle:20,1'])
+    ->name('checkout.expire');
 
 // Halaman Admin
 Route::middleware(['auth', 'IsAdmin'])
@@ -103,7 +105,7 @@ Route::middleware(['auth', 'IsAdmin'])
             ->name('lapangan.update-tarif');
         Route::resource('lapangan', LapanganController::class);
         Route::resource('harga', HargaMasterController::class);
-        Route::resource('perlengkapan', PerlengkapanController::class);
+        Route::resource('perlengkapan', PerlengkapanController::class)->except(['show']);
 
 
         // Transaksi admin

@@ -218,6 +218,30 @@ class CheckoutController extends Controller
     }
 
     /**
+     * Pastikan pesanan milik pelanggan terdaftar hanya bisa diakses oleh pemilik akun atau staf (kasir/admin).
+     * Pesanan tamu walk-in (pelanggan_id kosong) tetap dapat diakses menggunakan tautan pesanan.
+     */
+    private function authorizeOrderAccess(Request $request, ?Jadwal $jadwal, string $loginMessage): ?\Illuminate\Http\RedirectResponse
+    {
+        if (! $jadwal || empty($jadwal->pelanggan_id)) {
+            return null;
+        }
+
+        if (! Auth::check()) {
+            $request->session()->put('url.intended', $request->fullUrl());
+
+            return redirect()->route('login')->with('status', $loginMessage);
+        }
+
+        $user = Auth::user();
+        if ((string) $user->id !== (string) $jadwal->pelanggan_id && ! in_array($user->role, ['admin', 'kasir'], true)) {
+            abort(403, 'Anda tidak memiliki akses untuk melihat pesanan ini.');
+        }
+
+        return null;
+    }
+
+    /**
      * Polling status pembayaran transaksi untuk auto-redirect.
      */
     public function status(string $orderId): JsonResponse
@@ -227,7 +251,8 @@ class CheckoutController extends Controller
 
     public function checkStatus(string $orderId): JsonResponse
     {
-        $query = Transaksi::where('order_id', $orderId)
+        $query = Transaksi::with('jadwal')
+            ->where('order_id', $orderId)
             ->orWhere('referensi_midtrans', $orderId);
 
         if (Str::isUuid($orderId)) {
@@ -244,6 +269,18 @@ class CheckoutController extends Controller
             ], 404);
         }
 
+        $jadwal = $transaksi->jadwal;
+        if ($jadwal && ! empty($jadwal->pelanggan_id)) {
+            if (! Auth::check()) {
+                return response()->json(['message' => 'Unauthenticated.'], 401);
+            }
+
+            $user = Auth::user();
+            if ((string) $user->id !== (string) $jadwal->pelanggan_id && ! in_array($user->role, ['admin', 'kasir'], true)) {
+                return response()->json(['message' => 'Anda tidak memiliki akses untuk melihat status pesanan ini.'], 403);
+            }
+        }
+
         $isPaid = in_array($transaksi->status, ['berhasil', 'lunas'], true);
 
         return response()->json([
@@ -254,9 +291,9 @@ class CheckoutController extends Controller
     }
 
     /**
-     * Halaman Sukses Publik & E-Tiket Masuk (dapat diakses tamu tanpa login).
+     * Halaman Sukses & E-Tiket Masuk (terproteksi akun pemilik untuk pelanggan terdaftar; tamu walk-in tetap didukung).
      */
-    public function success(string $orderId, PaymentService $paymentService): View|\Illuminate\Http\RedirectResponse
+    public function success(Request $request, string $orderId, PaymentService $paymentService): View|\Illuminate\Http\RedirectResponse
     {
         $query = Transaksi::with(['jadwal.lapangan', 'jadwal.pelanggan', 'jadwal.detailSewaPerlengkapans'])
             ->where('order_id', $orderId)
@@ -267,6 +304,10 @@ class CheckoutController extends Controller
         }
 
         $transaksi = $query->firstOrFail();
+
+        if ($redirect = $this->authorizeOrderAccess($request, $transaksi->jadwal, 'Silakan masuk menggunakan akun pemilik pesanan untuk melihat status pembayaran dan E-Tiket.')) {
+            return $redirect;
+        }
 
         // Sinkronisasi status pembayaran dengan Midtrans jika masih pending
         if ($transaksi->status === 'pending') {
@@ -350,6 +391,10 @@ class CheckoutController extends Controller
 
         if (! $jadwal) {
             abort(404, 'Data reservasi untuk pesanan ini tidak ditemukan.');
+        }
+
+        if ($redirect = $this->authorizeOrderAccess($request, $jadwal, 'Silakan masuk menggunakan akun pemilik pesanan untuk mengunduh E-Tiket.')) {
+            return $redirect;
         }
 
         // Pastikan kode_qr dan token_manual terisi
@@ -777,9 +822,29 @@ class CheckoutController extends Controller
      */
     public function expire(string $id): JsonResponse
     {
+        if (! Auth::check()) {
+            return response()->json(['message' => 'Unauthenticated.'], 401);
+        }
+
+        if (! Str::isUuid($id)) {
+            return response()->json(['message' => 'Reservasi tidak ditemukan.'], 404);
+        }
+
         $jadwal = Jadwal::find($id);
 
-        if ($jadwal && $jadwal->status === 'pending' && $jadwal->status_pembayaran === 'belum_bayar') {
+        if (! $jadwal) {
+            return response()->json(['message' => 'Reservasi tidak ditemukan.'], 404);
+        }
+
+        $user = Auth::user();
+        $isOwner = ! empty($jadwal->pelanggan_id) && (string) $jadwal->pelanggan_id === (string) $user->id;
+        $isStaff = in_array($user->role, ['admin', 'kasir'], true);
+
+        if (! $isOwner && ! $isStaff) {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk membatalkan reservasi ini.'], 403);
+        }
+
+        if ($jadwal->status === 'pending' && $jadwal->status_pembayaran === 'belum_bayar') {
             $jadwal->update([
                 'status' => 'dibatalkan',
             ]);

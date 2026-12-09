@@ -43,12 +43,14 @@ class PasswordResetLinkController extends Controller
             ]);
 
             return back()->withInput($request->only('email'))
-                ->withErrors(['email' => 'Gagal mengirim email reset kata sandi. Pastikan konfigurasi mail server sudah aktif atau hubungi administrator.']);
+                ->withErrors(['email' => 'Gagal mengirim email pemulihan kata sandi saat ini. Silakan coba beberapa saat lagi.']);
         }
 
-        return $status == Password::RESET_LINK_SENT
-                    ? back()->with('status', __($status))
-                    : back()->withInput($request->only('email'))
-                        ->withErrors(['email' => __($status)]);
+        if (in_array($status, [Password::RESET_LINK_SENT, Password::INVALID_USER], true)) {
+            return back()->with('status', 'Jika alamat email terdaftar di sistem kami, tautan atur ulang kata sandi telah dikirimkan.');
+        }
+
+        return back()->withInput($request->only('email'))
+            ->withErrors(['email' => __($status)]);
     }
 }
