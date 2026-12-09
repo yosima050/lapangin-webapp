@@ -2,17 +2,22 @@
 
 namespace Tests\Feature;
 
+use App\Models\HargaMaster;
 use App\Models\Jadwal;
 use App\Models\Lapangan;
 use App\Models\Pelanggan;
 use App\Models\Perlengkapan;
 use App\Models\Transaksi;
+use App\Services\GuestAccountProvisioner;
+use App\Services\PaymentService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
+use Mockery;
 use Tests\TestCase;
 
 class SecurityHardeningTest extends TestCase
@@ -247,5 +252,321 @@ class SecurityHardeningTest extends TestCase
         $this->assertStringNotContainsStringIgnoringCase('konfigurasi', $errorMessage);
         $this->assertStringNotContainsStringIgnoringCase('smtp', $errorMessage);
         $this->assertStringNotContainsStringIgnoringCase('mail server', $errorMessage);
+    }
+
+    public function test_auto_claim_does_not_steal_registered_customers_bookings_via_phone(): void
+    {
+        $victim = Pelanggan::factory()->create([
+            'nama' => 'Korban Terdaftar',
+            'email' => 'korban@sports.id',
+            'no_hp' => '081233334444',
+            'role' => 'pelanggan',
+            'email_verified_at' => now(),
+        ]);
+
+        $lapangan = Lapangan::create([
+            'nama' => 'Lapangan W01',
+            'kategori' => 'Futsal',
+            'jam_buka' => '08:00:00',
+            'jam_tutup' => '23:00:00',
+            'deskripsi' => 'Lapangan uji W01',
+        ]);
+
+        $victimJadwal = Jadwal::create([
+            'lapangan_id' => $lapangan->id,
+            'pelanggan_id' => $victim->id,
+            'nama_tamu' => $victim->nama,
+            'no_wa_tamu' => '081233334444',
+            'tanggal' => now()->addDays(2)->toDateString(),
+            'jam_mulai' => '18:00:00',
+            'jam_selesai' => '19:00:00',
+            'harga_disepakati' => 150000,
+            'biaya_layanan' => 0,
+            'status_pembayaran' => 'lunas_online',
+            'status' => 'terverifikasi',
+            'sewa_rompi' => 0,
+            'sewa_bola' => 0,
+            'denda_pembatalan' => 0,
+            'created_at' => now(),
+        ]);
+
+        // Siapkan shadow account tamu asli + jadwal tamu dengan nomor HP yang sama
+        $shadowOnly = Pelanggan::create([
+            'nama' => 'Bayangan Tamu',
+            'email' => 'guest_081233334444_99@lapangin.local',
+            'no_hp' => '081233334444',
+            'password_hash' => bcrypt('random'),
+            'role' => 'pelanggan',
+            'email_verified_at' => null,
+            'is_active' => true,
+        ]);
+
+        $guestJadwal = Jadwal::create([
+            'lapangan_id' => $lapangan->id,
+            'pelanggan_id' => $shadowOnly->id,
+            'nama_tamu' => 'Bayangan Tamu',
+            'no_wa_tamu' => '081233334444',
+            'tanggal' => now()->addDays(3)->toDateString(),
+            'jam_mulai' => '19:00:00',
+            'jam_selesai' => '20:00:00',
+            'harga_disepakati' => 150000,
+            'biaya_layanan' => 0,
+            'status_pembayaran' => 'lunas_online',
+            'status' => 'terverifikasi',
+            'sewa_rompi' => 0,
+            'sewa_bola' => 0,
+            'denda_pembatalan' => 0,
+            'created_at' => now(),
+        ]);
+
+        $this->withSession([
+            'google_complete_user' => [
+                'nama' => 'Penyerang Google',
+                'email' => 'attacker.google@gmail.com',
+            ],
+        ])->post(route('auth.google.complete.store'), [
+            'nama' => 'Penyerang Google',
+            'no_hp' => '081233334444',
+        ])->assertRedirect();
+
+        $attacker = Pelanggan::where('email', 'attacker.google@gmail.com')->first();
+        $this->assertNotNull($attacker);
+
+        // Booking milik akun terdaftar korban HARUS tetap milik korban
+        $this->assertSame($victim->id, $victimJadwal->fresh()->pelanggan_id);
+        $this->assertNotNull($victim->fresh());
+
+        // Booking milik akun bayangan tamu (guest_*@lapangin.local) tetap ter-claim
+        $this->assertSame($attacker->id, $guestJadwal->fresh()->pelanggan_id);
+    }
+
+    public function test_checkout_pay_blocks_claiming_unowned_and_repaying_paid_booking_id(): void
+    {
+        $owner = Pelanggan::factory()->create(['role' => 'pelanggan']);
+        $attacker = Pelanggan::factory()->create(['role' => 'pelanggan']);
+
+        $lapangan = Lapangan::create([
+            'nama' => 'Lapangan W02',
+            'kategori' => 'Futsal',
+            'jam_buka' => '08:00:00',
+            'jam_tutup' => '23:00:00',
+            'deskripsi' => 'Lapangan uji W02',
+        ]);
+
+        // 1. Booking walk-in tanpa akun (pelanggan_id = null)
+        $unownedJadwal = Jadwal::create([
+            'lapangan_id' => $lapangan->id,
+            'pelanggan_id' => null,
+            'nama_tamu' => 'Tamu Walkin',
+            'no_wa_tamu' => '081200009999',
+            'tanggal' => now()->addDays(2)->toDateString(),
+            'jam_mulai' => '10:00:00',
+            'jam_selesai' => '11:00:00',
+            'harga_disepakati' => 150000,
+            'biaya_layanan' => 0,
+            'status_pembayaran' => 'belum_bayar',
+            'status' => 'pending',
+            'sewa_rompi' => 0,
+            'sewa_bola' => 0,
+            'denda_pembatalan' => 0,
+            'created_at' => now(),
+        ]);
+
+        $this->actingAs($attacker)
+            ->postJson(route('checkout.pay'), [
+                'booking_id' => $unownedJadwal->id,
+                'tipe_bayar' => 'full',
+            ])
+            ->assertStatus(403);
+
+        $this->assertNull($unownedJadwal->fresh()->pelanggan_id);
+
+        // 2. Booking milik sendiri yang sudah lunas tidak boleh diproses ulang di checkout/pay
+        $paidJadwal = Jadwal::create([
+            'lapangan_id' => $lapangan->id,
+            'pelanggan_id' => $owner->id,
+            'tanggal' => now()->addDays(2)->toDateString(),
+            'jam_mulai' => '12:00:00',
+            'jam_selesai' => '13:00:00',
+            'harga_disepakati' => 150000,
+            'biaya_layanan' => 0,
+            'status_pembayaran' => 'lunas_online',
+            'status' => 'terverifikasi',
+            'sewa_rompi' => 0,
+            'sewa_bola' => 0,
+            'denda_pembatalan' => 0,
+            'created_at' => now(),
+        ]);
+
+        $this->actingAs($owner)
+            ->postJson(route('checkout.pay'), [
+                'booking_id' => $paidJadwal->id,
+                'tipe_bayar' => 'full',
+            ])
+            ->assertStatus(422);
+    }
+
+    public function test_midtrans_webhooks_enforce_gross_amount_and_prevent_downgrade_of_paid_booking(): void
+    {
+        $serverKey = 'SB-Mid-server-SEC-TEST';
+        Config::set('services.midtrans.server_key', $serverKey);
+
+        $owner = Pelanggan::factory()->create(['role' => 'pelanggan']);
+        $lapangan = Lapangan::create([
+            'nama' => 'Lapangan W03',
+            'kategori' => 'Futsal',
+            'jam_buka' => '08:00:00',
+            'jam_tutup' => '23:00:00',
+            'deskripsi' => 'Lapangan uji W03',
+        ]);
+
+        $jadwal = Jadwal::create([
+            'lapangan_id' => $lapangan->id,
+            'pelanggan_id' => $owner->id,
+            'tanggal' => now()->addDays(2)->toDateString(),
+            'jam_mulai' => '14:00:00',
+            'jam_selesai' => '15:00:00',
+            'harga_disepakati' => 200000,
+            'biaya_layanan' => 0,
+            'status_pembayaran' => 'lunas_online',
+            'status' => 'terverifikasi',
+            'sewa_rompi' => 0,
+            'sewa_bola' => 0,
+            'denda_pembatalan' => 0,
+            'created_at' => now(),
+        ]);
+
+        $orderId = 'LPNG-W03-PAID-01';
+        $transaksi = Transaksi::create([
+            'jadwal_id' => $jadwal->id,
+            'order_id' => $orderId,
+            'referensi_midtrans' => $orderId,
+            'jenis' => 'full',
+            'jumlah' => 200000,
+            'metode' => 'online',
+            'status' => 'berhasil',
+            'dibayar_pada' => now(),
+        ]);
+
+        // 1. Gross amount tidak cocok ditolak 400 di kedua endpoint webhook
+        $badAmount = '1000.00';
+        $badAmountSig = hash('sha512', $orderId . '200' . $badAmount . $serverKey);
+
+        $this->postJson(route('midtrans.webhook'), [
+            'order_id' => $orderId,
+            'status_code' => '200',
+            'gross_amount' => $badAmount,
+            'signature_key' => $badAmountSig,
+            'transaction_status' => 'settlement',
+        ])->assertStatus(400);
+
+        $this->postJson(route('midtrans.notification'), [
+            'order_id' => $orderId,
+            'status_code' => '200',
+            'gross_amount' => $badAmount,
+            'signature_key' => $badAmountSig,
+            'transaction_status' => 'settlement',
+        ])->assertStatus(400);
+
+        // 2. Webhook expire untuk transaksi yang sudah berhasil tidak boleh men-downgrade jadwal/transaksi
+        $validAmount = '200000.00';
+        $expireSig = hash('sha512', $orderId . '200' . $validAmount . $serverKey);
+
+        $this->postJson(route('midtrans.webhook'), [
+            'order_id' => $orderId,
+            'status_code' => '200',
+            'gross_amount' => $validAmount,
+            'signature_key' => $expireSig,
+            'transaction_status' => 'expire',
+        ])->assertOk();
+
+        $this->postJson(route('midtrans.notification'), [
+            'order_id' => $orderId,
+            'status_code' => '200',
+            'gross_amount' => $validAmount,
+            'signature_key' => $expireSig,
+            'transaction_status' => 'expire',
+        ])->assertOk();
+
+        $this->assertSame('berhasil', $transaksi->fresh()->status);
+        $this->assertSame('terverifikasi', $jadwal->fresh()->status);
+        $this->assertSame('lunas_online', $jadwal->fresh()->status_pembayaran);
+    }
+
+    public function test_admin_harga_show_does_not_return_500(): void
+    {
+        $admin = Pelanggan::factory()->create(['role' => 'admin']);
+        $lapangan = Lapangan::create([
+            'nama' => 'Lapangan W04',
+            'kategori' => 'Futsal',
+            'jam_buka' => '08:00:00',
+            'jam_tutup' => '23:00:00',
+            'deskripsi' => 'Lapangan uji W04',
+        ]);
+        $harga = HargaMaster::create([
+            'lapangan_id' => $lapangan->id,
+            'jenis_hari' => 'weekday',
+            'jam_mulai' => '08:00',
+            'jam_selesai' => '18:00',
+            'harga' => 120000,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.harga.index'))
+            ->assertOk();
+
+        $this->actingAs($admin)
+            ->get('/admin/harga/' . $harga->id)
+            ->assertStatus(405);
+
+        $this->actingAs($admin)
+            ->get('/admin/harga/' . Str::uuid()->toString())
+            ->assertStatus(405);
+    }
+
+    public function test_checkout_pay_midtrans_exception_hides_raw_internal_error_message(): void
+    {
+        $pelanggan = Pelanggan::factory()->create(['role' => 'pelanggan']);
+        $lapangan = Lapangan::create([
+            'nama' => 'Lapangan W05',
+            'kategori' => 'Futsal',
+            'jam_buka' => '08:00:00',
+            'jam_tutup' => '23:00:00',
+            'deskripsi' => 'Lapangan uji W05',
+        ]);
+        HargaMaster::create([
+            'lapangan_id' => $lapangan->id,
+            'jenis_hari' => 'weekday',
+            'jam_mulai' => '08:00',
+            'jam_selesai' => '23:00',
+            'harga' => 150000,
+        ]);
+        HargaMaster::create([
+            'lapangan_id' => $lapangan->id,
+            'jenis_hari' => 'weekend',
+            'jam_mulai' => '08:00',
+            'jam_selesai' => '23:00',
+            'harga' => 150000,
+        ]);
+
+        $mockPayment = Mockery::mock(PaymentService::class);
+        $mockPayment->shouldReceive('createSnapToken')
+            ->once()
+            ->andThrow(new \RuntimeException('Midtrans HTTP 500 secret-key-leak'));
+        $this->app->instance(PaymentService::class, $mockPayment);
+
+        $response = $this->actingAs($pelanggan)
+            ->postJson(route('checkout.pay'), [
+                'lapangan_id' => $lapangan->id,
+                'tanggal' => now()->addDays(2)->toDateString(),
+                'jam_mulai' => '10:00',
+                'durasi' => 1,
+                'tipe_bayar' => 'dp',
+            ]);
+
+        $response->assertStatus(422);
+        $message = (string) $response->json('message');
+        $this->assertStringNotContainsString('secret-key-leak', $message);
+        $this->assertStringNotContainsString('Midtrans HTTP 500', $message);
     }
 }

@@ -236,15 +236,19 @@ class CheckinController extends Controller
 
             return redirect()->route('kasir.struk', $result['jadwal']->id);
         } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Checkin process error: ' . $e->getMessage(), [
+                'exception' => $e,
+            ]);
+
             if ($expectsJson) {
                 return response()->json([
                     'success' => false,
                     'status' => 'error',
-                    'message' => 'Terjadi kesalahan sistem saat memproses check-in: ' . $e->getMessage(),
+                    'message' => 'Terjadi kesalahan sistem saat memproses check-in. Silakan coba kembali.',
                 ], 500);
             }
 
-            return redirect()->back()->with('error', 'Terjadi kesalahan sistem: ' . $e->getMessage());
+            return redirect()->back()->with('error', 'Terjadi kesalahan sistem saat memproses check-in. Silakan coba kembali.');
         }
     }
 
