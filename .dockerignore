@@ -2,8 +2,9 @@
 .github
 .env
 .env.*
-!deploy/.env.staging
-!deploy/.env.production
+!.env.example
+!deploy/.env.staging.example
+!deploy/.env.production.example
 vendor
 node_modules
 npm-debug.log

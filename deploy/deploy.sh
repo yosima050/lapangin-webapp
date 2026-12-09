@@ -30,14 +30,14 @@ if [ "${ENV_TARGET}" = "production" ]; then
     DETECTED_PROJECT=$(docker inspect lapangin_db --format '{{ index .Config.Labels "com.docker.compose.project" }}' 2>/dev/null || true)
     COMPOSE_PROJECT="${DETECTED_PROJECT:-deploy}"
     COMPOSE_FILE="${APP_DIR}/deploy/docker-compose.yml"
-    DEFAULT_ENV_FILE="${APP_DIR}/deploy/.env.production"
+    DEFAULT_ENV_FILE="${APP_DIR}/deploy/.env.production.example"
     APP_CONTAINER="lapangin_app"
     DB_CONTAINER="lapangin_db"
 else
     APP_DIR="/var/www/lapangin-staging"
     COMPOSE_PROJECT="lapangin_staging"
     COMPOSE_FILE="${APP_DIR}/deploy/docker-compose.staging.yml"
-    DEFAULT_ENV_FILE="${APP_DIR}/deploy/.env.staging"
+    DEFAULT_ENV_FILE="${APP_DIR}/deploy/.env.staging.example"
     APP_CONTAINER="lapangin_staging_app"
     DB_CONTAINER="lapangin_staging_db"
 fi
