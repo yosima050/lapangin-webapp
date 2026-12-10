@@ -71,7 +71,7 @@
                 <a href="#informasi-pribadi"
                    class="flex items-center justify-between gap-3 rounded-xl bg-[#eff4ff] px-4 py-3 text-xs font-bold text-[#1a146b] shadow-2xs transition">
                     <div class="flex items-center gap-3">
-                        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-[#dce9ff] text-[#1a146b]">
+                        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#dce9ff] text-[#1a146b]">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/></svg>
                         </span>
                         <span>Informasi Profil</span>
@@ -83,7 +83,7 @@
                 <a href="#keamanan-kata-sandi"
                    class="flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-xs font-semibold text-[#474651] hover:bg-gray-50 hover:text-[#0b1c30] transition">
                     <div class="flex items-center gap-3">
-                        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-gray-100 text-gray-600">
+                        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-600">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/></svg>
                         </span>
                         <span>Keamanan &amp; Kata Sandi</span>
@@ -91,27 +91,16 @@
                     <span class="text-sm font-bold text-gray-400">›</span>
                 </a>
 
-                {{-- Item 3: Preferensi Notifikasi WhatsApp --}}
-                <div class="flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-xs font-semibold text-[#474651] hover:bg-gray-50 transition cursor-default">
-                    <div class="flex items-center gap-3">
-                        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-green-50 text-green-600">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a.75.75 0 01-1.074-.75 6.47 6.47 0 00.384-2.548C3.606 16.353 3 14.28 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z"/></svg>
-                        </span>
-                        <span>Preferensi Notifikasi WhatsApp</span>
-                    </div>
-                    <span class="text-sm font-bold text-gray-400">›</span>
-                </div>
-
-                {{-- Item 4: Sewa Terhubung --}}
+                {{-- Item 3: Sewa Terhubung --}}
                 <a href="{{ route('pelanggan.booking.index') }}"
                    class="flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-xs font-semibold text-[#474651] hover:bg-gray-50 hover:text-[#0b1c30] transition">
                     <div class="flex items-center gap-3">
-                        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+                        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
                         </span>
                         <span>Sewa Terhubung</span>
                     </div>
-                    <span class="flex h-5 w-5 items-center justify-center rounded-full bg-[#acf847] text-[10px] font-black text-[#1a146b]">
+                    <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#acf847] text-[10px] font-black text-[#1a146b]">
                         {{ Auth::user()->jadwals()->count() }}
                     </span>
                 </a>
@@ -138,7 +127,7 @@
         <div class="lg:col-span-8 space-y-6">
 
             {{-- 1. Kartu Form Informasi Pribadi --}}
-            <section id="informasi-pribadi" class="rounded-3xl border border-[#e8edfa] bg-white p-6 sm:p-8 shadow-xs">
+            <section id="informasi-pribadi" class="scroll-mt-24 sm:scroll-mt-28 rounded-3xl border border-[#e8edfa] bg-white p-6 sm:p-8 shadow-xs">
                 <div class="flex items-start gap-3 mb-6">
                     <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eff4ff] text-[#1a146b] shadow-2xs">
                         <svg class="w-5 h-5 text-[#1a146b]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/></svg>
@@ -165,7 +154,7 @@
                                 Nama Lengkap
                             </label>
                             <div class="relative">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-gray-400 pointer-events-none text-sm">
+                                <span class="absolute inset-y-0 left-0 z-10 flex items-center pl-3.5 text-gray-400 pointer-events-none text-sm">
                                     <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/></svg>
                                 </span>
                                 <input type="text"
@@ -173,7 +162,7 @@
                                        name="name"
                                        value="{{ old('name', Auth::user()->nama ?? Auth::user()->name) }}"
                                        required
-                                       class="w-full rounded-xl border border-[#dce9ff] bg-[#fdfdff] py-2.5 pl-10 pr-4 text-xs sm:text-sm font-semibold text-[#0b1c30] shadow-2xs transition focus:border-[#1a146b] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#1a146b]">
+                                       class="w-full rounded-xl border border-[#dce9ff] bg-[#fdfdff] py-2.5 pl-11 pr-4 text-xs sm:text-sm font-semibold text-[#0b1c30] shadow-2xs transition focus:border-[#1a146b] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#1a146b]">
                             </div>
                             @error('name')
                                 <p class="mt-1 text-[11px] text-red-600 font-semibold">{{ $message }}</p>
@@ -192,7 +181,7 @@
                                 </span>
                             </div>
                             <div class="relative">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-gray-400 pointer-events-none text-sm">
+                                <span class="absolute inset-y-0 left-0 z-10 flex items-center pl-3.5 text-gray-400 pointer-events-none text-sm">
                                     <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"/></svg>
                                 </span>
                                 <input type="email"
@@ -200,7 +189,7 @@
                                        name="email"
                                        value="{{ old('email', Auth::user()->email) }}"
                                        required
-                                       class="w-full rounded-xl border border-[#dce9ff] bg-[#fdfdff] py-2.5 pl-10 pr-4 text-xs sm:text-sm font-semibold text-[#0b1c30] shadow-2xs transition focus:border-[#1a146b] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#1a146b]">
+                                       class="w-full rounded-xl border border-[#dce9ff] bg-[#fdfdff] py-2.5 pl-11 pr-4 text-xs sm:text-sm font-semibold text-[#0b1c30] shadow-2xs transition focus:border-[#1a146b] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#1a146b]">
                             </div>
                             @error('email')
                                 <p class="mt-1 text-[11px] text-red-600 font-semibold">{{ $message }}</p>
@@ -253,13 +242,13 @@
             </section>
 
             {{-- 2. Kartu Form Ubah Kata Sandi ala Figma --}}
-            <section id="keamanan-kata-sandi" class="rounded-3xl border border-[#e8edfa] bg-white p-6 sm:p-8 shadow-xs">
+            <section id="keamanan-kata-sandi" class="scroll-mt-24 sm:scroll-mt-28 rounded-3xl border border-[#e8edfa] bg-white p-6 sm:p-8 shadow-xs">
                 <div class="flex items-center justify-between gap-3 mb-6">
-                    <div class="flex items-start gap-3">
+                    <div class="flex items-start gap-3 min-w-0">
                         <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eff4ff] text-[#1a146b] shadow-2xs">
                             <svg class="w-5 h-5 text-[#1a146b]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/></svg>
                         </span>
-                        <div>
+                        <div class="min-w-0">
                             <h2 class="text-base sm:text-lg font-bold text-[#0b1c30]">
                                 Ubah Kata Sandi
                             </h2>
@@ -269,7 +258,7 @@
                         </div>
                     </div>
 
-                    <span class="text-gray-300">
+                    <span class="hidden sm:inline-flex shrink-0 text-gray-300">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z"/></svg>
                     </span>
                 </div>
@@ -324,7 +313,7 @@
                     @else
                         {{-- Kata Sandi Saat Ini --}}
                         <div>
-                            <div class="flex items-center justify-between mb-1.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                                 <label for="current_password" class="block text-[11px] font-extrabold uppercase tracking-wider text-[#474651]">
                                     Kata Sandi Saat Ini (Old Password)
                                 </label>
@@ -335,7 +324,7 @@
                                 @endif
                             </div>
                             <div class="relative">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-gray-400 pointer-events-none text-sm">
+                                <span class="absolute inset-y-0 left-0 z-10 flex items-center pl-3.5 text-gray-400 pointer-events-none text-sm">
                                     <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z"/></svg>
                                 </span>
                                 <input type="password"
@@ -344,7 +333,7 @@
                                        placeholder="Masukkan kata sandi lama Anda"
                                        autocomplete="current-password"
                                        required
-                                       class="w-full rounded-xl border border-[#dce9ff] bg-[#fdfdff] py-2.5 pl-10 pr-10 text-xs sm:text-sm font-semibold text-[#0b1c30] shadow-2xs transition focus:border-[#1a146b] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#1a146b]">
+                                       class="w-full rounded-xl border border-[#dce9ff] bg-[#fdfdff] py-2.5 pl-11 pr-10 text-xs sm:text-sm font-semibold text-[#0b1c30] shadow-2xs transition focus:border-[#1a146b] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#1a146b]">
                             </div>
                             @error('current_password', 'updatePassword')
                                 <p class="mt-1 text-[11px] text-red-600 font-semibold">{{ $message }}</p>
@@ -359,7 +348,7 @@
                                 Kata Sandi Baru
                             </label>
                             <div class="relative">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-gray-400 pointer-events-none text-sm">
+                                <span class="absolute inset-y-0 left-0 z-10 flex items-center pl-3.5 text-gray-400 pointer-events-none text-sm">
                                     <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/></svg>
                                 </span>
                                 <input type="password"
@@ -369,7 +358,7 @@
                                        placeholder="Minimal 8 karakter baru"
                                        autocomplete="new-password"
                                        required
-                                       class="w-full rounded-xl border border-[#dce9ff] bg-[#fdfdff] py-2.5 pl-10 pr-10 text-xs sm:text-sm font-semibold text-[#0b1c30] shadow-2xs transition focus:border-[#1a146b] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#1a146b]">
+                                       class="w-full rounded-xl border border-[#dce9ff] bg-[#fdfdff] py-2.5 pl-11 pr-10 text-xs sm:text-sm font-semibold text-[#0b1c30] shadow-2xs transition focus:border-[#1a146b] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#1a146b]">
                             </div>
                             @error('password', 'updatePassword')
                                 <p class="mt-1 text-[11px] text-red-600 font-semibold">{{ $message }}</p>
@@ -381,7 +370,7 @@
                                 Konfirmasi Kata Sandi Baru
                             </label>
                             <div class="relative">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-gray-400 pointer-events-none text-sm">
+                                <span class="absolute inset-y-0 left-0 z-10 flex items-center pl-3.5 text-gray-400 pointer-events-none text-sm">
                                     <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/></svg>
                                 </span>
                                 <input type="password"
@@ -391,7 +380,7 @@
                                        placeholder="Ketik ulang kata sandi baru"
                                        autocomplete="new-password"
                                        required
-                                       class="w-full rounded-xl border border-[#dce9ff] bg-[#fdfdff] py-2.5 pl-10 pr-10 text-xs sm:text-sm font-semibold text-[#0b1c30] shadow-2xs transition focus:border-[#1a146b] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#1a146b]">
+                                       class="w-full rounded-xl border border-[#dce9ff] bg-[#fdfdff] py-2.5 pl-11 pr-10 text-xs sm:text-sm font-semibold text-[#0b1c30] shadow-2xs transition focus:border-[#1a146b] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#1a146b]">
                             </div>
                             @error('password_confirmation', 'updatePassword')
                                 <p class="mt-1 text-[11px] text-red-600 font-semibold">{{ $message }}</p>

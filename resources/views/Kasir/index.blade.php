@@ -143,12 +143,12 @@
             </p>
         </div>
 
-        <div class="flex items-center gap-3">
-            <a href="{{ route('kasir.scan') }}" class="flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-[#eff4ff] text-[#1a146b] text-xs font-bold transition-all border border-[#dce9ff] shadow-xs">
+        <div class="grid grid-cols-1 sm:flex sm:items-center gap-2.5 sm:gap-3">
+            <a href="{{ route('kasir.scan') }}" class="flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-white hover:bg-[#eff4ff] text-[#1a146b] text-xs font-bold transition-all border border-[#dce9ff] shadow-xs">
                 <x-lucide-scan-line class="w-4 h-4 shrink-0" />
                 <span>Buka Pemindai Kamera</span>
             </a>
-            <a href="{{ route('kasir.transaksi') }}" class="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#1a146b] hover:bg-[#312e81] text-white text-xs font-bold transition-all shadow-sm">
+            <a href="{{ route('kasir.transaksi') }}" class="flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-[#1a146b] hover:bg-[#312e81] text-white text-xs font-bold transition-all shadow-sm">
                 <x-lucide-history class="w-4 h-4 shrink-0" />
                 <span>Riwayat Sesi Ini</span>
             </a>
@@ -303,31 +303,31 @@
     }
     </script>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start">
 
         <!-- LEFT COLUMN: Input Kode & Antrean (5 cols) -->
-        <div class="lg:col-span-5 flex flex-col gap-6" x-data="kasirSearch()">
+        <div class="lg:col-span-5 flex flex-col gap-5 lg:gap-6" x-data="kasirSearch()">
 
             <!-- Card Pencarian Tiket / Pesanan (Satu-satunya Input Realtime) -->
-            <div class="bg-white rounded-2xl p-6 shadow-sm border border-[#e5eeff] flex flex-col gap-4">
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-2.5">
-                        <div class="w-9 h-9 rounded-xl bg-[#eff4ff] flex items-center justify-center text-[#1a146b]">
+            <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-[#e5eeff] flex flex-col gap-4">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-9 h-9 rounded-xl bg-[#eff4ff] flex items-center justify-center text-[#1a146b] shrink-0">
                             <x-lucide-search class="w-5 h-5 shrink-0" />
                         </div>
-                        <div>
+                        <div class="min-w-0">
                             <h2 class="text-sm font-bold text-[#0b1c30]">Cari Tiket / Pesanan</h2>
                             <p class="text-[11px] text-[#474651]">Menyaring langsung saat diketik (Nama, WhatsApp, Token, QR)</p>
                         </div>
                     </div>
                     <template x-if="searchQuery.trim().length > 0">
-                        <button type="button" @click="clearSearch()" class="inline-flex items-center gap-1 text-[11px] font-bold text-[#ba1a1a] hover:underline cursor-pointer">
+                        <button type="button" @click="clearSearch()" class="inline-flex items-center gap-1 text-[11px] font-bold text-[#ba1a1a] hover:underline shrink-0 cursor-pointer">
                             <x-lucide-x class="w-4 h-4 shrink-0" />
                             <span>Reset</span>
                         </button>
                     </template>
                     <template x-if="searchQuery.trim().length === 0">
-                        <span class="text-[10px] text-[#474651] bg-[#eff4ff] px-2.5 py-1 rounded-lg font-mono font-bold">F2 Shortcut</span>
+                        <span class="hidden sm:inline-flex shrink-0 text-[10px] text-[#474651] bg-[#eff4ff] px-2.5 py-1 rounded-lg font-mono font-bold">F2 Shortcut</span>
                     </template>
                 </div>
 
@@ -373,18 +373,18 @@
             </div>
 
             <!-- Daftar Antrean & Hasil Penyaringan (Tanpa Input Filter Ganda) -->
-            <div class="bg-white rounded-2xl p-6 shadow-sm border border-[#e5eeff] flex flex-col gap-4">
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-2">
+            <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-[#e5eeff] flex flex-col gap-4">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
                         <x-lucide-search x-show="searchQuery.trim()" style="display: none;" class="w-5 h-5 text-[#1a146b] shrink-0" />
                         <x-lucide-list x-show="!searchQuery.trim()" class="w-5 h-5 text-[#416900] shrink-0" />
-                        <div>
+                        <div class="min-w-0">
                             <h2 class="text-sm font-bold text-[#0b1c30]"
                                 x-text="searchQuery.trim() ? 'Hasil Penyaringan: ' + visibleItems.length + ' Pesanan' : 'Antrean Tamu Hari Ini'">
                             </h2>
                         </div>
                     </div>
-                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold"
+                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 whitespace-nowrap"
                           :class="searchQuery.trim() ? 'bg-[#1a146b] text-white' : 'bg-[#eff4ff] text-[#474651]'"
                           x-text="visibleItems.length + (searchQuery.trim() ? ' Ditemukan' : ' Terdaftar')">
                     </span>
@@ -398,21 +398,21 @@
                             @foreach($queueData as $fallback)
                                 <a href="{{ $fallback['url'] }}"
                                    class="p-3.5 rounded-xl border flex flex-col gap-1.5 {{ $fallback['is_selected'] ? 'bg-[#dce9ff] border-[#1a146b]' : 'bg-[#eff4ff] border-transparent' }}">
-                                    <div class="flex items-center justify-between">
-                                        <div class="flex items-center gap-2">
-                                            <span class="w-2.5 h-2.5 rounded-full {{ $fallback['is_selected'] ? 'bg-[#416900]' : 'bg-[#1a146b]' }}"></span>
-                                            <span class="text-xs font-bold text-[#0b1c30]">{{ $fallback['nama'] }}</span>
+                                    <div class="flex items-center justify-between gap-2">
+                                        <div class="flex items-center gap-2 min-w-0">
+                                            <span class="w-2.5 h-2.5 rounded-full shrink-0 {{ $fallback['is_selected'] ? 'bg-[#416900]' : 'bg-[#1a146b]' }}"></span>
+                                            <span class="text-xs font-bold text-[#0b1c30] truncate">{{ $fallback['nama'] }}</span>
                                             @if($fallback['phone'] && $fallback['phone'] !== '-')
-                                                <span class="text-[10px] font-mono text-[#474651]">({{ $fallback['phone'] }})</span>
+                                                <span class="hidden sm:inline text-[10px] font-mono text-[#474651] shrink-0">({{ $fallback['phone'] }})</span>
                                             @endif
                                         </div>
-                                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold {{ $fallback['is_lunas'] ? 'bg-white text-[#416900]' : 'bg-[#ffdad6] text-[#ba1a1a]' }}">
+                                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold shrink-0 whitespace-nowrap {{ $fallback['is_lunas'] ? 'bg-white text-[#416900]' : 'bg-[#ffdad6] text-[#ba1a1a]' }}">
                                             {{ $fallback['is_lunas'] ? 'Lunas' : 'DP 50%' }}
                                         </span>
                                     </div>
-                                    <div class="flex items-center justify-between text-xs text-[#474651]">
-                                        <span>{{ ($fallback['tanggal'] ? $fallback['tanggal'] . ', ' : '') . $fallback['jam'] }} ({{ $fallback['lapangan'] }})</span>
-                                        <span class="font-bold {{ $fallback['is_lunas'] ? 'text-[#416900]' : 'text-[#ba1a1a]' }}">
+                                    <div class="flex flex-wrap items-center justify-between gap-1.5 text-xs text-[#474651]">
+                                        <span class="min-w-0">{{ ($fallback['tanggal'] ? $fallback['tanggal'] . ', ' : '') . $fallback['jam'] }} ({{ $fallback['lapangan'] }})</span>
+                                        <span class="font-bold whitespace-nowrap {{ $fallback['is_lunas'] ? 'text-[#416900]' : 'text-[#ba1a1a]' }}">
                                             {{ $fallback['is_lunas'] ? 'Rp 0 (Lunas)' : 'Sisa Rp ' . number_format($fallback['sisa'], 0, ',', '.') }}
                                         </span>
                                     </div>
@@ -430,53 +430,53 @@
                                'bg-[#ffdad6]/30 hover:bg-[#ffdad6]/50 border-red-200/60 opacity-80': !item.is_selected && item.is_cancelled,
                                'bg-[#eff4ff] hover:bg-[#e5eeff] border-transparent': !item.is_selected && !item.is_cancelled
                            }">
-                            <div class="flex items-center justify-between">
-                                <div class="flex items-center gap-2">
-                                    <span class="w-2.5 h-2.5 rounded-full"
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="w-2.5 h-2.5 rounded-full shrink-0"
                                           :class="{
                                               'bg-[#ba1a1a]': item.is_cancelled,
                                               'bg-[#416900]': item.is_selected && !item.is_cancelled,
                                               'bg-[#1a146b]': !item.is_selected && !item.is_cancelled
                                           }"></span>
-                                    <span class="text-xs font-bold"
+                                    <span class="text-xs font-bold truncate"
                                           :class="item.is_cancelled ? 'text-[#ba1a1a] line-through' : 'text-[#0b1c30]'"
                                           x-text="item.nama"></span>
-                                    <span class="text-[10px] font-mono text-[#474651]" x-show="item.phone && item.phone !== '-'" x-text="'(' + item.phone + ')'"></span>
+                                    <span class="hidden sm:inline text-[10px] font-mono text-[#474651] shrink-0" x-show="item.phone && item.phone !== '-'" x-text="'(' + item.phone + ')'"></span>
                                 </div>
-                                <div>
+                                <div class="shrink-0">
                                     <template x-if="item.is_cancelled">
-                                        <span class="px-2 py-0.5 rounded-md bg-[#ba1a1a] text-white text-[10px] font-black tracking-wide">Dibatalkan</span>
+                                        <span class="px-2 py-0.5 rounded-md bg-[#ba1a1a] text-white text-[10px] font-black tracking-wide whitespace-nowrap">Dibatalkan</span>
                                     </template>
                                     <template x-if="!item.is_cancelled && item.is_selected">
-                                        <span class="px-2 py-0.5 rounded-md bg-[#acf847] text-[#102000] text-[10px] font-extrabold">Dipilih</span>
+                                        <span class="px-2 py-0.5 rounded-md bg-[#acf847] text-[#102000] text-[10px] font-extrabold whitespace-nowrap">Dipilih</span>
                                     </template>
                                     <template x-if="!item.is_cancelled && !item.is_selected && item.is_lunas">
-                                        <span class="px-2 py-0.5 rounded-md bg-white text-[#416900] text-[10px] font-bold">Lunas</span>
+                                        <span class="px-2 py-0.5 rounded-md bg-white text-[#416900] text-[10px] font-bold whitespace-nowrap">Lunas</span>
                                     </template>
                                     <template x-if="!item.is_cancelled && !item.is_selected && !item.is_lunas">
-                                        <span class="px-2 py-0.5 rounded-md bg-[#ffdad6] text-[#ba1a1a] text-[10px] font-bold">DP 50%</span>
+                                        <span class="px-2 py-0.5 rounded-md bg-[#ffdad6] text-[#ba1a1a] text-[10px] font-bold whitespace-nowrap">DP 50%</span>
                                     </template>
                                 </div>
                             </div>
 
-                            <div class="flex items-center justify-between text-xs text-[#474651]">
-                                <span :class="item.is_cancelled ? 'line-through text-gray-600' : ''"
+                            <div class="flex flex-wrap items-center justify-between gap-1.5 text-xs text-[#474651]">
+                                <span class="min-w-0" :class="item.is_cancelled ? 'line-through text-gray-600' : ''"
                                       x-text="(item.tanggal ? item.tanggal + ', ' : '') + item.jam + ' (' + item.lapangan + ')'"></span>
                                 <template x-if="item.is_cancelled">
-                                    <span class="font-bold text-[#ba1a1a]"
+                                    <span class="font-bold text-[#ba1a1a] whitespace-nowrap"
                                           x-text="item.denda > 0 ? 'Slot Dilepas (Denda Rp ' + formatRupiah(item.denda) + ')' : 'Slot Dilepas'"></span>
                                 </template>
                                 <template x-if="!item.is_cancelled && item.sisa > 0">
-                                    <span class="font-bold text-[#ba1a1a]" x-text="'Sisa Rp ' + formatRupiah(item.sisa)"></span>
+                                    <span class="font-bold text-[#ba1a1a] whitespace-nowrap" x-text="'Sisa Rp ' + formatRupiah(item.sisa)"></span>
                                 </template>
                                 <template x-if="!item.is_cancelled && item.sisa <= 0">
-                                    <span class="font-bold text-[#416900]">Rp 0 (Lunas)</span>
+                                    <span class="font-bold text-[#416900] whitespace-nowrap">Rp 0 (Lunas)</span>
                                 </template>
                             </div>
 
-                            <div class="text-[10px] font-mono text-gray-600 flex items-center justify-between">
+                            <div class="text-[10px] font-mono text-gray-600 flex flex-wrap items-center justify-between gap-1.5">
                                 <span>Token: <strong class="text-[#1a146b]" x-text="item.token"></strong></span>
-                                <span class="text-gray-600 font-mono text-[9px]" x-show="item.kode_qr" x-text="item.kode_qr"></span>
+                                <span class="text-gray-600 font-mono text-[9px] truncate max-w-[170px] sm:max-w-none" x-show="item.kode_qr" x-text="item.kode_qr"></span>
                             </div>
                         </a>
                     </template>
@@ -545,19 +545,19 @@
             <div class="bg-white rounded-2xl shadow-sm border {{ $isCancelled ? 'border-2 border-red-300' : 'border-[#e5eeff]' }} overflow-hidden">
                 @if ($isCancelled)
                     <!-- Cancelled Danger Header Banner -->
-                    <div class="p-6 bg-gradient-to-r from-red-600 via-rose-600 to-red-700 text-white border-b-2 border-red-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div class="flex items-center gap-3.5">
+                    <div class="p-4 sm:p-6 bg-gradient-to-r from-red-600 via-rose-600 to-red-700 text-white border-b-2 border-red-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="flex items-center gap-3.5 min-w-0">
                             <div class="w-12 h-12 rounded-2xl bg-white text-red-700 flex items-center justify-center shadow-md shrink-0">
                                 <svg class="w-6 h-6 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="2.5">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                                 </svg>
                             </div>
-                            <div>
+                            <div class="min-w-0">
                                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-white text-[10px] font-black uppercase tracking-wider mb-1">
                                     <span class="h-2 w-2 rounded-full bg-red-200 animate-pulse"></span>
                                     STATUS: RESERVASI DIBATALKAN
                                 </span>
-                                <div class="text-2xl font-headline font-black text-white tracking-tight">
+                                <div class="text-lg sm:text-2xl font-headline font-black text-white tracking-tight break-all">
                                     {{ $bookingCode }}
                                 </div>
                                 <p class="text-xs text-red-100 font-semibold mt-0.5">
@@ -565,7 +565,7 @@
                                 </p>
                             </div>
                         </div>
-                        <div class="text-right shrink-0">
+                        <div class="sm:text-right shrink-0">
                             <span class="inline-flex items-center gap-1.5 text-xs font-black px-3.5 py-1.5 rounded-xl bg-white text-red-700 border border-red-200 shadow-sm">
                                 <svg class="w-4 h-4 shrink-0 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
@@ -576,12 +576,12 @@
                     </div>
                 @else
                     <!-- Verified Top Header Banner -->
-                    <div class="p-6 bg-[#eff4ff] border-b border-[#e5eeff] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div class="flex items-center gap-3.5">
-                            <div class="w-10 h-10 rounded-full {{ $activeBooking?->checked_in_at ? 'bg-emerald-100 text-emerald-800' : 'bg-[#acf847] text-[#102000]' }} flex items-center justify-center shadow-sm">
+                    <div class="p-4 sm:p-6 bg-[#eff4ff] border-b border-[#e5eeff] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex items-center gap-3.5 min-w-0">
+                            <div class="w-10 h-10 rounded-full shrink-0 {{ $activeBooking?->checked_in_at ? 'bg-emerald-100 text-emerald-800' : 'bg-[#acf847] text-[#102000]' }} flex items-center justify-center shadow-sm">
                                 <x-lucide-badge-check class="w-6 h-6 font-bold shrink-0" />
                             </div>
-                            <div>
+                            <div class="min-w-0">
                                 @if ($activeBooking?->checked_in_at)
                                     <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase tracking-wider mb-0.5">
                                         SUDAH CHECK-IN • {{ \Carbon\Carbon::parse($activeBooking->checked_in_at)->timezone('Asia/Jakarta')->format('H:i') }} WIB
@@ -591,18 +591,18 @@
                                         KODE VALID TERKONFIRMASI
                                     </span>
                                 @endif
-                                <div class="text-xl font-headline font-extrabold text-[#0b1c30] tracking-tight">
+                                <div class="text-base sm:text-xl font-headline font-extrabold text-[#0b1c30] tracking-tight break-all">
                                     {{ $bookingCode }}
                                 </div>
                             </div>
                         </div>
-                        <span class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-white border border-[#dce9ff] text-[#474651]">
+                        <span class="self-start sm:self-auto text-xs font-semibold px-3 py-1.5 rounded-xl bg-white border border-[#dce9ff] text-[#474651] shrink-0">
                             Server: Synced 1 mnt lalu
                         </span>
                     </div>
                 @endif
 
-                <div class="p-6 flex flex-col gap-6">
+                <div class="p-4 sm:p-6 flex flex-col gap-5 sm:gap-6">
                     @if ($isCancelled)
                         <!-- Peringatan Pembatalan Eksplisit untuk Kasir -->
                         <div class="p-4 rounded-2xl bg-red-50 border-2 border-red-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-red-900 shadow-xs">
@@ -669,7 +669,7 @@
                     </div>
 
                     <!-- Financial Breakdown & Sisa Tagihan Onsite -->
-                    <div class="rounded-2xl {{ $isCancelled ? 'bg-red-50/40 border border-red-200' : 'bg-[#eff4ff] border border-[#e5eeff]' }} p-5 flex flex-col gap-3">
+                    <div class="rounded-2xl {{ $isCancelled ? 'bg-red-50/40 border border-red-200' : 'bg-[#eff4ff] border border-[#e5eeff]' }} p-4 sm:p-5 flex flex-col gap-3">
                         <span class="text-[11px] font-bold uppercase tracking-wider {{ $isCancelled ? 'text-red-700' : 'text-[#474651]' }}">RINCIAN FINANSIAL &amp; RIWAYAT PEMBATALAN</span>
 
                         <div class="flex items-center justify-between text-sm text-[#0b1c30]">
@@ -741,7 +741,7 @@
                             </div>
                         @else
                             <!-- Big Sisa Tagihan Box (Reaktif saat kasir tambah perlengkapan) -->
-                            <div class="mt-2 pt-4 border-t border-[#dce9ff] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div x-show="effectiveTotalDue > 0" class="mt-2 pt-4 border-t border-[#dce9ff] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                 <div>
                                     <div class="text-[11px] font-bold uppercase tracking-wider text-[#ba1a1a]">SISA TAGIHAN PELUNASAN ONSITE</div>
                                     <div class="text-xs text-[#ba1a1a] font-medium mt-0.5">Wajib diselesaikan kasir sebelum kick-off</div>
@@ -749,11 +749,21 @@
                                         Sisa sewa Rp {{ number_format($sisaTagihan, 0, ',', '.') }} + Tambahan Perlengkapan Rp <span x-text="formatRupiah(equipmentTotal)">0</span>
                                     </div>
                                 </div>
-                                <div class="text-right">
-                                    <span class="text-3xl lg:text-4xl font-headline font-black text-[#ba1a1a] tracking-tight">
+                                <div class="sm:text-right">
+                                    <span class="text-2xl sm:text-3xl lg:text-4xl font-headline font-black text-[#ba1a1a] tracking-tight">
                                         Rp <span x-text="formatRupiah(effectiveTotalDue)">{{ number_format($sisaTagihan, 0, ',', '.') }}</span>
                                     </span>
                                 </div>
+                            </div>
+                            <div x-show="effectiveTotalDue === 0" x-cloak class="mt-2 pt-4 border-t border-[#dce9ff] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div>
+                                    <div class="text-[11px] font-bold uppercase tracking-wider text-[#416900]">STATUS PEMBAYARAN SEWA</div>
+                                    <div class="text-xs text-[#416900] font-semibold mt-0.5">Pembayaran sudah lunas 100%, tidak ada sisa tagihan onsite</div>
+                                </div>
+                                <span class="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold whitespace-nowrap">
+                                    <x-lucide-circle-check class="w-4 h-4 shrink-0" />
+                                    <span>Lunas 100% — Siap Check-in</span>
+                                </span>
                             </div>
                         @endif
                     </div>
@@ -822,25 +832,25 @@
                                 <input type="hidden" name="jumlah" :value="submittedAmount">
                                 <input type="hidden" name="catatan" :value="notes">
 
-                                <!-- Payment Method Toggle -->
-                                <div class="flex flex-col gap-2">
+                                <!-- Payment Method Toggle (Hanya tampil jika ada tagihan / tambahan perlengkapan) -->
+                                <div x-show="effectiveTotalDue > 0" class="flex flex-col gap-2">
                                     <label class="text-xs font-semibold text-[#474651]">Pilih Metode Pembayaran</label>
-                                    <div class="grid grid-cols-3 gap-3">
+                                    <div class="grid grid-cols-3 gap-2 sm:gap-3">
                                         <button type="button" @click="paymentMethod = 'cash'; cashErrorMessage = ''"
                                                 :class="paymentMethod === 'cash' ? 'bg-[#1a146b] text-white shadow-md' : 'bg-[#e5eeff] text-[#0b1c30] hover:bg-[#dce9ff]'"
-                                                class="flex flex-col items-center justify-center p-3.5 rounded-xl font-bold text-xs gap-1 transition-all cursor-pointer">
+                                                class="min-h-[44px] flex flex-col items-center justify-center p-2.5 sm:p-3.5 rounded-xl font-bold text-xs gap-1 transition-all cursor-pointer">
                                             <x-lucide-banknote class="w-5 h-5 shrink-0" />
                                             <span>Tunai / Cash</span>
                                         </button>
                                         <button type="button" @click="paymentMethod = 'qris'; cashErrorMessage = ''"
                                                 :class="paymentMethod === 'qris' ? 'bg-[#1a146b] text-white shadow-md' : 'bg-[#e5eeff] text-[#0b1c30] hover:bg-[#dce9ff]'"
-                                                class="flex flex-col items-center justify-center p-3.5 rounded-xl font-bold text-xs gap-1 transition-all cursor-pointer">
+                                                class="min-h-[44px] flex flex-col items-center justify-center p-2.5 sm:p-3.5 rounded-xl font-bold text-xs gap-1 transition-all cursor-pointer">
                                             <x-lucide-qr-code class="w-5 h-5 shrink-0" />
                                             <span>QRIS Kasir</span>
                                         </button>
                                         <button type="button" @click="paymentMethod = 'debit'; cashErrorMessage = ''"
                                                 :class="paymentMethod === 'debit' ? 'bg-[#1a146b] text-white shadow-md' : 'bg-[#e5eeff] text-[#0b1c30] hover:bg-[#dce9ff]'"
-                                                class="flex flex-col items-center justify-center p-3.5 rounded-xl font-bold text-xs gap-1 transition-all cursor-pointer">
+                                                class="min-h-[44px] flex flex-col items-center justify-center p-2.5 sm:p-3.5 rounded-xl font-bold text-xs gap-1 transition-all cursor-pointer">
                                             <x-lucide-credit-card class="w-5 h-5 shrink-0" />
                                             <span>Debit / EDC</span>
                                         </button>
@@ -890,7 +900,7 @@
                                 @endif
 
                                 <!-- Cash Received & Change Grid -->
-                                <div x-show="isCashMethod" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div x-show="effectiveTotalDue > 0 && isCashMethod" class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <!-- Input Uang Diterima -->
                                     <div class="flex flex-col gap-2">
                                         <label class="text-xs font-semibold text-[#474651]">Uang Diterima dari Tamu</label>
@@ -961,7 +971,7 @@
                                 </div>
 
                                 <!-- Info Non-Tunai (QRIS / Debit EDC) -->
-                                <div x-show="!isCashMethod" x-cloak class="p-4 rounded-xl bg-[#eff4ff] border border-[#dce9ff] flex items-center justify-between gap-3">
+                                <div x-show="effectiveTotalDue > 0 && !isCashMethod" x-cloak class="p-4 rounded-xl bg-[#eff4ff] border border-[#dce9ff] flex items-center justify-between gap-3">
                                     <div>
                                         <span class="text-[10px] font-bold uppercase tracking-wider text-[#1a146b]">PEMBAYARAN NON-TUNAI (UANG PAS)</span>
                                         <p class="text-xs text-[#474651] mt-0.5">Pastikan transaksi QRIS / mesin EDC berhasil sejumlah total tagihan.</p>
@@ -991,7 +1001,7 @@
                                         :class="isInsufficientCash
                                             ? 'bg-red-100 text-[#ba1a1a] border border-red-300 cursor-not-allowed shadow-none'
                                             : 'bg-[#acf847] hover:bg-[#91db2a] text-[#102000] shadow-md hover:shadow-lg cursor-pointer active:scale-[0.99]'"
-                                        class="w-full py-4 px-6 rounded-2xl font-headline font-black text-base flex items-center justify-center gap-2 transition-all">
+                                        class="w-full py-3.5 sm:py-4 px-4 sm:px-6 rounded-2xl font-headline font-black text-sm sm:text-base flex items-center justify-center gap-2 transition-all">
                                     <x-lucide-circle-alert x-show="isInsufficientCash" x-cloak class="w-6 h-6 shrink-0" />
                                     <x-lucide-circle-check x-show="!isInsufficientCash" class="w-6 h-6 font-bold shrink-0" />
                                     <span x-text="isInsufficientCash ? ('Uang Kurang Rp ' + formatRupiah(shortageAmount) + ' — Tidak Dapat Konfirmasi') : 'Konfirmasi Pelunasan & Check-in Berhasil'">
@@ -1011,20 +1021,20 @@
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 @if($activeBooking && ($activeBooking->checked_in_at || $sisaTagihan <= 0))
                                     <a href="{{ route('kasir.struk', $activeBooking->id) }}" target="_blank" rel="noopener noreferrer"
-                                       class="print:hidden py-3 px-4 rounded-xl bg-[#1a146b] hover:bg-[#25207c] text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors shadow-xs">
+                                       class="print:hidden min-h-[44px] py-3 px-4 rounded-xl bg-[#1a146b] hover:bg-[#25207c] text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors shadow-xs">
                                         <x-lucide-receipt-text class="w-5 h-5 shrink-0" />
                                         <span>Cetak Struk Thermal (58/80mm)</span>
                                     </a>
                                 @else
                                     <button type="button" disabled
                                             title="Selesaikan pelunasan & check-in terlebih dahulu untuk mencetak struk"
-                                            class="print:hidden py-3 px-4 rounded-xl bg-[#eff4ff] text-gray-400 text-xs font-bold flex items-center justify-center gap-2 border border-[#dce9ff] cursor-not-allowed">
+                                            class="print:hidden min-h-[44px] py-3 px-4 rounded-xl bg-[#eff4ff] text-gray-400 text-xs font-bold flex items-center justify-center gap-2 border border-[#dce9ff] cursor-not-allowed">
                                         <x-lucide-printer class="w-5 h-5 shrink-0" />
                                         <span>Struk Tersedia Setelah Lunas &amp; Check-in</span>
                                     </button>
                                 @endif
                                 <button type="button" onclick="window.lapanginNotify('Bukti pembayaran telah dikirim ke nomor WhatsApp {{ $customerPhone }}')"
-                                        class="py-3 px-4 rounded-xl bg-[#eff4ff] hover:bg-[#e5eeff] text-[#0b1c30] text-xs font-bold flex items-center justify-center gap-2 border border-[#dce9ff] transition-colors">
+                                        class="min-h-[44px] py-3 px-4 rounded-xl bg-[#eff4ff] hover:bg-[#e5eeff] text-[#0b1c30] text-xs font-bold flex items-center justify-center gap-2 border border-[#dce9ff] transition-colors">
                                     <x-lucide-message-circle class="w-5 h-5 text-[#416900] shrink-0" />
                                     <span>Kirim Bukti ke WhatsApp Tamu</span>
                                 </button>

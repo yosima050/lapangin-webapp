@@ -438,10 +438,31 @@ class KasirScanner {
         setText('modal-schedule-date', j.tanggal || '-');
         setText('modal-schedule-time', `${j.jam_mulai} - ${j.jam_selesai} WIB`);
 
-        // Financials
+        // Financials & Pelunasan status
         setText('modal-total-price', this.formatRupiah(j.total_harga));
         setText('modal-dp-paid', this.formatRupiah(j.dp_paid));
         setText('modal-remaining-due', this.formatRupiah(j.sisa_tagihan));
+
+        const isCancelledBooking = Boolean(data.is_cancelled || j.status === 'dibatalkan' || j.status === 'cancelled');
+        const isPaidFull = !isCancelledBooking && Number(j.sisa_tagihan ?? 0) <= 0;
+
+        const dpRow = document.getElementById('modal-dp-row');
+        const remainingRow = document.getElementById('modal-remaining-row');
+        const paidFullBadge = document.getElementById('modal-paid-full-badge');
+        const paidFullRow = document.getElementById('modal-paid-full-row');
+        const paymentMethodWrapper = document.getElementById('modal-payment-method-wrapper');
+
+        if (isPaidFull) {
+            if (dpRow) dpRow.classList.add('hidden');
+            if (remainingRow) remainingRow.classList.add('hidden');
+            if (paidFullBadge) paidFullBadge.classList.remove('hidden');
+            if (paidFullRow) paidFullRow.classList.remove('hidden');
+        } else {
+            if (dpRow) dpRow.classList.remove('hidden');
+            if (remainingRow) remainingRow.classList.remove('hidden');
+            if (paidFullBadge) paidFullBadge.classList.add('hidden');
+            if (paidFullRow) paidFullRow.classList.add('hidden');
+        }
 
         // Form checkin action
         const checkinForm = document.getElementById('modal-checkin-form');
@@ -451,7 +472,7 @@ class KasirScanner {
 
         // Sisa tagihan input & state validasi kasir
         this.currentRemainingDue = Number(j.sisa_tagihan ?? 0);
-        this.currentTicketValid = !(data.is_cancelled || j.status === 'dibatalkan' || j.status === 'cancelled' || data.is_duplicate || data.is_expired);
+        this.currentTicketValid = !(isCancelledBooking || data.is_duplicate || data.is_expired);
 
         const amountInput = document.getElementById('modal-input-amount');
         if (amountInput) {
@@ -483,10 +504,10 @@ class KasirScanner {
             btnConfirmCheckin.classList.remove('opacity-50', 'cursor-not-allowed');
         }
 
-        if (data.is_cancelled || j.status === 'dibatalkan' || j.status === 'cancelled') {
+        if (isCancelledBooking) {
             // TIKET DIBATALKAN
             if (statusBadge) {
-                statusBadge.className = 'px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-[#ba1a1a] text-white border border-red-700 shadow-xs';
+                statusBadge.className = 'px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-xs font-black uppercase tracking-wider bg-[#ba1a1a] text-white border border-red-700 shadow-xs whitespace-nowrap shrink-0';
                 statusBadge.textContent = 'RESERVASI DIBATALKAN';
             }
 
@@ -508,7 +529,7 @@ class KasirScanner {
         } else if (data.is_duplicate) {
             // TIKET DUPLIKAT (SUDAH DIPAKAI)
             if (statusBadge) {
-                statusBadge.className = 'px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-[#ffdad6] text-[#ba1a1a] border border-[#ba1a1a]/30';
+                statusBadge.className = 'px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-xs font-black uppercase tracking-wider bg-[#ffdad6] text-[#ba1a1a] border border-[#ba1a1a]/30 whitespace-nowrap shrink-0';
                 statusBadge.textContent = 'DUPLIKAT / SUDAH DIGUNAKAN';
             }
 
@@ -527,7 +548,7 @@ class KasirScanner {
         } else if (data.is_expired) {
             // TIKET KEDALUWARSA
             if (statusBadge) {
-                statusBadge.className = 'px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-[#ffdad6] text-[#ba1a1a] border border-[#ba1a1a]/30';
+                statusBadge.className = 'px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-xs font-black uppercase tracking-wider bg-[#ffdad6] text-[#ba1a1a] border border-[#ba1a1a]/30 whitespace-nowrap shrink-0';
                 statusBadge.textContent = 'TIKET KEDALUWARSA';
             }
 
@@ -546,11 +567,18 @@ class KasirScanner {
         } else {
             // TIKET VALID
             if (statusBadge) {
-                statusBadge.className = 'px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-[#acf847] text-[#102000] border border-[#416900]/30';
+                statusBadge.className = 'px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-xs font-black uppercase tracking-wider bg-[#acf847] text-[#102000] border border-[#416900]/30 whitespace-nowrap shrink-0';
                 statusBadge.textContent = 'TIKET VALID';
             }
 
             if (paymentSection) paymentSection.classList.remove('hidden');
+            if (paymentMethodWrapper) {
+                if (this.currentRemainingDue <= 0) {
+                    paymentMethodWrapper.classList.add('hidden');
+                } else {
+                    paymentMethodWrapper.classList.remove('hidden');
+                }
+            }
             this.validateModalCash();
         }
 
@@ -676,14 +704,14 @@ class KasirScanner {
         text.textContent = message;
 
         if (type === 'error') {
-            toast.className = 'fixed bottom-6 right-6 z-50 flex items-center gap-3 px-5 py-3.5 rounded-2xl bg-[#ba1a1a] text-white shadow-xl transition-all';
-            icon.innerHTML = '<svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>';
+            toast.className = 'fixed bottom-4 inset-x-4 sm:inset-x-auto sm:bottom-6 sm:right-6 z-50 flex items-center gap-3 px-4 sm:px-5 py-3.5 rounded-2xl bg-[#ba1a1a] text-white shadow-xl transition-all';
+            icon.innerHTML = '<svg class="w-5 h-5 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>';
         } else if (type === 'warning') {
-            toast.className = 'fixed bottom-6 right-6 z-50 flex items-center gap-3 px-5 py-3.5 rounded-2xl bg-[#9a5b00] text-white shadow-xl transition-all';
-            icon.innerHTML = '<svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>';
+            toast.className = 'fixed bottom-4 inset-x-4 sm:inset-x-auto sm:bottom-6 sm:right-6 z-50 flex items-center gap-3 px-4 sm:px-5 py-3.5 rounded-2xl bg-[#9a5b00] text-white shadow-xl transition-all';
+            icon.innerHTML = '<svg class="w-5 h-5 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>';
         } else {
-            toast.className = 'fixed bottom-6 right-6 z-50 flex items-center gap-3 px-5 py-3.5 rounded-2xl bg-[#1a146b] text-white shadow-xl transition-all';
-            icon.innerHTML = '<svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>';
+            toast.className = 'fixed bottom-4 inset-x-4 sm:inset-x-auto sm:bottom-6 sm:right-6 z-50 flex items-center gap-3 px-4 sm:px-5 py-3.5 rounded-2xl bg-[#1a146b] text-white shadow-xl transition-all';
+            icon.innerHTML = '<svg class="w-5 h-5 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>';
         }
 
         toast.classList.remove('hidden');

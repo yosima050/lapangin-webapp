@@ -126,10 +126,10 @@
         </div>
 
         <!-- Date Selector & Quick Action Button -->
-        <div class="flex flex-wrap items-center gap-3">
-            <form method="GET" action="{{ route('kasir.jadwal') }}" class="flex items-center gap-2">
+        <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 sm:gap-3">
+            <form method="GET" action="{{ route('kasir.jadwal') }}" class="w-full sm:w-auto flex items-center gap-2">
                 <input type="hidden" name="lapangan_id" value="{{ $selectedCourtId }}">
-                <div class="w-48">
+                <div class="flex-1 sm:flex-none sm:w-48">
                     <x-admin.date-picker
                         id="kasir_filter_tanggal"
                         name="tanggal"
@@ -145,7 +145,7 @@
             </form>
 
             <button type="button" @click="document.getElementById('input-pemesan').focus(); document.getElementById('walkin-form-card').scrollIntoView({ behavior: 'smooth' });"
-                    class="flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#acf847] text-[#102000] hover:bg-[#91db2a] font-headline font-extrabold text-xs shadow-md transition-all active:scale-95 cursor-pointer">
+                    class="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#acf847] text-[#102000] hover:bg-[#91db2a] font-headline font-extrabold text-xs shadow-md transition-all active:scale-95 cursor-pointer">
                 <x-lucide-circle-plus class="w-5 h-5 font-bold shrink-0" />
                 <span>Buat Booking Walk-in</span>
             </button>
@@ -153,8 +153,8 @@
     </div>
 
     <!-- Filter Bar & Occupancy Metric (Loaded from database) -->
-    <div class="bg-white p-4 rounded-2xl shadow-sm border border-[#e5eeff] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+    <div class="bg-white p-3.5 sm:p-4 rounded-2xl shadow-sm border border-[#e5eeff] flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+        <div class="flex items-center gap-2 overflow-x-auto scrollbar-none pb-1 sm:pb-0">
             <a href="{{ route('kasir.jadwal', ['tanggal' => $selectedDate, 'lapangan_id' => 'all']) }}"
                class="px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all {{ $selectedCourtId === 'all' ? 'bg-[#1a146b] text-white shadow-sm' : 'bg-[#eff4ff] text-[#474651] hover:bg-[#e5eeff]' }}">
                 Semua Lapangan ({{ $lapangans->count() }})
@@ -167,7 +167,7 @@
             @endforeach
         </div>
 
-        <div class="flex items-center gap-3 px-4 py-2 bg-[#eff4ff] rounded-xl border border-[#dce9ff] shrink-0">
+        <div class="w-full sm:w-auto flex items-center justify-between gap-3 px-4 py-2 bg-[#eff4ff] rounded-xl border border-[#dce9ff] shrink-0">
             <div class="flex flex-col">
                 <span class="text-[10px] font-bold uppercase tracking-wider text-[#474651]">OKUPANSI TANGGAL INI</span>
                 <span class="text-xs font-extrabold text-[#1a146b]">{{ $occupancyRate }}% Terisi ({{ $occupancyCount }}/{{ $totalDailySlots }} Slot)</span>
@@ -241,18 +241,18 @@
                     $namaPenyewa = $jadwal->pelanggan->nama ?? $jadwal->nama_tamu ?? 'Penyewa Terdaftar';
                 @endphp
                 <div x-show="timelineTab === 'semua' || (timelineTab === 'aktif' && {{ $isCancelled ? 'false' : 'true' }}) || (timelineTab === 'dibatalkan' && {{ $isCancelled ? 'true' : 'false' }})"
-                     class="bg-white p-5 rounded-2xl shadow-sm border {{ $isCancelled ? 'border-2 border-red-300 bg-red-50/40' : ($isDp ? 'border-2 border-[#f59e0b]/40' : 'border-[#e5eeff]') }} flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div class="flex items-center gap-4">
-                        <div class="flex flex-col items-center justify-center w-24 py-2 px-1 {{ $isCancelled ? 'bg-red-100 text-red-900' : 'bg-[#eff4ff]' }} rounded-xl shrink-0">
-                            <span class="text-lg font-headline font-extrabold {{ $isCancelled ? 'text-red-700 line-through' : 'text-[#0b1c30]' }} tracking-tight">
+                     class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border {{ $isCancelled ? 'border-2 border-red-300 bg-red-50/40' : ($isDp ? 'border-2 border-[#f59e0b]/40' : 'border-[#e5eeff]') }} flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div class="flex items-start sm:items-center gap-3 sm:gap-4 min-w-0">
+                        <div class="flex flex-col items-center justify-center w-20 sm:w-24 py-2 px-1 {{ $isCancelled ? 'bg-red-100 text-red-900' : 'bg-[#eff4ff]' }} rounded-xl shrink-0">
+                            <span class="text-base sm:text-lg font-headline font-extrabold {{ $isCancelled ? 'text-red-700 line-through' : 'text-[#0b1c30]' }} tracking-tight">
                                 {{ substr($jadwal->jam_mulai, 0, 5) }}
                             </span>
                             <span class="text-[10px] font-bold {{ $isCancelled ? 'text-red-500' : 'text-[#474651]' }} uppercase">
                                 s/d {{ substr($jadwal->jam_selesai, 0, 5) }}
                             </span>
                         </div>
-                        <div class="flex flex-col gap-1">
-                            <div class="flex items-center gap-2">
+                        <div class="flex flex-col gap-1 min-w-0 flex-1">
+                            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
                                 @if ($isCancelled)
                                     <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#ba1a1a] text-white">
                                         DIBATALKAN (SLOT BEBAS)
@@ -288,19 +288,19 @@
 
                     @if ($isCancelled)
                         <a href="{{ route('kasir.index', ['code' => $jadwal->kode_qr ?? $jadwal->id]) }}"
-                           class="px-4 py-2.5 rounded-xl bg-red-100 hover:bg-red-200 text-red-800 text-xs font-bold transition-colors shrink-0 flex items-center justify-center gap-1.5 border border-red-300">
+                           class="w-full md:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-red-100 hover:bg-red-200 text-red-800 text-xs font-bold transition-colors shrink-0 flex items-center justify-center gap-1.5 border border-red-300">
                             <x-lucide-circle-x class="w-4 h-4 shrink-0" />
                             <span>Dibatalkan (Slot Bebas)</span>
                         </a>
                     @elseif ($sisaTagihan > 0)
                         <a href="{{ route('kasir.index', ['code' => $jadwal->kode_qr ?? $jadwal->id]) }}"
-                           class="px-4 py-2.5 rounded-xl bg-[#f59e0b] hover:bg-[#d97706] text-white text-xs font-extrabold transition-all shadow-sm shrink-0 flex items-center justify-center gap-1.5">
+                           class="w-full md:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-[#f59e0b] hover:bg-[#d97706] text-white text-xs font-extrabold transition-all shadow-sm shrink-0 flex items-center justify-center gap-1.5">
                             <x-lucide-banknote class="w-4 h-4 shrink-0" />
                             <span>Proses Pelunasan Kasir</span>
                         </a>
                     @else
                         <a href="{{ route('kasir.index', ['code' => $jadwal->kode_qr ?? $jadwal->id]) }}"
-                           class="px-4 py-2.5 rounded-xl bg-[#eff4ff] hover:bg-[#dce9ff] text-[#0b1c30] text-xs font-bold transition-colors shrink-0 flex items-center justify-center gap-1.5 border border-[#dce9ff]">
+                           class="w-full md:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-[#eff4ff] hover:bg-[#dce9ff] text-[#0b1c30] text-xs font-bold transition-colors shrink-0 flex items-center justify-center gap-1.5 border border-[#dce9ff]">
                             <x-lucide-receipt class="w-4 h-4 shrink-0" />
                             <span>Lihat Detail Tiket</span>
                         </a>
@@ -346,8 +346,8 @@
         </div>
 
         <!-- RIGHT: Real Form Booking Tamu Walk-in (5 cols) -->
-        <div class="xl:col-span-5" id="walkin-form-card">
-            <div class="bg-white rounded-2xl p-6 shadow-sm border border-[#e5eeff] flex flex-col gap-5 sticky top-20">
+        <div class="xl:col-span-5 scroll-mt-20" id="walkin-form-card">
+            <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-[#e5eeff] flex flex-col gap-5 xl:sticky xl:top-20">
                 <div class="flex items-start gap-3 pb-3 border-b border-[#eff4ff]">
                     <div class="w-10 h-10 rounded-xl bg-[#eff4ff] flex items-center justify-center text-[#1a146b] shrink-0">
                         <x-lucide-receipt-text class="w-6 h-6 shrink-0" />
@@ -437,7 +437,7 @@
                     </div>
 
                     <!-- Jam Mulai & Pilihan Durasi -->
-                    <div class="grid grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div class="flex flex-col gap-1.5">
                             <label for="walkin_jam_mulai" class="text-xs font-bold text-[#0b1c30]">Jam Mulai</label>
                             <x-admin.time-picker
@@ -454,13 +454,13 @@
                             <div class="grid grid-cols-3 gap-1.5">
                                 <button type="button" @click="duration = 1"
                                         :class="duration === 1 ? 'bg-[#1a146b] text-white font-bold' : 'bg-[#eff4ff] text-[#0b1c30]'"
-                                        class="py-2 rounded-lg text-xs transition-colors">1 Jam</button>
+                                        class="min-h-[40px] py-2 rounded-lg text-xs whitespace-nowrap transition-colors cursor-pointer">1 Jam</button>
                                 <button type="button" @click="duration = 2"
                                         :class="duration === 2 ? 'bg-[#1a146b] text-white font-bold' : 'bg-[#eff4ff] text-[#0b1c30]'"
-                                        class="py-2 rounded-lg text-xs transition-colors">2 Jam</button>
+                                        class="min-h-[40px] py-2 rounded-lg text-xs whitespace-nowrap transition-colors cursor-pointer">2 Jam</button>
                                 <button type="button" @click="duration = 3"
                                         :class="duration === 3 ? 'bg-[#1a146b] text-white font-bold' : 'bg-[#eff4ff] text-[#0b1c30]'"
-                                        class="py-2 rounded-lg text-xs transition-colors">3 Jam</button>
+                                        class="min-h-[40px] py-2 rounded-lg text-xs whitespace-nowrap transition-colors cursor-pointer">3 Jam</button>
                             </div>
                         </div>
                     </div>
@@ -495,7 +495,7 @@
                                     max="20"
                                     value="0"
                                     x-model.number="equipmentQty['{{ $perlengkapan->id }}']"
-                                   class="w-16 rounded-lg border border-[#dce9ff] bg-[#eff4ff] px-2 py-2 text-xs"
+                                   class="w-20 min-h-[40px] rounded-lg border border-[#dce9ff] bg-[#eff4ff] px-2 py-2 text-xs text-center font-bold"
                                     >
                             </div>
                             </div>
@@ -509,7 +509,7 @@
                     <!-- Pilihan Pembayaran Langsung -->
                     <div class="flex flex-col gap-2">
                         <label class="text-xs font-bold text-[#0b1c30]">Pilihan Pembayaran di Kasir</label>
-                        <div class="grid grid-cols-2 gap-2">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                             <label class="flex items-start gap-2.5 p-3 rounded-xl border border-[#e5eeff] cursor-pointer transition-all"
                                    :class="payType === 'full' ? 'bg-[#eff4ff] border-[#1a146b]' : 'bg-white'">
                                 <input type="radio" value="full" x-model="payType" class="mt-0.5 text-[#1a146b]">
@@ -587,7 +587,7 @@
 </div>
                     <!-- CTA Submit Button -->
                     <button type="submit"
-                            class="w-full py-3.5 px-5 rounded-xl bg-[#1a146b] hover:bg-[#312e81] text-white font-headline font-bold text-xs flex items-center justify-center gap-2 shadow-md transition-all active:scale-[0.99] cursor-pointer">
+                            class="w-full min-h-[44px] py-3.5 px-5 rounded-xl bg-[#1a146b] hover:bg-[#312e81] text-white font-headline font-bold text-xs flex items-center justify-center gap-2 shadow-md transition-all active:scale-[0.99] cursor-pointer">
                         <x-lucide-circle-check class="w-5 h-5 shrink-0" />
                         <span>Simpan Booking Walk-in ke Database</span>
                     </button>

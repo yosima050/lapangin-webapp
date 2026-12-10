@@ -202,10 +202,84 @@ class PelangganProfileAndRiwayatPaymentTest extends TestCase
             'dibayar_pada' => now(),
         ]);
 
-        $response = $this->get(route('checkout.tiketPdf', $trx->order_id));
+        $response = $this->actingAs($this->pelanggan)->get(route('checkout.tiketPdf', $trx->order_id));
 
         $response->assertStatus(200);
         $this->assertStringContainsString('application/pdf', (string) $response->headers->get('content-type'));
         $this->assertStringContainsString('.pdf', (string) $response->headers->get('content-disposition'));
+    }
+
+    public function test_checkout_success_and_tiket_pdf_block_incognito_guest_and_other_users_for_registered_booking(): void
+    {
+        $jadwal = Jadwal::create([
+            'lapangan_id' => $this->lapangan->id,
+            'pelanggan_id' => $this->pelanggan->id,
+            'tanggal' => now()->addDays(5)->toDateString(),
+            'jam_mulai' => '18:00',
+            'jam_selesai' => '20:00',
+            'harga_disepakati' => 300000,
+            'biaya_layanan' => 0,
+            'status' => 'terverifikasi',
+            'status_pembayaran' => 'lunas_online',
+            'token_manual' => 'SEC999',
+            'kode_qr' => 'LPNG-QR-SEC999',
+            'created_at' => now(),
+        ]);
+
+        $trx = \App\Models\Transaksi::create([
+            'jadwal_id' => $jadwal->id,
+            'order_id' => 'LPNG-SEC-ORDER-999',
+            'referensi_midtrans' => 'LPNG-SEC-ORDER-999',
+            'jumlah' => 300000,
+            'metode' => 'online',
+            'status' => 'berhasil',
+            'jenis' => 'full',
+            'dibayar_pada' => now(),
+        ]);
+
+        $otherUser = Pelanggan::factory()->create([
+            'nama' => 'Pengguna Lain',
+            'email' => 'lain@sports.id',
+            'no_hp' => '081200001111',
+            'role' => 'pelanggan',
+            'email_verified_at' => now(),
+        ]);
+
+        // 1. Mode Incognito / tanpa login diarahkan ke halaman login (atau 401 untuk API status)
+        $this->get(route('checkout.success', $trx->order_id))
+            ->assertRedirect(route('login'));
+
+        $this->get(route('checkout.tiketPdf', $trx->order_id))
+            ->assertRedirect(route('login'));
+
+        $this->getJson(route('checkout.checkStatus', $trx->order_id))
+            ->assertStatus(401);
+
+        // 2. Akun pelanggan lain ditolak dengan 403
+        $this->actingAs($otherUser)
+            ->get(route('checkout.success', $trx->order_id))
+            ->assertStatus(403);
+
+        $this->actingAs($otherUser)
+            ->get(route('checkout.tiketPdf', $trx->order_id))
+            ->assertStatus(403);
+
+        $this->actingAs($otherUser)
+            ->getJson(route('checkout.checkStatus', $trx->order_id))
+            ->assertStatus(403);
+
+        // 3. Pemilik pesanan tetap dapat mengakses halaman sukses dan status
+        $this->actingAs($this->pelanggan)
+            ->get(route('checkout.success', $trx->order_id))
+            ->assertStatus(200)
+            ->assertSee('SEC999');
+
+        $this->actingAs($this->pelanggan)
+            ->getJson(route('checkout.checkStatus', $trx->order_id))
+            ->assertStatus(200)
+            ->assertJson([
+                'status' => 'berhasil',
+                'is_paid' => true,
+            ]);
     }
 }

@@ -28,11 +28,9 @@ class MidtransCallbackController extends Controller
         // 2. Validasi SHA512 signature key
         $expectedSignature = hash('sha512', $orderId . $statusCode . $grossAmount . $serverKey);
 
-        if ($signatureKey !== $expectedSignature) {
+        if ($serverKey === '' || ! hash_equals($expectedSignature, $signatureKey)) {
             Log::warning('Midtrans Callback: Invalid Signature Key.', [
                 'order_id' => $orderId,
-                'received' => $signatureKey,
-                'expected' => $expectedSignature,
             ]);
 
             return response()->json([
@@ -63,6 +61,25 @@ class MidtransCallbackController extends Controller
             ], 200);
         }
 
+        if (! is_numeric($grossAmount) || (int) round((float) $grossAmount) !== (int) round((float) $transaksi->jumlah)) {
+            Log::warning('Midtrans Callback: gross_amount mismatch.', [
+                'order_id' => $orderId,
+                'received' => $grossAmount,
+                'expected' => $transaksi->jumlah,
+            ]);
+
+            return response()->json([
+                'message' => 'Invalid gross amount',
+            ], 400);
+        }
+
+        $isSettledPayload = ($transactionStatus === 'settlement' || ($transactionStatus === 'capture' && $fraudStatus === 'accept'));
+        if ($transaksi->status === 'berhasil' && ! $isSettledPayload) {
+            return response()->json([
+                'message' => 'Notification handled',
+            ], 200);
+        }
+
         // Simpan data metadata Midtrans
         $transaksi->payment_type = $paymentType ?? $transaksi->payment_type;
         $transaksi->transaction_status = $transactionStatus;
@@ -77,11 +94,11 @@ class MidtransCallbackController extends Controller
                 $transaksi->status = 'pending';
             } elseif ($fraudStatus === 'accept') {
                 $transaksi->status = 'berhasil';
-                $transaksi->dibayar_pada = now();
+                $transaksi->dibayar_pada = $transaksi->dibayar_pada ?? now();
             }
         } elseif ($transactionStatus === 'settlement') {
             $transaksi->status = 'berhasil';
-            $transaksi->dibayar_pada = now();
+            $transaksi->dibayar_pada = $transaksi->dibayar_pada ?? now();
         } elseif ($transactionStatus === 'pending') {
             $transaksi->status = 'pending';
         } elseif (in_array($transactionStatus, ['deny', 'expire', 'cancel'])) {
@@ -103,7 +120,7 @@ class MidtransCallbackController extends Controller
                 }
 
                 if (empty($jadwal->kode_qr)) {
-                    $jadwal->kode_qr = 'LPGN-' . date('Ymd') . '-' . rand(1000, 9999);
+                    $jadwal->kode_qr = 'LPNG-QR-' . strtoupper(Str::random(12)) . '-' . time();
                 }
                 if (
                     empty($jadwal->token_manual) ||
@@ -120,7 +137,7 @@ class MidtransCallbackController extends Controller
 
                 $jadwal->save();
             } elseif ($transaksi->status === 'gagal') {
-                if ($jadwal->status === 'pending') {
+                if ($jadwal->status === 'pending' && $jadwal->status_pembayaran === 'belum_bayar') {
                     $jadwal->status = 'dibatalkan';
                     $jadwal->status_pembayaran = 'belum_bayar';
                     $jadwal->save();

@@ -27,11 +27,9 @@ class MidtransWebhookController extends Controller
         // 2. Validasi Keamanan Signature SHA512
         $expectedSignature = hash('sha512', $orderId.$statusCode.$grossAmount.$serverKey);
 
-        if ($signatureKey !== $expectedSignature) {
+        if ($serverKey === '' || ! hash_equals($expectedSignature, $signatureKey)) {
             Log::warning('Midtrans Webhook: Invalid signature key', [
                 'order_id' => $orderId,
-                'signature_received' => $signatureKey,
-                'signature_expected' => $expectedSignature,
             ]);
 
             return response()->json(['message' => 'Invalid signature key'], 403);
@@ -61,6 +59,24 @@ class MidtransWebhookController extends Controller
             ], 200);
         }
 
+        if (! is_numeric($grossAmount) || (int) round((float) $grossAmount) !== (int) round((float) $transaksi->jumlah)) {
+            Log::warning('Midtrans Webhook: gross_amount mismatch', [
+                'order_id' => $orderId,
+                'received' => $grossAmount,
+                'expected' => $transaksi->jumlah,
+            ]);
+
+            return response()->json(['message' => 'Invalid gross amount'], 400);
+        }
+
+        $isSettledPayload = ($transactionStatus === 'settlement' || ($transactionStatus === 'capture' && $fraudStatus === 'accept'));
+        if ($transaksi->status === 'berhasil' && ! $isSettledPayload) {
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Webhook processed successfully',
+            ], 200);
+        }
+
         // Sinkronisasi metadata dari Midtrans
         if ($paymentType) {
             $transaksi->payment_type = $paymentType;
@@ -73,9 +89,9 @@ class MidtransWebhookController extends Controller
         $jadwal = $transaksi->jadwal;
 
         // 4. Penanganan Status Pembayaran
-        if ($transactionStatus === 'settlement' || ($transactionStatus === 'capture' && $fraudStatus === 'accept')) {
+        if ($isSettledPayload) {
             $transaksi->status = 'berhasil';
-            $transaksi->dibayar_pada = now();
+            $transaksi->dibayar_pada = $transaksi->dibayar_pada ?? now();
             $transaksi->save();
 
             if ($jadwal) {
@@ -109,7 +125,7 @@ class MidtransWebhookController extends Controller
             $transaksi->status = 'gagal';
             $transaksi->save();
 
-            if ($jadwal) {
+            if ($jadwal && $jadwal->status === 'pending' && $jadwal->status_pembayaran === 'belum_bayar') {
                 $jadwal->status_pembayaran = 'belum_bayar';
                 $jadwal->status = 'dibatalkan';
                 $jadwal->save();

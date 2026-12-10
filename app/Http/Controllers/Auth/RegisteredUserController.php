@@ -70,6 +70,7 @@ class RegisteredUserController extends Controller
             'no_hp' => $request->input('no_hp'),
             'password' => $request->password,
             'otp' => $otp,
+            'attempts' => 0,
             'expires_at' => Carbon::now()->addMinutes(5)->toIso8601String(),
         ]);
 
@@ -79,7 +80,7 @@ class RegisteredUserController extends Controller
         } catch (\Throwable $e) {
             report($e);
             return back()->withInput()->withErrors([
-                'email' => 'Gagal mengirim email verifikasi. Pastikan konfigurasi email sudah benar.',
+                'email' => 'Gagal mengirim email verifikasi saat ini. Pastikan alamat email Anda valid lalu coba beberapa saat lagi.',
             ]);
         }
 

@@ -438,6 +438,16 @@
                                               },
                                               body: JSON.stringify({ email: email })
                                           });
+                                          if (response.status === 429) {
+                                              this.emailAvailable = true;
+                                              this.emailError = 'Terlalu banyak pengecekan email. Silakan tunggu sebentar.';
+                                              return;
+                                          }
+                                          if (!response.ok) {
+                                              this.emailAvailable = true;
+                                              this.emailError = '';
+                                              return;
+                                          }
                                           const data = await response.json();
                                           this.emailAvailable = data.available;
                                           this.emailError = data.available ? '' : data.message;

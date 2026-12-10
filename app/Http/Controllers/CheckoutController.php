@@ -218,6 +218,30 @@ class CheckoutController extends Controller
     }
 
     /**
+     * Pastikan pesanan milik pelanggan terdaftar hanya bisa diakses oleh pemilik akun atau staf (kasir/admin).
+     * Pesanan tamu walk-in (pelanggan_id kosong) tetap dapat diakses menggunakan tautan pesanan.
+     */
+    private function authorizeOrderAccess(Request $request, ?Jadwal $jadwal, string $loginMessage): ?\Illuminate\Http\RedirectResponse
+    {
+        if (! $jadwal || empty($jadwal->pelanggan_id)) {
+            return null;
+        }
+
+        if (! Auth::check()) {
+            $request->session()->put('url.intended', $request->fullUrl());
+
+            return redirect()->route('login')->with('status', $loginMessage);
+        }
+
+        $user = Auth::user();
+        if ((string) $user->id !== (string) $jadwal->pelanggan_id && ! in_array($user->role, ['admin', 'kasir'], true)) {
+            abort(403, 'Anda tidak memiliki akses untuk melihat pesanan ini.');
+        }
+
+        return null;
+    }
+
+    /**
      * Polling status pembayaran transaksi untuk auto-redirect.
      */
     public function status(string $orderId): JsonResponse
@@ -227,7 +251,8 @@ class CheckoutController extends Controller
 
     public function checkStatus(string $orderId): JsonResponse
     {
-        $query = Transaksi::where('order_id', $orderId)
+        $query = Transaksi::with('jadwal')
+            ->where('order_id', $orderId)
             ->orWhere('referensi_midtrans', $orderId);
 
         if (Str::isUuid($orderId)) {
@@ -244,6 +269,18 @@ class CheckoutController extends Controller
             ], 404);
         }
 
+        $jadwal = $transaksi->jadwal;
+        if ($jadwal && ! empty($jadwal->pelanggan_id)) {
+            if (! Auth::check()) {
+                return response()->json(['message' => 'Unauthenticated.'], 401);
+            }
+
+            $user = Auth::user();
+            if ((string) $user->id !== (string) $jadwal->pelanggan_id && ! in_array($user->role, ['admin', 'kasir'], true)) {
+                return response()->json(['message' => 'Anda tidak memiliki akses untuk melihat status pesanan ini.'], 403);
+            }
+        }
+
         $isPaid = in_array($transaksi->status, ['berhasil', 'lunas'], true);
 
         return response()->json([
@@ -254,9 +291,9 @@ class CheckoutController extends Controller
     }
 
     /**
-     * Halaman Sukses Publik & E-Tiket Masuk (dapat diakses tamu tanpa login).
+     * Halaman Sukses & E-Tiket Masuk (terproteksi akun pemilik untuk pelanggan terdaftar; tamu walk-in tetap didukung).
      */
-    public function success(string $orderId, PaymentService $paymentService): View|\Illuminate\Http\RedirectResponse
+    public function success(Request $request, string $orderId, PaymentService $paymentService): View|\Illuminate\Http\RedirectResponse
     {
         $query = Transaksi::with(['jadwal.lapangan', 'jadwal.pelanggan', 'jadwal.detailSewaPerlengkapans'])
             ->where('order_id', $orderId)
@@ -267,6 +304,10 @@ class CheckoutController extends Controller
         }
 
         $transaksi = $query->firstOrFail();
+
+        if ($redirect = $this->authorizeOrderAccess($request, $transaksi->jadwal, 'Silakan masuk menggunakan akun pemilik pesanan untuk melihat status pembayaran dan E-Tiket.')) {
+            return $redirect;
+        }
 
         // Sinkronisasi status pembayaran dengan Midtrans jika masih pending
         if ($transaksi->status === 'pending') {
@@ -350,6 +391,10 @@ class CheckoutController extends Controller
 
         if (! $jadwal) {
             abort(404, 'Data reservasi untuk pesanan ini tidak ditemukan.');
+        }
+
+        if ($redirect = $this->authorizeOrderAccess($request, $jadwal, 'Silakan masuk menggunakan akun pemilik pesanan untuk mengunduh E-Tiket.')) {
+            return $redirect;
         }
 
         // Pastikan kode_qr dan token_manual terisi
@@ -446,7 +491,7 @@ class CheckoutController extends Controller
 
         // 2. Validasi slot waktu: jika hari ini, jam mulai tidak boleh sudah lewat dari jam sekarang
         if ($request->filled('tanggal') && $request->filled('jam_mulai')) {
-            $now = Carbon::now();
+            $now = Carbon::now('Asia/Jakarta');
             $reqTanggal = $request->input('tanggal');
             $reqJamMulai = substr((string) $request->input('jam_mulai'), 0, 5);
             $isToday = $reqTanggal === $now->toDateString();
@@ -490,114 +535,133 @@ class CheckoutController extends Controller
 
         // Jika request membawa jadwal_id atau booking_id
         if ($request->filled('jadwal_id') || $request->filled('booking_id')) {
-            $jadwalId = $request->input('jadwal_id') ?: $request->input('booking_id');
+            $jadwalId = (string) ($request->input('jadwal_id') ?: $request->input('booking_id'));
+
+            if (! Str::isUuid($jadwalId)) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Pesanan tidak ditemukan.',
+                ], 404);
+            }
+
             $jadwal = Jadwal::with(['lapangan', 'detailSewaPerlengkapans'])->find($jadwalId);
 
-            if ($jadwal && ($jadwal->pelanggan_id === $user->id || empty($jadwal->pelanggan_id))) {
-                if (empty($jadwal->pelanggan_id)) {
-                    $jadwal->update([
-                        'pelanggan_id' => $user->id,
-                        'nama_tamu' => $user->nama,
-                        'no_wa_tamu' => $user->no_hp,
-                    ]);
-                }
-
-                // Periksa apakah batas waktu 10 menit telah kedaluwarsa
-                $createdAt = Carbon::parse($jadwal->created_at);
-                if ($jadwal->status === 'dibatalkan' || $createdAt->lte(now()->subMinutes(10))) {
-                    $jadwal->update(['status' => 'dibatalkan']);
-                    return response()->json([
-                        'status' => 'error',
-                        'message' => 'Batas waktu pembayaran 10 menit telah kedaluwarsa. Jadwal telah dibatalkan otomatis.',
-                    ], 422);
-                }
-
-                // Jika payload menyertakan perlengkapan pada jadwal pending yang belum bayar, sinkronkan
-                if ($request->has('perlengkapan') && $jadwal->status === 'pending' && $jadwal->status_pembayaran === 'belum_bayar') {
-                    $existingEquipSum = (float) $jadwal->detailSewaPerlengkapans->sum('subtotal');
-                    $baseCourtPrice = max(0, (float) $jadwal->harga_disepakati - $existingEquipSum);
-                    $resolvedEquip = $this->resolveSelectedPerlengkapans(
-                        (string) $jadwal->lapangan_id,
-                        (array) $request->input('perlengkapan', [])
-                    );
-
-                    DB::transaction(function () use ($jadwal, $baseCourtPrice, $resolvedEquip) {
-                        $jadwal->detailSewaPerlengkapans()->delete();
-                        foreach ($resolvedEquip['items'] as $item) {
-                            $jadwal->detailSewaPerlengkapans()->create([
-                                'nama_perlengkapan' => $item['nama_perlengkapan'],
-                                'jumlah' => $item['jumlah'],
-                                'harga_satuan' => $item['harga_satuan'],
-                                'subtotal' => $item['subtotal'],
-                                'created_at' => now(),
-                            ]);
-                        }
-                        $jadwal->update([
-                            'harga_disepakati' => $baseCourtPrice + $resolvedEquip['total'],
-                        ]);
-                    });
-
-                    $jadwal->load('detailSewaPerlengkapans');
-                }
-
-                $totalHarga = (float) $jadwal->harga_disepakati;
-                $nominalBayar = ($tipeBayar === 'full') ? $totalHarga : round($totalHarga * 0.5);
-
-                $transaksi = Transaksi::where('jadwal_id', $jadwal->id)
-                    ->where('jenis', $tipeBayar)
-                    ->where('status', 'pending')
-                    ->first();
-
-                if (! $transaksi) {
-                    $orderId = 'LPNG-'.date('Ymd').'-'.strtoupper(Str::random(6));
-                    $transaksi = Transaksi::create([
-                        'jadwal_id' => $jadwal->id,
-                        'jenis' => $tipeBayar,
-                        'jumlah' => $nominalBayar,
-                        'metode' => 'online',
-                        'status' => 'pending',
-                        'order_id' => $orderId,
-                        'referensi_midtrans' => $orderId,
-                    ]);
-                } elseif ((float) $transaksi->jumlah !== (float) $nominalBayar) {
-                    $transaksi->update([
-                        'jumlah' => $nominalBayar,
-                        'snap_token' => null,
-                    ]);
-                }
-
-                $itemDetails = $this->buildMidtransItemDetails($jadwal, $transaksi, $tipeBayar, (int) $nominalBayar);
-
-                // Jika request menentukan metode pembayaran tertentu atau ada transaksi dengan payment_type berbeda,
-                // generate ulang order_id baru agar Midtrans merilis VA / payment channel sebelumnya.
-                $forceNewToken = false;
-                if (! empty($metodeBayar)) {
-                    if ($transaksi->payment_type !== $metodeBayar || ! empty($transaksi->snap_token)) {
-                        $forceNewToken = true;
-                    }
-                    $transaksi->payment_type = $metodeBayar;
-                }
-
-                try {
-                    $snapToken = $paymentService->createSnapToken($transaksi, $user, $itemDetails, $channelPayments, $forceNewToken);
-                } catch (\Exception $e) {
-                    \Illuminate\Support\Facades\Log::error('Midtrans createSnapToken error: ' . $e->getMessage(), [
-                        'order_id' => $transaksi->order_id,
-                        'exception' => $e,
-                    ]);
-
-                    return response()->json([
-                        'status' => 'error',
-                        'message' => 'Layanan pembayaran Midtrans sedang mengalami kendala: ' . $e->getMessage(),
-                    ], 422);
-                }
-
+            if (! $jadwal) {
                 return response()->json([
-                    'status' => 'success',
-                    'snap_token' => $snapToken,
-                    'order_id' => $transaksi->order_id,
+                    'status' => 'error',
+                    'message' => 'Pesanan tidak ditemukan.',
+                ], 404);
+            }
+
+            if (empty($jadwal->pelanggan_id) || (string) $jadwal->pelanggan_id !== (string) $user->id) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Anda tidak memiliki akses ke pesanan ini.',
+                ], 403);
+            }
+
+            // Periksa apakah batas waktu 10 menit telah kedaluwarsa
+            $createdAt = Carbon::parse($jadwal->created_at);
+            if ($jadwal->status === 'dibatalkan' || ($jadwal->status === 'pending' && $jadwal->status_pembayaran === 'belum_bayar' && $createdAt->lte(now()->subMinutes(10)))) {
+                $jadwal->update(['status' => 'dibatalkan']);
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Batas waktu pembayaran 10 menit telah kedaluwarsa. Jadwal telah dibatalkan otomatis.',
+                ], 422);
+            }
+
+            if ($jadwal->status !== 'pending' || $jadwal->status_pembayaran !== 'belum_bayar') {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Pesanan ini sudah diproses dan tidak memerlukan pembayaran ulang.',
+                ], 422);
+            }
+
+            // Jika payload menyertakan perlengkapan pada jadwal pending yang belum bayar, sinkronkan
+            if ($request->has('perlengkapan')) {
+                $existingEquipSum = (float) $jadwal->detailSewaPerlengkapans->sum('subtotal');
+                $baseCourtPrice = max(0, (float) $jadwal->harga_disepakati - $existingEquipSum);
+                $resolvedEquip = $this->resolveSelectedPerlengkapans(
+                    (string) $jadwal->lapangan_id,
+                    (array) $request->input('perlengkapan', [])
+                );
+
+                DB::transaction(function () use ($jadwal, $baseCourtPrice, $resolvedEquip) {
+                    $jadwal->detailSewaPerlengkapans()->delete();
+                    foreach ($resolvedEquip['items'] as $item) {
+                        $jadwal->detailSewaPerlengkapans()->create([
+                            'nama_perlengkapan' => $item['nama_perlengkapan'],
+                            'jumlah' => $item['jumlah'],
+                            'harga_satuan' => $item['harga_satuan'],
+                            'subtotal' => $item['subtotal'],
+                            'created_at' => now(),
+                        ]);
+                    }
+                    $jadwal->update([
+                        'harga_disepakati' => $baseCourtPrice + $resolvedEquip['total'],
+                    ]);
+                });
+
+                $jadwal->load('detailSewaPerlengkapans');
+            }
+
+            $totalHarga = (float) $jadwal->harga_disepakati;
+            $nominalBayar = ($tipeBayar === 'full') ? $totalHarga : round($totalHarga * 0.5);
+
+            $transaksi = Transaksi::where('jadwal_id', $jadwal->id)
+                ->where('jenis', $tipeBayar)
+                ->where('status', 'pending')
+                ->first();
+
+            if (! $transaksi) {
+                $orderId = 'LPNG-'.date('Ymd').'-'.strtoupper(Str::random(6));
+                $transaksi = Transaksi::create([
+                    'jadwal_id' => $jadwal->id,
+                    'jenis' => $tipeBayar,
+                    'jumlah' => $nominalBayar,
+                    'metode' => 'online',
+                    'status' => 'pending',
+                    'order_id' => $orderId,
+                    'referensi_midtrans' => $orderId,
+                ]);
+            } elseif ((float) $transaksi->jumlah !== (float) $nominalBayar) {
+                $transaksi->update([
+                    'jumlah' => $nominalBayar,
+                    'snap_token' => null,
                 ]);
             }
+
+            $itemDetails = $this->buildMidtransItemDetails($jadwal, $transaksi, $tipeBayar, (int) $nominalBayar);
+
+            // Jika request menentukan metode pembayaran tertentu atau ada transaksi dengan payment_type berbeda,
+            // generate ulang order_id baru agar Midtrans merilis VA / payment channel sebelumnya.
+            $forceNewToken = false;
+            if (! empty($metodeBayar)) {
+                if ($transaksi->payment_type !== $metodeBayar || ! empty($transaksi->snap_token)) {
+                    $forceNewToken = true;
+                }
+                $transaksi->payment_type = $metodeBayar;
+            }
+
+            try {
+                $snapToken = $paymentService->createSnapToken($transaksi, $user, $itemDetails, $channelPayments, $forceNewToken);
+            } catch (\Exception $e) {
+                \Illuminate\Support\Facades\Log::error('Midtrans createSnapToken error: ' . $e->getMessage(), [
+                    'order_id' => $transaksi->order_id,
+                    'exception' => $e,
+                ]);
+
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Layanan pembayaran sedang mengalami kendala. Silakan coba beberapa saat lagi.',
+                ], 422);
+            }
+
+            return response()->json([
+                'status' => 'success',
+                'snap_token' => $snapToken,
+                'order_id' => $transaksi->order_id,
+            ]);
         }
 
         $data = $request->validate([
@@ -761,7 +825,7 @@ class CheckoutController extends Controller
 
             return response()->json([
                 'status' => 'error',
-                'message' => 'Layanan pembayaran Midtrans sedang mengalami kendala: ' . $e->getMessage(),
+                'message' => 'Layanan pembayaran sedang mengalami kendala. Silakan coba beberapa saat lagi.',
             ], 422);
         }
 
@@ -777,9 +841,29 @@ class CheckoutController extends Controller
      */
     public function expire(string $id): JsonResponse
     {
+        if (! Auth::check()) {
+            return response()->json(['message' => 'Unauthenticated.'], 401);
+        }
+
+        if (! Str::isUuid($id)) {
+            return response()->json(['message' => 'Reservasi tidak ditemukan.'], 404);
+        }
+
         $jadwal = Jadwal::find($id);
 
-        if ($jadwal && $jadwal->status === 'pending' && $jadwal->status_pembayaran === 'belum_bayar') {
+        if (! $jadwal) {
+            return response()->json(['message' => 'Reservasi tidak ditemukan.'], 404);
+        }
+
+        $user = Auth::user();
+        $isOwner = ! empty($jadwal->pelanggan_id) && (string) $jadwal->pelanggan_id === (string) $user->id;
+        $isStaff = in_array($user->role, ['admin', 'kasir'], true);
+
+        if (! $isOwner && ! $isStaff) {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk membatalkan reservasi ini.'], 403);
+        }
+
+        if ($jadwal->status === 'pending' && $jadwal->status_pembayaran === 'belum_bayar') {
             $jadwal->update([
                 'status' => 'dibatalkan',
             ]);

@@ -107,35 +107,36 @@ class GuestAccountProvisioner
         ]));
 
         return DB::transaction(function () use ($targetUser, $phoneVariants) {
-            // Temukan ID akun bayangan lain yang memiliki nomor WhatsApp sama
+            // Temukan ID akun bayangan (guest_*@lapangin.local) yang memiliki nomor WhatsApp sama
             $shadowAccounts = Pelanggan::where('id', '!=', $targetUser->id)
                 ->whereIn('no_hp', $phoneVariants)
+                ->whereNull('email_verified_at')
+                ->where('email', 'like', 'guest_%@lapangin.local')
                 ->get();
 
             $shadowAccountIds = $shadowAccounts->pluck('id')->all();
 
-            // Pindahkan seluruh jadwal (reservasi) ke akun targetUser
-            $query = Jadwal::query()
+            // Pindahkan hanya jadwal milik akun bayangan atau jadwal tamu tanpa pemilik (pelanggan_id null)
+            $updatedCount = Jadwal::query()
                 ->where(function ($q) use ($shadowAccountIds, $phoneVariants) {
                     if (! empty($shadowAccountIds)) {
-                        $q->whereIn('pelanggan_id', $shadowAccountIds);
+                        $q->whereIn('pelanggan_id', $shadowAccountIds)
+                            ->orWhere(function ($unowned) use ($phoneVariants) {
+                                $unowned->whereNull('pelanggan_id')
+                                    ->whereIn('no_wa_tamu', $phoneVariants);
+                            });
+                    } else {
+                        $q->whereNull('pelanggan_id')
+                            ->whereIn('no_wa_tamu', $phoneVariants);
                     }
-                    $q->orWhereIn('no_wa_tamu', $phoneVariants);
                 })
-                ->where(function ($q) use ($targetUser) {
-                    $q->where('pelanggan_id', '!=', $targetUser->id)
-                      ->orWhereNull('pelanggan_id');
-                });
-
-            $updatedCount = $query->update([
-                'pelanggan_id' => $targetUser->id,
-            ]);
+                ->update([
+                    'pelanggan_id' => $targetUser->id,
+                ]);
 
             // Bersihkan akun bayangan sementara berformat guest agar data tetap rapi
             foreach ($shadowAccounts as $shadow) {
-                if (str_starts_with($shadow->email, 'guest_') && str_ends_with($shadow->email, '@lapangin.local')) {
-                    $shadow->delete();
-                }
+                $shadow->delete();
             }
 
             return $updatedCount;

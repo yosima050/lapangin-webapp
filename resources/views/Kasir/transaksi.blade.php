@@ -25,24 +25,24 @@
             </p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2 print:hidden">
-            <div class="inline-flex items-center gap-1 rounded-xl bg-white border border-[#e5eeff] p-1 shadow-2xs">
+        <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 sm:gap-2 print:hidden">
+            <div class="w-full sm:w-auto grid grid-cols-3 sm:inline-flex items-center gap-1 rounded-xl bg-white border border-[#e5eeff] p-1 shadow-2xs">
                 <a href="{{ route('kasir.transaksi', ['periode' => 'hari_ini']) }}"
-                   class="px-3 py-1.5 rounded-lg text-xs font-bold transition {{ $periode === 'hari_ini' ? 'bg-[#1a146b] text-white shadow-xs' : 'text-[#474651] hover:bg-[#eff4ff]' }}">
+                   class="px-3 py-2 sm:py-1.5 rounded-lg text-xs font-bold text-center whitespace-nowrap transition {{ $periode === 'hari_ini' ? 'bg-[#1a146b] text-white shadow-xs' : 'text-[#474651] hover:bg-[#eff4ff]' }}">
                     Shift Hari Ini
                 </a>
                 <a href="{{ route('kasir.transaksi', ['periode' => '7_hari']) }}"
-                   class="px-3 py-1.5 rounded-lg text-xs font-bold transition {{ $periode === '7_hari' ? 'bg-[#1a146b] text-white shadow-xs' : 'text-[#474651] hover:bg-[#eff4ff]' }}">
+                   class="px-3 py-2 sm:py-1.5 rounded-lg text-xs font-bold text-center whitespace-nowrap transition {{ $periode === '7_hari' ? 'bg-[#1a146b] text-white shadow-xs' : 'text-[#474651] hover:bg-[#eff4ff]' }}">
                     7 Hari
                 </a>
                 <a href="{{ route('kasir.transaksi', ['periode' => 'semua']) }}"
-                   class="px-3 py-1.5 rounded-lg text-xs font-bold transition {{ $periode === 'semua' ? 'bg-[#1a146b] text-white shadow-xs' : 'text-[#474651] hover:bg-[#eff4ff]' }}">
+                   class="px-3 py-2 sm:py-1.5 rounded-lg text-xs font-bold text-center whitespace-nowrap transition {{ $periode === 'semua' ? 'bg-[#1a146b] text-white shadow-xs' : 'text-[#474651] hover:bg-[#eff4ff]' }}">
                     Semua
                 </a>
             </div>
 
             <button type="button" data-testid="transaction-print" onclick="window.print()"
-                    class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1a146b] hover:bg-[#312e81] text-white text-xs font-bold transition-all shadow-md cursor-pointer">
+                    class="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#1a146b] hover:bg-[#312e81] text-white text-xs font-bold transition-all shadow-md cursor-pointer">
                 <x-lucide-printer class="w-4 h-4 shrink-0" />
                 <span>Cetak Rekap Transaksi</span>
             </button>
@@ -58,36 +58,36 @@
     @endphp
 
     <!-- Summary KPI Cards (Real Dynamic from Database) -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="p-5 rounded-2xl bg-white shadow-sm border border-[#e5eeff] flex flex-col justify-between">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">TOTAL TRANSAKSI</span>
-            <div class="flex items-baseline gap-2 mt-2">
-                <span class="text-3xl font-headline font-black text-[#0b1c30]">{{ $totalTransaksi }}</span>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="p-3.5 sm:p-5 rounded-2xl bg-white shadow-sm border border-[#e5eeff] flex flex-col justify-between">
+            <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#474651]">TOTAL TRANSAKSI</span>
+            <div class="flex flex-wrap items-baseline gap-1.5 sm:gap-2 mt-2">
+                <span class="text-2xl sm:text-3xl font-headline font-black text-[#0b1c30]">{{ $totalTransaksi }}</span>
                 <span class="text-xs font-semibold text-[#416900]">Transaksi</span>
             </div>
             <span class="text-[10px] text-[#474651] mt-1">{{ $periodeBadgeLabel }}</span>
         </div>
 
-        <div class="p-5 rounded-2xl bg-white shadow-sm border border-[#e5eeff] flex flex-col justify-between">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">TOTAL TUNAI DITERIMA</span>
+        <div class="p-3.5 sm:p-5 rounded-2xl bg-white shadow-sm border border-[#e5eeff] flex flex-col justify-between">
+            <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#474651]">TOTAL TUNAI DITERIMA</span>
             <div class="flex items-baseline gap-2 mt-2">
-                <span class="text-2xl font-headline font-black text-[#1a146b]">Rp {{ number_format($totalTunai, 0, ',', '.') }}</span>
+                <span class="text-lg sm:text-2xl font-headline font-black text-[#1a146b]">Rp {{ number_format($totalTunai, 0, ',', '.') }}</span>
             </div>
             <span class="text-[10px] text-[#416900] font-bold mt-1">Fisik di laci kas</span>
         </div>
 
-        <div class="p-5 rounded-2xl bg-white shadow-sm border border-[#e5eeff] flex flex-col justify-between">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">NON-TUNAI (QRIS &amp; ONLINE)</span>
+        <div class="p-3.5 sm:p-5 rounded-2xl bg-white shadow-sm border border-[#e5eeff] flex flex-col justify-between">
+            <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#474651]">NON-TUNAI (QRIS &amp; ONLINE)</span>
             <div class="flex items-baseline gap-2 mt-2">
-                <span class="text-2xl font-headline font-black text-[#0b1c30]">Rp {{ number_format($totalNonTunai, 0, ',', '.') }}</span>
+                <span class="text-lg sm:text-2xl font-headline font-black text-[#0b1c30]">Rp {{ number_format($totalNonTunai, 0, ',', '.') }}</span>
             </div>
             <span class="text-[10px] text-[#474651] mt-1">Transfer &amp; Midtrans</span>
         </div>
 
-        <div class="p-5 rounded-2xl bg-white shadow-sm border border-[#e5eeff] flex flex-col justify-between">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">TOTAL OMSET KASIR</span>
+        <div class="p-3.5 sm:p-5 rounded-2xl bg-white shadow-sm border border-[#e5eeff] flex flex-col justify-between">
+            <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#474651]">TOTAL OMSET KASIR</span>
             <div class="flex items-baseline gap-2 mt-2">
-                <span class="text-2xl font-headline font-black text-[#416900]">Rp {{ number_format($totalOmset, 0, ',', '.') }}</span>
+                <span class="text-lg sm:text-2xl font-headline font-black text-[#416900]">Rp {{ number_format($totalOmset, 0, ',', '.') }}</span>
             </div>
             <span class="text-[10px] text-[#416900] font-bold mt-1">{{ $periodeBadgeLabel }}</span>
         </div>
@@ -96,13 +96,79 @@
     <!-- Shift Reconciliation Card & Recent Transactions Table -->
     <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         <!-- Table (8 cols) -->
-        <div class="xl:col-span-8 bg-white rounded-2xl p-6 shadow-sm border border-[#e5eeff] flex flex-col gap-4">
-            <div class="flex items-center justify-between pb-3 border-b border-[#eff4ff]">
-                <h2 class="text-base font-bold text-[#0b1c30]">Daftar Transaksi ({{ $periodeBadgeLabel }} • {{ $transaksis->count() }})</h2>
+        <div class="xl:col-span-8 bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-[#e5eeff] flex flex-col gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#eff4ff]">
+                <h2 class="text-sm sm:text-base font-bold text-[#0b1c30]">Daftar Transaksi ({{ $periodeBadgeLabel }} • {{ $transaksis->count() }})</h2>
                 <span class="text-xs text-[#474651]">Diperbarui otomatis</span>
             </div>
 
-            <div class="overflow-x-auto">
+            {{-- Tampilan Kartu Mobile --}}
+            <div class="md:hidden print:hidden flex flex-col gap-3">
+                @forelse ($transaksis as $trx)
+                    @php
+                        $trxCode = $trx->order_id ?: ($trx->jadwal?->kode_qr ?: ($trx->jadwal?->token_manual ?: 'TRX-' . strtoupper(substr($trx->id, 0, 8))));
+                        $trxNama = $trx->jadwal?->pelanggan?->nama ?? $trx->jadwal?->nama_tamu ?? 'Penyewa Tamu';
+                        $trxCourt = $trx->jadwal?->lapangan?->nama ?? 'Lapangan';
+                        $isCash = $trx->metode === 'tunai';
+                        $jenisLabel = match($trx->jenis) {
+                            'dp' => 'DP (50%)',
+                            'pelunasan' => 'Pelunasan',
+                            'full' => 'Lunas Full',
+                            default => ucfirst($trx->jenis ?? 'Pembayaran'),
+                        };
+                    @endphp
+                    <div class="p-3.5 rounded-xl bg-[#f8faff] border border-[#e5eeff] flex flex-col gap-2">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <p class="text-xs font-extrabold text-[#0b1c30] truncate">{{ $trxNama }}</p>
+                                <p class="text-[11px] font-mono font-bold text-[#1a146b] break-all">{{ $trxCode }}</p>
+                                @if ($trx->jadwal?->token_manual && $trx->jadwal?->token_manual !== $trxCode)
+                                    <p class="text-[10px] text-[#474651] font-mono">Token: {{ $trx->jadwal->token_manual }}</p>
+                                @endif
+                            </div>
+                            <span class="text-sm font-black text-[#0b1c30] whitespace-nowrap shrink-0">
+                                Rp {{ number_format($trx->jumlah, 0, ',', '.') }}
+                            </span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="text-[11px] font-semibold text-[#474651]">{{ $trxCourt }}</span>
+                            <span class="px-2 py-0.5 rounded {{ $isCash ? 'bg-[#eff4ff] text-[#1a146b]' : 'bg-[#dce9ff] text-[#1a146b]' }} font-bold text-[10px]">
+                                {{ $isCash ? 'Tunai' : 'Online' }}
+                            </span>
+                            <span class="px-1.5 py-0.5 rounded bg-white border border-gray-200 text-gray-700 font-semibold text-[10px]">
+                                {{ $jenisLabel }}
+                            </span>
+                            @if ($trx->jadwal?->isCancelled())
+                                <span class="px-1.5 py-0.5 rounded bg-red-100 text-red-700 font-bold text-[10px]">
+                                    Jadwal Dibatalkan
+                                </span>
+                            @endif
+                        </div>
+                        <div class="pt-2 border-t border-[#e5eeff] flex items-center justify-between gap-2 text-[11px]">
+                            <span class="text-[#474651]">
+                                @if ($trx->dibayar_pada)
+                                    {{ $trx->dibayar_pada->format('H:i') }} WIB • {{ $trx->dibayar_pada->format('d/m/Y') }}
+                                @else
+                                    -
+                                @endif
+                            </span>
+                            @if ($trx->jadwal_id)
+                                <a href="{{ route('kasir.struk', $trx->jadwal_id) }}" target="_blank" rel="noopener noreferrer"
+                                   class="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#eff4ff] hover:bg-[#1a146b] text-[#1a146b] hover:text-white text-[11px] font-bold border border-[#dce9ff] transition-colors shadow-2xs">
+                                    <x-lucide-receipt-text class="w-4 h-4 shrink-0" />
+                                    <span>Struk</span>
+                                </a>
+                            @endif
+                        </div>
+                    </div>
+                @empty
+                    <div class="py-6 text-center text-xs text-[#474651]">
+                        Belum ada transaksi tercatat pada sesi ini.
+                    </div>
+                @endforelse
+            </div>
+
+            <div class="hidden md:block print:block overflow-x-auto">
                 <table class="w-full text-left text-xs">
                     <thead class="bg-[#eff4ff] text-[#474651] uppercase font-bold text-[10px] tracking-wider">
                         <tr>
@@ -187,7 +253,7 @@
         </div>
 
         <!-- Shift Closing Form (4 cols) -->
-        <div class="xl:col-span-4 bg-white rounded-2xl p-6 shadow-sm border border-[#e5eeff] flex flex-col gap-4">
+        <div class="xl:col-span-4 bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-[#e5eeff] flex flex-col gap-4">
             <div class="pb-2 border-b border-[#eff4ff]">
                 <h3 class="text-sm font-bold text-[#0b1c30]">Formulir Rekonsiliasi Tutup Shift</h3>
                 <p class="text-xs text-[#474651]">Pastikan nominal fisik kas cocok dengan sistem.</p>
@@ -208,7 +274,7 @@
                     data-testid="cash-actual-input"
                     type="number"
                     x-model.number="cashActual"
-                    class="w-full px-3 py-2 rounded-xl bg-white text-sm font-bold text-[#0b1c30] border border-[#dce9ff] outline-none focus:ring-2 focus:ring-[#acf847]"
+                    class="w-full min-h-[44px] px-3 py-2.5 rounded-xl bg-white text-sm font-bold text-[#0b1c30] border border-[#dce9ff] outline-none focus:ring-2 focus:ring-[#acf847]"
                 >
             </div>
 
@@ -224,7 +290,7 @@
                 type="button"
                 data-testid="shift-close-button"
                 @click="window.lapanginNotify('Rekonsiliasi kas shift berhasil diverifikasi dan ditutup!')"
-                    class="w-full py-3 px-4 rounded-xl bg-[#1a146b] hover:bg-[#312e81] text-white font-headline font-bold text-xs flex items-center justify-center gap-2 shadow-md transition-all active:scale-95 cursor-pointer">
+                    class="w-full min-h-[44px] py-3 px-4 rounded-xl bg-[#1a146b] hover:bg-[#312e81] text-white font-headline font-bold text-xs flex items-center justify-center gap-2 shadow-md transition-all active:scale-95 cursor-pointer">
                 <x-lucide-clock-alert class="w-4 h-4 text-[#acf847] shrink-0" />
                 <span>Tutup Shift &amp; Cetak Berita Acara</span>
             </button>

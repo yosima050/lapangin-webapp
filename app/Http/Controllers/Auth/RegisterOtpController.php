@@ -73,6 +73,12 @@ class RegisterOtpController extends Controller
             ]);
         }
 
+        if (empty($regData['otp'])) {
+            throw ValidationException::withMessages([
+                'otp' => 'Kode OTP tidak lagi berlaku karena terlalu banyak percobaan salah. Silakan kirim ulang OTP.',
+            ]);
+        }
+
         // Cek kedaluwarsa OTP (5 menit)
         if (Carbon::now()->isAfter(Carbon::parse($regData['expires_at']))) {
             throw ValidationException::withMessages([
@@ -82,7 +88,22 @@ class RegisterOtpController extends Controller
 
         // Cek kecocokan OTP
         if (! hash_equals((string) $regData['otp'], (string) trim($request->input('otp')))) {
+            $attempts = ((int) ($regData['attempts'] ?? 0)) + 1;
+            $regData['attempts'] = $attempts;
             RateLimiter::hit($throttleKey, 300);
+
+            if ($attempts >= 5) {
+                $regData['otp'] = null;
+                $regData['expires_at'] = Carbon::now()->subSecond()->toIso8601String();
+                $request->session()->put('register_data', $regData);
+
+                throw ValidationException::withMessages([
+                    'otp' => 'Kode OTP dibatalkan setelah 5 kali percobaan salah. Silakan kirim ulang OTP.',
+                ]);
+            }
+
+            $request->session()->put('register_data', $regData);
+
             throw ValidationException::withMessages([
                 'otp' => 'Kode OTP yang Anda masukkan salah.',
             ]);
@@ -113,6 +134,7 @@ class RegisterOtpController extends Controller
         event(new Registered($pelanggan));
 
         Auth::login($pelanggan);
+        $request->session()->regenerate();
 
         return redirect()->intended(route('dashboard', absolute: false))
             ->with('status', 'Pendaftaran berhasil! Selamat datang di LapangIn.');
@@ -144,6 +166,7 @@ class RegisterOtpController extends Controller
         // Generate OTP baru 6 digit
         $newOtp = (string) random_int(100000, 999999);
         $regData['otp'] = $newOtp;
+        $regData['attempts'] = 0;
         $regData['expires_at'] = Carbon::now()->addMinutes(5)->toIso8601String();
 
         $request->session()->put('register_data', $regData);
