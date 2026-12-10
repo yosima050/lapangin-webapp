@@ -80,7 +80,7 @@
 
     {{-- Collapsible Left Sidebar --}}
     <aside
-        class="print:hidden fixed left-0 top-0 h-full bg-[#eff4ff] z-50 flex flex-col justify-between py-5 shadow-[0_1px_8px_rgba(0,0,0,0.04)] border-r border-[#e5eeff] transition-all duration-200 ease-out"
+        class="print:hidden fixed left-0 top-0 h-full overflow-y-auto bg-[#eff4ff] z-50 flex flex-col justify-between py-5 shadow-[0_1px_8px_rgba(0,0,0,0.04)] border-r border-[#e5eeff] transition-all duration-200 ease-out"
         :class="[
             sidebarCollapsed ? 'lg:w-20 lg:px-2.5' : 'lg:w-72 lg:px-4',
             mobileSidebarOpen ? 'translate-x-0 w-72 px-4' : '-translate-x-full lg:translate-x-0 w-72 px-4'
@@ -104,7 +104,7 @@
                 {{-- Tombol Tutup di Mobile --}}
                 <button type="button"
                         @click="mobileSidebarOpen = false"
-                        class="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-[#474651] hover:bg-[#dce9ff] transition cursor-pointer"
+                        class="lg:hidden w-9 h-9 rounded-lg flex items-center justify-center text-[#474651] hover:bg-[#dce9ff] transition cursor-pointer shrink-0"
                         aria-label="Tutup menu">
                     <x-lucide-x class="w-4 h-4" />
                 </button>
@@ -204,7 +204,7 @@
     </aside>
 
     {{-- Main Workspace --}}
-    <div class="flex-1 flex flex-col min-h-screen transition-all duration-200 ease-out print:!pl-0"
+    <div class="flex-1 min-w-0 overflow-x-clip flex flex-col min-h-screen transition-all duration-200 ease-out print:!pl-0"
          :class="sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-72'">
 
         {{-- Topbar Header --}}
@@ -214,7 +214,7 @@
                 {{-- Tombol Buka / Tutup Sidebar --}}
                 <button type="button"
                         @click="toggleSidebar()"
-                        class="w-9 h-9 rounded-xl border border-[#dce9ff] bg-white hover:bg-[#eff4ff] text-[#1a146b] flex items-center justify-center transition cursor-pointer shrink-0 shadow-2xs"
+                        class="w-10 h-10 rounded-xl border border-[#dce9ff] bg-white hover:bg-[#eff4ff] text-[#1a146b] flex items-center justify-center transition cursor-pointer shrink-0 shadow-2xs"
                         :title="sidebarCollapsed ? 'Buka menu samping' : 'Tutup menu samping'"
                         aria-label="Toggle menu samping">
                     <span x-show="!sidebarCollapsed" class="hidden lg:inline-flex">
@@ -243,9 +243,9 @@
             </div>
 
             {{-- Right Actions & Clickable Kasir Account Dropdown --}}
-            <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
+            <div class="flex items-center gap-2 sm:gap-3 shrink-0">
                 <a href="{{ route('kasir.scan') }}"
-                   class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#eff4ff] hover:bg-[#dce9ff] text-[#1a146b] border border-[#dce9ff] text-xs font-bold transition"
+                   class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 sm:py-1.5 min-h-[38px] rounded-xl bg-[#eff4ff] hover:bg-[#dce9ff] text-[#1a146b] border border-[#dce9ff] text-[11px] sm:text-xs font-bold whitespace-nowrap transition"
                    title="Buka Pemindai Kamera QR">
                     <x-lucide-scan-line class="w-4 h-4 shrink-0" />
                     <span>Scan QR</span>
@@ -313,7 +313,7 @@
         </header>
 
         {{-- Main Workspace --}}
-        <main class="w-full pt-16 flex-1 bg-[#f8f9ff] print:pt-0 print:bg-white">
+        <main class="w-full min-w-0 pt-16 flex-1 bg-[#f8f9ff] print:pt-0 print:bg-white">
             @yield('content')
         </main>
 
