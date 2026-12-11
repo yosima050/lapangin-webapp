@@ -61,19 +61,6 @@
     },
     showTicketModal: false,
     activeTicket: null,
-    payModalOpen: false,
-    selectedJadwalId: null,
-    selectedLapanganNama: '',
-    selectedTanggal: '',
-    selectedJamMulai: '',
-    selectedJamSelesai: '',
-    selectedHarga: 0,
-    checkoutUrl: '',
-    tipeBayar: 'dp',
-    isProcessing: false,
-    errorMessage: '',
-    modalRemainingSec: 600,
-    isModalExpired: false,
 
     // Auto-Penalty Cancellation State (Sprint 5)
     cancelModalOpen: false,
@@ -122,135 +109,6 @@
             console.error(err);
             this.cancelLoading = false;
             this.cancelModalOpen = true;
-        });
-    },
-
-    openPayModal(id, nama, tgl, mulai, selesai, harga, url, remainingSec) {
-        this.selectedJadwalId = id;
-        this.selectedLapanganNama = nama;
-        this.selectedTanggal = tgl;
-        this.selectedJamMulai = mulai;
-        this.selectedJamSelesai = selesai;
-        this.selectedHarga = harga;
-        this.checkoutUrl = url;
-        this.tipeBayar = 'dp';
-        this.errorMessage = '';
-        this.isProcessing = false;
-        this.isModalExpired = false;
-        this.modalRemainingSec = (typeof remainingSec === 'number' && remainingSec >= 0) ? remainingSec : 600;
-
-        if (this.modalTimerInterval) clearInterval(this.modalTimerInterval);
-
-        const self = this;
-        this.modalTimerInterval = setInterval(() => {
-            if (self.modalRemainingSec <= 0) {
-                self.modalRemainingSec = 0;
-                self.isModalExpired = true;
-                self.errorMessage = 'Batas waktu pembayaran (10 menit) telah habis. Reservasi otomatis dibatalkan.';
-                clearInterval(self.modalTimerInterval);
-                self.expireBooking(self.selectedJadwalId);
-            } else {
-                self.modalRemainingSec--;
-            }
-        }, 1000);
-
-        this.payModalOpen = true;
-    },
-
-    formatTimerText(sec) {
-        const s = Math.max(0, parseInt(sec || 0, 10));
-        const m = Math.floor(s / 60);
-        const rem = s % 60;
-        return String(m).padStart(2, '0') + ':' + String(rem).padStart(2, '0');
-    },
-
-    expireBooking(jadwalId) {
-        if (!jadwalId) return;
-        fetch('/checkout/expire/' + jadwalId, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json',
-                'X-CSRF-TOKEN': '{{ csrf_token() }}'
-            }
-        }).then(() => {
-            setTimeout(() => {
-                window.location.reload();
-            }, 2500);
-        }).catch(console.error);
-    },
-
-    nominalBayar() {
-        if (this.tipeBayar === 'full') {
-            return this.selectedHarga;
-        }
-        return Math.round(this.selectedHarga * 0.5);
-    },
-
-    formatRupiah(num) {
-        return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
-    },
-
-    processPayment() {
-        if (this.isProcessing) return;
-        if (this.isModalExpired || this.modalRemainingSec <= 0) {
-            this.errorMessage = 'Batas waktu pembayaran telah kedaluwarsa. Silakan pesan ulang di katalog.';
-            return;
-        }
-
-        this.isProcessing = true;
-        this.errorMessage = '';
-
-        const self = this;
-        fetch('{{ route('checkout.pay') }}', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json',
-                'X-CSRF-TOKEN': '{{ csrf_token() }}'
-            },
-            body: JSON.stringify({
-                jadwal_id: this.selectedJadwalId,
-                tipe_bayar: this.tipeBayar
-            })
-        })
-        .then(function (res) {
-            if (!res.ok) {
-                return res.json().then(function (e) {
-                    throw new Error(e.message || 'Gagal memproses pembayaran');
-                });
-            }
-            return res.json();
-        })
-        .then(function (data) {
-            if (!data.snap_token) {
-                throw new Error('Snap token tidak diterima dari server.');
-            }
-
-            if (typeof window.snap === 'undefined') {
-                window.location.href = self.checkoutUrl + '&tipe_bayar=' + self.tipeBayar;
-                return;
-            }
-
-            window.snap.pay(data.snap_token, {
-                onSuccess: function (result) {
-                    window.location.href = '{{ route('pelanggan.booking.index') }}?status=success';
-                },
-                onPending: function (result) {
-                    window.location.href = '{{ route('pelanggan.booking.index') }}?status=pending';
-                },
-                onError: function (result) {
-                    self.errorMessage = 'Pembayaran gagal diproses atau dibatalkan. Silakan coba kembali.';
-                    self.isProcessing = false;
-                },
-                onClose: function () {
-                    self.isProcessing = false;
-                }
-            });
-        })
-        .catch(function (err) {
-            self.errorMessage = err.message || 'Terjadi kesalahan sistem, silakan coba kembali.';
-            self.isProcessing = false;
         });
     }
 }" class="space-y-4 sm:space-y-6" style="font-family: 'Plus Jakarta Sans', sans-serif;">
@@ -405,7 +263,7 @@
                     $selesaiCarbon = \Carbon\Carbon::parse($jamSelesaiShort);
                     $selesaiMenit = ($selesaiCarbon->hour * 60) + $selesaiCarbon->minute;
                 }
-                $durasiJam = max(1, round(($selesaiMenit - $mulaiMenit) / 60));
+                $durasiJam = (int) max(1, round(($selesaiMenit - $mulaiMenit) / 60));
                 $tanggalStr = $jadwal->tanggal instanceof \Carbon\Carbon ? $jadwal->tanggal->toDateString() : (string) $jadwal->tanggal;
                 $namaLapangan = $jadwal->lapangan?->nama ?? 'Lapangan';
 
@@ -628,17 +486,12 @@
                                         'durasi' => $durasiJam,
                                     ]);
                                 @endphp
-                                <button type="button"
-                                        @click="openPayModal('{{ $jadwal->id }}', '{{ addslashes($namaLapangan) }}', '{{ \Carbon\Carbon::parse($jadwal->tanggal)->translatedFormat('l, d F Y') }}', '{{ substr((string) $jadwal->jam_mulai, 0, 5) }}', '{{ substr((string) $jadwal->jam_selesai, 0, 5) }}', {{ (float) $jadwal->harga_disepakati }}, '{{ $checkoutUrl }}', {{ $remainingSec ?? 600 }})"
-                                        class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#acf847] hover:bg-[#9de03d] text-[#1a146b] px-4 py-2.5 text-xs font-black shadow-md transition cursor-pointer">
+                                <a href="{{ $checkoutUrl }}"
+                                   class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#acf847] hover:bg-[#9de03d] text-[#1a146b] px-4 py-2.5 text-xs font-black shadow-md transition">
                                     <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z" />
                                     </svg>
                                     <span>Bayar Sekarang</span>
-                                </button>
-                                <a href="{{ $checkoutUrl }}"
-                                   class="inline-flex w-full items-center justify-center gap-1 rounded-xl border border-indigo-200 bg-white hover:bg-indigo-50 px-3 py-1.5 text-[11px] font-bold text-[#1a146b] transition">
-                                    Buka Checkout Penuh &rarr;
                                 </a>
                             @else
                                 <button type="button" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gray-200 px-4 py-2.5 text-xs font-bold text-gray-500 cursor-not-allowed">
@@ -936,167 +789,6 @@
                 </button>
             </div>
         @endif
-
-    {{-- POP-UP MODAL SELESAIKAN PEMBAYARAN VIA MIDTRANS SNAP --}}
-    <div x-show="payModalOpen"
-         x-cloak
-         x-transition:enter="transition ease-out duration-300"
-         x-transition:enter-start="opacity-0 scale-95"
-         x-transition:enter-end="opacity-100 scale-100"
-         x-transition:leave="transition ease-in duration-200"
-         x-transition:leave-start="opacity-100 scale-100"
-         x-transition:leave-end="opacity-0 scale-95"
-         class="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6"
-         style="display: none;">
-
-        <div @click.away="if (!isProcessing) payModalOpen = false"
-             class="relative w-full max-w-lg rounded-3xl bg-white shadow-2xl overflow-hidden p-4 sm:p-7 text-left border border-gray-100">
-
-            {{-- Tombol Close X --}}
-            <button @click="payModalOpen = false"
-                    :disabled="isProcessing"
-                    type="button"
-                    class="absolute top-4 right-4 sm:top-5 sm:right-5 w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 font-bold transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-            </button>
-
-            {{-- Header Modal --}}
-            <div class="flex items-start gap-3 pr-8">
-                <span class="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl sm:rounded-2xl bg-[#acf847] text-[#1a146b] shadow-xs">
-                    <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-6-10.5h16.5a1.5 1.5 0 011.5 1.5v10.5a1.5 1.5 0 01-1.5 1.5H3.75A1.5 1.5 0 012.25 18V7.5a1.5 1.5 0 011.5-1.5z"/></svg>
-                </span>
-                <div>
-                    <h3 class="text-base sm:text-lg font-extrabold text-[#1a146b]">
-                        Selesaikan Pembayaran Booking
-                    </h3>
-                    <p class="text-[11px] sm:text-xs text-gray-500 mt-0.5">
-                        Pilih skema pembayaran untuk mengaktifkan kode QR dan e-tiket masuk lapangan.
-                    </p>
-                </div>
-            </div>
-
-            {{-- Banner Timer 10 Menit di Modal --}}
-            <div class="mt-3.5 sm:mt-4 flex items-center justify-between gap-2.5 sm:gap-3 rounded-xl sm:rounded-2xl border-2 border-amber-300 bg-amber-50 p-3 sm:p-3.5 text-amber-900 shadow-2xs">
-                <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
-                    <svg class="w-4 h-4 sm:w-5 sm:h-5 text-amber-800 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    <div class="min-w-0">
-                        <p class="text-[11px] sm:text-xs font-black uppercase tracking-wide">Batas Waktu Pembayaran:</p>
-                        <p class="text-[10px] sm:text-[11px] text-amber-700 leading-tight">Slot dikunci sementara selama waktu ini</p>
-                    </div>
-                </div>
-                <div class="flex items-center gap-1.5 rounded-xl bg-white px-2.5 py-1 sm:px-3.5 sm:py-1.5 border border-amber-200 shadow-2xs shrink-0">
-                    <span class="font-mono text-sm sm:text-base font-black text-amber-900" x-text="formatTimerText(modalRemainingSec)"></span>
-                </div>
-            </div>
-
-            {{-- Rincian Booking Ringkas --}}
-            <div class="mt-3.5 sm:mt-4 rounded-xl sm:rounded-2xl bg-[#f8faff] border border-[#dce9ff] p-3.5 sm:p-4 text-xs space-y-2">
-                <div class="flex justify-between items-start gap-2">
-                    <span class="text-gray-500 font-semibold shrink-0">Lapangan:</span>
-                    <span class="font-bold text-[#0b1c30] text-right" x-text="selectedLapanganNama"></span>
-                </div>
-                <div class="flex justify-between items-start gap-2">
-                    <span class="text-gray-500 font-semibold shrink-0">Jadwal:</span>
-                    <span class="font-bold text-[#1a146b] text-right">
-                        <span x-text="selectedTanggal"></span>, <span x-text="selectedJamMulai"></span> – <span x-text="selectedJamSelesai"></span> WIB
-                    </span>
-                </div>
-                <div class="flex justify-between items-center pt-2 border-t border-indigo-100">
-                    <span class="text-gray-600 font-bold uppercase tracking-wider text-[10px]">Total Tagihan Sewa:</span>
-                    <span class="font-extrabold text-sm text-[#1a146b]" x-text="formatRupiah(selectedHarga)"></span>
-                </div>
-            </div>
-
-            {{-- Pilihan Tipe Pembayaran (Radio Cards) --}}
-            <div class="mt-3.5 sm:mt-4 space-y-2">
-                <label class="block text-[11px] font-extrabold uppercase tracking-wider text-gray-500">
-                    Pilih Skema Pembayaran:
-                </label>
-
-                <div class="grid grid-cols-2 gap-2 sm:gap-2.5">
-                    {{-- Opsi 1: DP 50% --}}
-                    <div @click="tipeBayar = 'dp'"
-                         :class="tipeBayar === 'dp' ? 'border-[#1a146b] bg-[#eff4ff] ring-1 ring-[#1a146b]' : 'border-gray-200 hover:border-gray-300 bg-white'"
-                         class="cursor-pointer rounded-xl sm:rounded-2xl border-2 p-3 sm:p-3.5 transition flex flex-col justify-between">
-                        <div class="flex items-center justify-between gap-1">
-                            <span class="text-[11px] sm:text-xs font-bold" :class="tipeBayar === 'dp' ? 'text-[#1a146b]' : 'text-gray-700'">
-                                Bayar DP (50%)
-                            </span>
-                            <span class="h-4 w-4 rounded-full border-2 flex items-center justify-center shrink-0"
-                                  :class="tipeBayar === 'dp' ? 'border-[#1a146b] bg-[#1a146b]' : 'border-gray-300'">
-                                <span x-show="tipeBayar === 'dp'" class="h-1.5 w-1.5 rounded-full bg-white"></span>
-                            </span>
-                        </div>
-                        <p class="mt-1.5 sm:mt-2 text-sm sm:text-base font-black text-[#0b1c30]" x-text="formatRupiah(Math.round(selectedHarga * 0.5))"></p>
-                        <p class="mt-1 text-[10px] text-gray-500 leading-tight">
-                            Sisa dilunasi di meja kasir saat datang.
-                        </p>
-                    </div>
-
-                    {{-- Opsi 2: Lunas 100% --}}
-                    <div @click="tipeBayar = 'full'"
-                         :class="tipeBayar === 'full' ? 'border-[#1a146b] bg-[#eff4ff] ring-1 ring-[#1a146b]' : 'border-gray-200 hover:border-gray-300 bg-white'"
-                         class="cursor-pointer rounded-xl sm:rounded-2xl border-2 p-3 sm:p-3.5 transition flex flex-col justify-between">
-                        <div class="flex items-center justify-between gap-1">
-                            <span class="text-[11px] sm:text-xs font-bold" :class="tipeBayar === 'full' ? 'text-[#1a146b]' : 'text-gray-700'">
-                                Bayar Lunas (100%)
-                            </span>
-                            <span class="h-4 w-4 rounded-full border-2 flex items-center justify-center shrink-0"
-                                  :class="tipeBayar === 'full' ? 'border-[#1a146b] bg-[#1a146b]' : 'border-gray-300'">
-                                <span x-show="tipeBayar === 'full'" class="h-1.5 w-1.5 rounded-full bg-white"></span>
-                            </span>
-                        </div>
-                        <p class="mt-1.5 sm:mt-2 text-sm sm:text-base font-black text-[#0b1c30]" x-text="formatRupiah(selectedHarga)"></p>
-                        <p class="mt-1 text-[10px] text-[#416900] font-semibold leading-tight">
-                            Langsung check-in tanpa antre kasir.
-                        </p>
-                    </div>
-                </div>
-            </div>
-
-            {{-- Error Message Alert --}}
-            <div x-show="errorMessage" x-cloak class="mt-3 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
-                <span x-text="errorMessage"></span>
-            </div>
-
-            {{-- Tombol Aksi --}}
-            <div class="mt-5 space-y-2">
-                <button type="button"
-                        @click="processPayment()"
-                        :disabled="isProcessing || isModalExpired || modalRemainingSec <= 0"
-                        class="w-full flex items-center justify-center gap-2 rounded-xl bg-[#1a146b] hover:bg-[#130d52] disabled:opacity-60 disabled:cursor-not-allowed px-5 py-3.5 text-xs sm:text-sm font-extrabold text-white shadow-md transition cursor-pointer">
-                    <span x-show="!isProcessing && !isModalExpired && modalRemainingSec > 0">Bayar Sekarang (<span x-text="formatRupiah(nominalBayar())"></span>)</span>
-                    <span x-show="!isProcessing && (isModalExpired || modalRemainingSec <= 0)" x-cloak>Waktu Pembayaran Telah Habis</span>
-                    <span x-show="isProcessing" x-cloak class="flex items-center gap-2">
-                        <svg class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
-                        Menghubungkan Midtrans Snap...
-                    </span>
-                </button>
-
-                <div class="flex items-center justify-between gap-2 pt-1">
-                    <a :href="checkoutUrl + '&tipe_bayar=' + tipeBayar"
-                       class="text-xs font-bold text-[#1a146b] hover:underline">
-                        Buka di Halaman Checkout Penuh →
-                    </a>
-
-                    <button type="button"
-                            @click="payModalOpen = false"
-                            :disabled="isProcessing"
-                            class="text-xs font-semibold text-gray-500 hover:text-gray-800">
-                        Batal
-                    </button>
-                </div>
-            </div>
-
-            <p class="mt-3 text-center text-[10px] text-gray-400 flex items-center justify-center gap-1.5">
-                <svg class="w-3.5 h-3.5 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/></svg>
-                <span>Pembayaran aman &amp; otomatis diverifikasi via Midtrans Snap (QRIS, VA, E-Wallet, CC).</span>
-            </p>
-        </div>
-    </div>
 
     {{-- POP-UP MODAL PEMBATALAN SEWA & AUTO-PENALTY POLICY (SPRINT 5) --}}
     <div x-show="cancelModalOpen"
@@ -1494,10 +1186,6 @@
                 </div>
             @endif
         </div>
-
-
-{{-- Midtrans Snap SDK --}}
-<script src="{{ config('services.midtrans.is_production') ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js' }}" data-client-key="{{ config('services.midtrans.client_key') }}"></script>
 
 
 {{-- Real-time Countdown Timer untuk Kartu Booking Belum Bayar --}}

@@ -36,6 +36,9 @@ class ReviewFixesTest extends TestCase
             'durasi' => 1,
         ]));
         $responseBefore->assertStatus(422);
+        $responseBefore->assertSee('Kode error: 422');
+        $responseBefore->assertSee('Interval jadwal yang dipilih berada di luar jam operasional lapangan.');
+        $responseBefore->assertDontSee('Oops! An Error Occurred');
 
         // Request ending after jam_tutup
         $responseAfter = $this->actingAs($pelanggan)->get(route('checkout.index', [
@@ -45,6 +48,8 @@ class ReviewFixesTest extends TestCase
             'durasi' => 2,
         ]));
         $responseAfter->assertStatus(422);
+        $responseAfter->assertSee('Kode error: 422');
+        $responseAfter->assertDontSee('Oops! An Error Occurred');
     }
 
     public function test_checkout_rejects_occupied_slots(): void
@@ -84,6 +89,31 @@ class ReviewFixesTest extends TestCase
             'durasi' => 2,
         ]));
         $response->assertStatus(422);
+        $response->assertSee('Kode error: 422');
+        $response->assertSee('Slot jadwal yang dipilih telah terisi atau tidak tersedia.');
+        $response->assertDontSee('Oops! An Error Occurred');
+    }
+
+    public function test_custom_error_fallbacks_wrap_400_4xx_and_5xx_http_errors(): void
+    {
+        \Illuminate\Support\Facades\Route::get('/__test-error-400', fn () => abort(400));
+        \Illuminate\Support\Facades\Route::get('/__test-error-410', fn () => abort(410));
+        \Illuminate\Support\Facades\Route::get('/__test-error-502', fn () => abort(502));
+
+        $this->get('/__test-error-400')
+            ->assertStatus(400)
+            ->assertSee('Kode error: 400')
+            ->assertDontSee('Oops! An Error Occurred');
+
+        $this->get('/__test-error-410')
+            ->assertStatus(410)
+            ->assertSee('Kode error: 410')
+            ->assertDontSee('Oops! An Error Occurred');
+
+        $this->get('/__test-error-502')
+            ->assertStatus(502)
+            ->assertSee('Kode error: 502')
+            ->assertDontSee('Oops! An Error Occurred');
     }
 
     public function test_checkout_calculates_total_harga_across_hourly_rates(): void

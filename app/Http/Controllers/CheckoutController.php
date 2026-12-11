@@ -73,18 +73,22 @@ class CheckoutController extends Controller
         );
 
         $hargaLapangan = (float) $details['totalHarga'];
+        $mulaiHi = $details['mulai']->format('H:i');
+        $mulaiHis = $details['mulai']->format('H:i:s');
+        $selesaiHi = ($details['selesai']->format('H:i') === '00:00') ? '24:00' : $details['selesai']->format('H:i');
         $selesaiFormatted = ($details['selesai']->format('H:i:s') === '00:00:00') ? '24:00:00' : $details['selesai']->format('H:i:s');
+        $selesaiCandidates = array_values(array_unique(array_merge(
+            [$selesaiFormatted, $selesaiHi],
+            $selesaiFormatted === '24:00:00' ? ['00:00:00', '00:00'] : []
+        )));
 
         $existingJadwal = Jadwal::with('detailSewaPerlengkapans')
             ->where('lapangan_id', $details['lapangan']->id)
             ->where('pelanggan_id', $pelanggan?->id)
             ->whereDate('tanggal', $data['tanggal'])
-            ->where('jam_mulai', $details['mulai']->format('H:i:s'))
-            ->where(function ($q) use ($selesaiFormatted) {
-                $q->where('jam_selesai', $selesaiFormatted)
-                  ->orWhere('jam_selesai', '00:00:00');
-            })
-            ->where('status', 'pending')
+            ->whereIn('jam_mulai', [$mulaiHis, $mulaiHi])
+            ->whereIn('jam_selesai', $selesaiCandidates)
+            ->whereIn('status', ['pending', 'menunggu_pembayaran'])
             ->first();
 
         $shouldSyncPerlengkapan = $request->has('perlengkapan') || $request->boolean('sync_perlengkapan');
@@ -933,7 +937,11 @@ class CheckoutController extends Controller
                 }
 
                 // Jangan bentrok dengan jadwal pending milik user yang sama yang sedang diproses
-                if ($currentUserId && $jadwal->pelanggan_id === $currentUserId && $jadwal->status === 'pending') {
+                if (
+                    $currentUserId
+                    && (string) $jadwal->pelanggan_id === (string) $currentUserId
+                    && in_array($jadwal->status, ['pending', 'menunggu_pembayaran'], true)
+                ) {
                     $jMulaiCheck = $baseDate->copy()->setTimeFromTimeString(substr($jadwal->jam_mulai, 0, 5));
                     $jSelesaiStrCheck = substr($jadwal->jam_selesai, 0, 5);
                     $jSelesaiCheck = ($jSelesaiStrCheck === '24:00' || $jSelesaiStrCheck === '00:00')
