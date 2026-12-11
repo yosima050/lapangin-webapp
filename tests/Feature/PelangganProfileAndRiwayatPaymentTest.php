@@ -78,10 +78,12 @@ class PelangganProfileAndRiwayatPaymentTest extends TestCase
 
     public function test_riwayat_booking_displays_bayar_sekarang_for_unpaid_booking(): void
     {
+        $tanggal = now()->addDays(2)->toDateString();
+
         $unpaidJadwal = Jadwal::create([
             'lapangan_id' => $this->lapangan->id,
             'pelanggan_id' => $this->pelanggan->id,
-            'tanggal' => now()->addDays(2)->toDateString(),
+            'tanggal' => $tanggal,
             'jam_mulai' => '09:00',
             'jam_selesai' => '11:00',
             'harga_disepakati' => 300000,
@@ -91,14 +93,26 @@ class PelangganProfileAndRiwayatPaymentTest extends TestCase
             'created_at' => now(),
         ]);
 
+        $expectedCheckoutUrl = route('checkout.index', [
+            'lapangan_id' => $this->lapangan->id,
+            'tanggal' => $tanggal,
+            'jam_mulai' => '09:00',
+            'durasi' => 2,
+        ]);
+
         $response = $this->actingAs($this->pelanggan)->get(route('pelanggan.booking.index'));
 
         $response->assertStatus(200);
         $response->assertSee('Belum Dibayar');
         $response->assertSee('Bayar Sekarang');
-        $response->assertSee('Buka Checkout Penuh');
-        $response->assertSee('Selesaikan Pembayaran Booking');
-        $response->assertSee('https://app.sandbox.midtrans.com/snap/snap.js', false);
+        $response->assertSee('href="' . e($expectedCheckoutUrl) . '"', false);
+        $response->assertDontSee('Buka Checkout Penuh');
+        $response->assertDontSee('Selesaikan Pembayaran Booking');
+
+        $checkoutResponse = $this->actingAs($this->pelanggan)->get($expectedCheckoutUrl);
+        $checkoutResponse->assertStatus(200);
+        $this->assertSame(1, Jadwal::where('pelanggan_id', $this->pelanggan->id)->count());
+        $this->assertSame($unpaidJadwal->id, Jadwal::where('pelanggan_id', $this->pelanggan->id)->value('id'));
     }
 
     public function test_riwayat_booking_displays_tiket_for_dp_and_lunas_bookings(): void
