@@ -71,6 +71,7 @@
                             ['value' => '', 'label' => 'Semua Hari'],
                             ['value' => 'weekday', 'label' => 'Weekday (Senin–Jumat)'],
                             ['value' => 'weekend', 'label' => 'Weekend (Sabtu–Minggu)'],
+                            ['value' => 'tanggal_merah', 'label' => 'Tanggal Merah / Khusus'],
                         ]"
                     />
                 </div>
@@ -141,7 +142,7 @@
                                             <x-lucide-pencil class="w-4 h-4 shrink-0" />
                                         </a>
                                         <form method="POST" action="{{ route('admin.harga.destroy', $harga->id) }}"
-                                              data-confirm="Apakah Anda yakin ingin menghapus aturan tarif ini?" class="inline-block">
+                                              data-confirm="Hapus tarif {{ $harga->lapangan?->nama ?? 'Lapangan' }} ({{ $harga->tanggal_khusus ? 'Tanggal Merah ' . $harga->tanggal_khusus->format('d M Y') : ucfirst($harga->jenis_hari) }}, {{ substr($harga->jam_mulai, 0, 5) }}–{{ substr($harga->jam_selesai, 0, 5) }} WIB, Rp {{ number_format($harga->harga, 0, ',', '.') }})?" class="inline-block">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="p-2 text-rose-600 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition cursor-pointer" title="Hapus Tarif" aria-label="Hapus Tarif">

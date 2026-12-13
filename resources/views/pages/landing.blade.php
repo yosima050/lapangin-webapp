@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'LapangIn - Booking Lapangan Olahraga Cepat, Mudah, dan Terjadwal')
+@section('title', 'Booking Lapangan Olahraga Cepat, Mudah, dan Terjadwal')
 
 @php
     $carouselSlides = [
@@ -51,6 +51,8 @@
         ? $lapangans->pluck('kategori')->filter()->unique()->sort()->values()
         : collect(['Futsal', 'Badminton', 'Basket', 'Mini Soccer']);
     $todayDate = \Carbon\Carbon::now('Asia/Jakarta')->toDateString();
+    $maxDateStr = \App\Models\Jadwal::maxBookingDateWib();
+    $maxDateFormatted = \Carbon\Carbon::parse($maxDateStr, 'Asia/Jakarta')->locale('id')->translatedFormat('d M Y');
     $totalLapanganAktif = isset($lapangans) ? $lapangans->count() : count($carouselSlides);
 @endphp
 
@@ -184,6 +186,7 @@
                     dateOpen: false,
                     selectedKat: '',
                     todayStr: '{{ $todayDate }}',
+                    maxDateStr: '{{ $maxDateStr }}',
                     selectedDate: '{{ $todayDate }}',
                     viewYear: {{ \Carbon\Carbon::parse($todayDate)->year }},
                     viewMonth: {{ \Carbon\Carbon::parse($todayDate)->month - 1 }},
@@ -215,12 +218,17 @@
                         const [ty, tm] = this.todayStr.split('-').map(Number);
                         return this.viewYear > ty || (this.viewYear === ty && this.viewMonth > (tm - 1));
                     },
+                    get canNextMonth() {
+                        const [my, mm] = this.maxDateStr.split('-').map(Number);
+                        return this.viewYear < my || (this.viewYear === my && this.viewMonth < (mm - 1));
+                    },
                     prevMonth() {
                         if (!this.canPrevMonth) return;
                         if (this.viewMonth === 0) { this.viewMonth = 11; this.viewYear--; }
                         else { this.viewMonth--; }
                     },
                     nextMonth() {
+                        if (!this.canNextMonth) return;
                         if (this.viewMonth === 11) { this.viewMonth = 0; this.viewYear++; }
                         else { this.viewMonth++; }
                     },
@@ -234,7 +242,7 @@
                             cells.push({
                                 day: d,
                                 iso,
-                                disabled: iso < this.todayStr,
+                                disabled: iso < this.todayStr || iso > this.maxDateStr,
                                 isToday: iso === this.todayStr,
                                 isSelected: iso === this.selectedDate,
                             });
@@ -242,7 +250,7 @@
                         return cells;
                     },
                     pickDate(iso) {
-                        if (iso < this.todayStr) return;
+                        if (iso < this.todayStr || iso > this.maxDateStr) return;
                         this.selectedDate = iso;
                         const [y, m] = iso.split('-').map(Number);
                         this.viewYear = y;
@@ -380,8 +388,10 @@
                                 <span class="text-xs font-extrabold text-[#0b1c30]" x-text="monthNames[viewMonth] + ' ' + viewYear"></span>
                                 <button type="button"
                                         @click="nextMonth()"
+                                        :disabled="!canNextMonth"
                                         aria-label="Bulan berikutnya"
-                                        class="h-7 w-7 inline-flex items-center justify-center rounded-lg border border-gray-200 text-[#1a146b] hover:bg-[#f4f7ff] transition cursor-pointer">
+                                        class="h-7 w-7 inline-flex items-center justify-center rounded-lg border border-gray-200 text-[#1a146b] transition"
+                                        :class="canNextMonth ? 'hover:bg-[#f4f7ff] cursor-pointer' : 'opacity-30 cursor-not-allowed'">
                                     <x-lucide-chevron-right class="w-4 h-4" />
                                 </button>
                             </div>

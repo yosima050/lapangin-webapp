@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Services\JadwalService;
+use App\Models\Jadwal;
 use App\Models\Lapangan;
 use App\Models\Perlengkapan;
 
@@ -19,6 +20,7 @@ class KatalogController extends Controller
     public function index(Request $request)
     {
         $todayWib = \Carbon\Carbon::now('Asia/Jakarta')->toDateString();
+        $maxDateWib = Jadwal::maxBookingDateWib();
 
         $validated = $request->validate([
             'kategori' => ['nullable', 'string'],
@@ -28,8 +30,20 @@ class KatalogController extends Controller
         $kategori = $validated['kategori'] ?? null;
         $rawTanggal = ! empty($validated['tanggal']) ? $validated['tanggal'] : $todayWib;
 
-        // Cegah pemilihan tanggal kemarin / lampau
-        $tanggal = ($rawTanggal < $todayWib) ? $todayWib : $rawTanggal;
+        // Batasi rentang tanggal: hari ini s.d. maks. H+30
+        if ($rawTanggal < $todayWib) {
+            $tanggal = $todayWib;
+        } elseif ($rawTanggal > $maxDateWib) {
+            $tanggal = $maxDateWib;
+        } else {
+            $tanggal = $rawTanggal;
+        }
+
+        $selectedDateCarbon = \Carbon\Carbon::parse($tanggal, 'Asia/Jakarta')->startOfDay();
+        $isWeekendSelected = in_array($selectedDateCarbon->dayOfWeek, [0, 6], true);
+        $selectedDateLabel = $tanggal === $todayWib
+            ? 'Hari Ini'
+            : $selectedDateCarbon->locale('id')->translatedFormat('d M Y');
 
         // Ambil semua lapangan aktif agar filter Alpine.js di browser instan tanpa reload
         $lapangan = Lapangan::with('hargaMasters')->where('is_active', true)->get();
@@ -45,11 +59,14 @@ class KatalogController extends Controller
         $dataKatalog = $lapangan->map(function ($item) use ($bulkSlotData) {
             $slotData = $bulkSlotData[(string) $item->id];
 
+            $weekdayRates = $item->hargaMasters->whereNull('tanggal_khusus')->where('jenis_hari', 'weekday');
+            $weekendRates = $item->hargaMasters->whereNull('tanggal_khusus')->where('jenis_hari', 'weekend');
+
             $slotData['foto_url'] = $item->foto_url;
             $slotData['foto_card_url'] = $item->foto_card_url;
             $slotData['deskripsi'] = $item->deskripsi;
-            $slotData['harga_weekday'] = $item->hargaMasters->whereNull('tanggal_khusus')->where('jenis_hari', 'weekday')->first()?->harga;
-            $slotData['harga_weekend'] = $item->hargaMasters->whereNull('tanggal_khusus')->where('jenis_hari', 'weekend')->first()?->harga;
+            $slotData['harga_weekday'] = $weekdayRates->min('harga');
+            $slotData['harga_weekend'] = $weekendRates->min('harga');
             $slotData['lapangan'] = $item;
 
             return $slotData;
@@ -60,6 +77,7 @@ class KatalogController extends Controller
                 'success' => true,
                 'data' => $dataKatalog,
                 'kategori_list' => $kategoriList,
+                'max_booking_date' => $maxDateWib,
             ]);
         }
 
@@ -68,6 +86,9 @@ class KatalogController extends Controller
             'kategori' => $kategori,
             'kategoriList' => $kategoriList,
             'tanggal' => $tanggal,
+            'maxBookingDate' => $maxDateWib,
+            'isWeekendSelected' => $isWeekendSelected,
+            'selectedDateLabel' => $selectedDateLabel,
         ]);
     }
 
@@ -85,18 +106,38 @@ class KatalogController extends Controller
         $lapangan = Lapangan::with('hargaMasters')->where('is_active', true)->findOrFail($id);
 
         $todayWib = \Carbon\Carbon::now('Asia/Jakarta')->toDateString();
+        $maxDateWib = Jadwal::maxBookingDateWib();
         $rawTanggal = ! empty($validated['tanggal']) ? $validated['tanggal'] : $todayWib;
-        $tanggal = ($rawTanggal < $todayWib) ? $todayWib : $rawTanggal;
+        $dateHorizonWarning = null;
+
+        if ($rawTanggal < $todayWib) {
+            $tanggal = $todayWib;
+        } elseif ($rawTanggal > $maxDateWib) {
+            $tanggal = $maxDateWib;
+            $dateHorizonWarning = 'Pemesanan lapangan hanya tersedia maksimal ' . Jadwal::MAX_BOOKING_DAYS_AHEAD . ' hari ke depan (s.d. ' . \Carbon\Carbon::parse($maxDateWib, 'Asia/Jakarta')->locale('id')->translatedFormat('d F Y') . ').';
+        } else {
+            $tanggal = $rawTanggal;
+        }
 
         $selectedDateCarbon = \Carbon\Carbon::parse($tanggal, 'Asia/Jakarta')->startOfDay();
         $today = \Carbon\Carbon::now('Asia/Jakarta')->startOfDay();
+        $maxDateCarbon = \Carbon\Carbon::parse($maxDateWib, 'Asia/Jakarta')->startOfDay();
         $windowStart = $selectedDateCarbon->gt($today->copy()->addDays(6))
             ? $selectedDateCarbon->copy()
             : $today->copy();
+        if ($windowStart->copy()->addDays(6)->gt($maxDateCarbon)) {
+            $windowStart = $maxDateCarbon->copy()->subDays(6);
+            if ($windowStart->lt($today)) {
+                $windowStart = $today->copy();
+            }
+        }
 
         $datesCarousel = [];
         for ($i = 0; $i < 7; $i++) {
             $cDate = $windowStart->copy()->addDays($i);
+            if ($cDate->gt($maxDateCarbon)) {
+                break;
+            }
             $diffDays = (int) $today->diffInDays($cDate, false);
             $datesCarousel[] = [
                 'date_str' => $cDate->toDateString(),
@@ -141,16 +182,22 @@ class KatalogController extends Controller
         $isWeekend = in_array($selectedDateCarbon->dayOfWeek, [0, 6]);
         $baseRate = (float) ($jadwalData['base_rate'] ?? ($isWeekend ? ($hargaWeekend ?? 175000) : ($hargaWeekday ?? 125000)));
         $primeRate = (float) ($jadwalData['prime_rate'] ?? $baseRate);
+        $hasSpecialPrice = (bool) ($jadwalData['has_harga_khusus'] ?? false);
+        $specialPriceLabel = $jadwalData['special_price_label'] ?? null;
 
         if ($isAjax) {
             return response()->json([
                 'success' => true,
                 'tanggal' => $tanggal,
+                'maxBookingDate' => $maxDateWib,
+                'dateHorizonWarning' => $dateHorizonWarning,
                 'formattedDate' => $selectedDateCarbon->translatedFormat('l, d F Y'),
                 'monthYear' => $selectedDateCarbon->translatedFormat('F Y'),
                 'isWeekend' => $isWeekend,
                 'baseRate' => $baseRate,
                 'primeRate' => $primeRate,
+                'hasSpecialPrice' => $hasSpecialPrice,
+                'specialPriceLabel' => $specialPriceLabel,
                 'slotsSiang' => $slotsSiang,
                 'slotsMalam' => $slotsMalam,
                 'datesCarousel' => $datesCarousel,
@@ -181,6 +228,8 @@ class KatalogController extends Controller
                     'monthYear' => $cDateCarbon->translatedFormat('F Y'),
                     'baseRate' => $baseRate,
                     'primeRate' => $primeRate,
+                    'hasSpecialPrice' => $hasSpecialPrice,
+                    'specialPriceLabel' => $specialPriceLabel,
                 ];
             } else {
                 $cSlotData = $bulkDaysData[$cDateStr];
@@ -205,6 +254,8 @@ class KatalogController extends Controller
                     'monthYear' => $cDateCarbon->translatedFormat('F Y'),
                     'baseRate' => $cBaseRate,
                     'primeRate' => $cPrimeRate,
+                    'hasSpecialPrice' => (bool) ($cSlotData['has_harga_khusus'] ?? false),
+                    'specialPriceLabel' => $cSlotData['special_price_label'] ?? null,
                 ];
             }
         }
@@ -213,6 +264,8 @@ class KatalogController extends Controller
             'lapangan' => $lapangan,
             'jadwalData' => $jadwalData,
             'tanggalDipilih' => $tanggal,
+            'maxBookingDate' => $maxDateWib,
+            'dateHorizonWarning' => $dateHorizonWarning,
             'hargaWeekday' => $hargaWeekday,
             'hargaWeekend' => $hargaWeekend,
             'perlengkapans' => $perlengkapans,
@@ -221,6 +274,8 @@ class KatalogController extends Controller
             'slotsMalam' => $slotsMalam,
             'baseRate' => $baseRate,
             'primeRate' => $primeRate,
+            'hasSpecialPrice' => $hasSpecialPrice,
+            'specialPriceLabel' => $specialPriceLabel,
             'initialDaysCache' => $initialDaysCache,
         ]);
     }

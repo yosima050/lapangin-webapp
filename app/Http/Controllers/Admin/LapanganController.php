@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreLapanganRequest;
 use App\Http\Requests\UpdateLapanganRequest;
+use App\Models\HargaKhusus;
 use App\Models\HargaMaster;
 use App\Models\Lapangan;
 use App\Services\ImageUploadService;
@@ -96,19 +97,37 @@ class LapanganController extends Controller
                 false
             );
 
-            // Simpan tarif khusus tanggal merah (jika diisi)
+            // Simpan tarif khusus tanggal merah (jika diisi) & sinkronkan ke HargaKhusus agar tampil terpadu
             if ($request->filled('harga_tanggal_merah') && $request->filled('tanggal_khusus')) {
-                $date = Carbon::parse($request->validated('tanggal_khusus'));
+                $tglKhusus = $request->validated('tanggal_khusus');
+                $date = Carbon::parse($tglKhusus);
                 $jenisHari = $date->isWeekend() ? 'weekend' : 'weekday';
+                $jamMulaiKhusus = substr((string) $lapangan->jam_buka, 0, 5);
+                $jamSelesaiRaw = substr((string) $lapangan->jam_tutup, 0, 5);
+                $jamSelesaiKhusus = in_array($jamSelesaiRaw, ['00:00', '24:00'], true) ? '23:59' : $jamSelesaiRaw;
 
                 HargaMaster::create([
                     'lapangan_id' => $lapangan->id,
                     'jenis_hari' => $jenisHari,
-                    'tanggal_khusus' => $request->validated('tanggal_khusus'),
+                    'tanggal_khusus' => $tglKhusus,
                     'jam_mulai' => $lapangan->jam_buka,
                     'jam_selesai' => $lapangan->jam_tutup,
                     'harga' => $request->validated('harga_tanggal_merah'),
                 ]);
+
+                HargaKhusus::updateOrCreate(
+                    [
+                        'lapangan_id' => $lapangan->id,
+                        'tanggal' => $tglKhusus,
+                        'jam_mulai' => $jamMulaiKhusus,
+                        'jam_selesai' => $jamSelesaiKhusus,
+                    ],
+                    [
+                        'harga' => $request->validated('harga_tanggal_merah'),
+                        'keterangan' => 'Tarif Khusus Tanggal Merah',
+                        'is_active' => true,
+                    ]
+                );
             }
         });
 
@@ -235,21 +254,39 @@ class LapanganController extends Controller
                 );
             }
 
-            // Update tarif tanggal merah jika diisi
+            // Update tarif tanggal merah jika diisi & sinkronkan ke HargaKhusus agar aktif di katalog & checkout
             if ($request->filled('harga_tanggal_merah') && $request->filled('tanggal_khusus')) {
-                $date = Carbon::parse($request->validated('tanggal_khusus'));
+                $tglKhusus = $request->validated('tanggal_khusus');
+                $date = Carbon::parse($tglKhusus);
                 $jenisHari = $date->isWeekend() ? 'weekend' : 'weekday';
+                $jamMulaiKhusus = substr((string) $lapangan->jam_buka, 0, 5);
+                $jamSelesaiRaw = substr((string) $lapangan->jam_tutup, 0, 5);
+                $jamSelesaiKhusus = in_array($jamSelesaiRaw, ['00:00', '24:00'], true) ? '23:59' : $jamSelesaiRaw;
 
                 HargaMaster::updateOrCreate(
                     [
                         'lapangan_id' => $lapangan->id,
-                        'tanggal_khusus' => $request->validated('tanggal_khusus'),
+                        'tanggal_khusus' => $tglKhusus,
                     ],
                     [
                         'jenis_hari' => $jenisHari,
                         'jam_mulai' => $lapangan->jam_buka,
                         'jam_selesai' => $lapangan->jam_tutup,
                         'harga' => $request->validated('harga_tanggal_merah'),
+                    ]
+                );
+
+                HargaKhusus::updateOrCreate(
+                    [
+                        'lapangan_id' => $lapangan->id,
+                        'tanggal' => $tglKhusus,
+                        'jam_mulai' => $jamMulaiKhusus,
+                        'jam_selesai' => $jamSelesaiKhusus,
+                    ],
+                    [
+                        'harga' => $request->validated('harga_tanggal_merah'),
+                        'keterangan' => 'Tarif Khusus Tanggal Merah',
+                        'is_active' => true,
                     ]
                 );
             }
@@ -262,17 +299,21 @@ class LapanganController extends Controller
     public function updateTarif(Request $request, Lapangan $lapangan): RedirectResponse
     {
         $validated = $request->validate([
-            'harga_weekday' => ['required', 'numeric', 'min:0'],
-            'harga_weekday_malam' => ['nullable', 'numeric', 'min:0'],
-            'harga_weekend' => ['required', 'numeric', 'min:0'],
-            'harga_weekend_malam' => ['nullable', 'numeric', 'min:0'],
+            'harga_weekday' => ['required', 'integer', 'min:1', 'max:9999999999'],
+            'harga_weekday_malam' => ['nullable', 'integer', 'min:1', 'max:9999999999'],
+            'harga_weekend' => ['required', 'integer', 'min:1', 'max:9999999999'],
+            'harga_weekend_malam' => ['nullable', 'integer', 'min:1', 'max:9999999999'],
         ], [
             'harga_weekday.required' => 'Tarif weekday pagi wajib diisi.',
-            'harga_weekday.min' => 'Tarif weekday pagi tidak boleh minus.',
-            'harga_weekday_malam.min' => 'Tarif weekday malam tidak boleh minus.',
+            'harga_weekday.integer' => 'Tarif weekday pagi harus berupa bilangan bulat tanpa desimal.',
+            'harga_weekday.min' => 'Tarif weekday pagi harus lebih dari Rp 0.',
+            'harga_weekday_malam.integer' => 'Tarif weekday malam harus berupa bilangan bulat tanpa desimal.',
+            'harga_weekday_malam.min' => 'Tarif weekday malam harus lebih dari Rp 0.',
             'harga_weekend.required' => 'Tarif weekend pagi wajib diisi.',
-            'harga_weekend.min' => 'Tarif weekend pagi tidak boleh minus.',
-            'harga_weekend_malam.min' => 'Tarif weekend malam tidak boleh minus.',
+            'harga_weekend.integer' => 'Tarif weekend pagi harus berupa bilangan bulat tanpa desimal.',
+            'harga_weekend.min' => 'Tarif weekend pagi harus lebih dari Rp 0.',
+            'harga_weekend_malam.integer' => 'Tarif weekend malam harus berupa bilangan bulat tanpa desimal.',
+            'harga_weekend_malam.min' => 'Tarif weekend malam harus lebih dari Rp 0.',
         ]);
 
         $jamBuka = strlen($lapangan->jam_buka) === 5 ? $lapangan->jam_buka . ':00' : $lapangan->jam_buka;

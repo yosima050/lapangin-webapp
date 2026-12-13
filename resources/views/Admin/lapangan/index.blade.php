@@ -9,10 +9,18 @@
     selectedCourt: '',
     selectedJamBuka: '07:00',
     selectedJamTutup: '23:00',
-    offPeakRate: 150000,
-    primeRate: 150000,
-    weekendRate: 175000,
-    weekendPrimeRate: 175000,
+    offPeakRate: '',
+    primeRate: '',
+    weekendRate: '',
+    weekendPrimeRate: '',
+    formatRupiah(val) {
+        const digits = String(val ?? '').replace(/\D+/g, '').replace(/^0+(?=\d)/, '');
+        return digits ? digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
+    },
+    parseRupiah(val) {
+        const s = String(val ?? '').trim().replace(/,\d{1,2}$/, '');
+        return s.replace(/\D+/g, '').replace(/^0+(?=\d)/, '').slice(0, 10);
+    },
     toMinutes(t, isEnd = false) {
         if (!t) return 0;
         const s = String(t).slice(0, 5);
@@ -39,10 +47,10 @@
     openDrawer(courtId, courtName, offPeak, prime, weekend, weekendPrime, jamBuka = '07:00', jamTutup = '23:00') {
         this.selectedCourtId = courtId;
         this.selectedCourt = courtName;
-        this.offPeakRate = offPeak;
-        this.primeRate = prime;
-        this.weekendRate = weekend;
-        this.weekendPrimeRate = weekendPrime;
+        this.offPeakRate = String(Math.round(Number(offPeak) || 0));
+        this.primeRate = String(Math.round(Number(prime) || 0));
+        this.weekendRate = String(Math.round(Number(weekend) || 0));
+        this.weekendPrimeRate = String(Math.round(Number(weekendPrime) || 0));
         this.selectedJamBuka = jamBuka || '07:00';
         this.selectedJamTutup = jamTutup || '23:00';
         this.drawerOpen = true;
@@ -412,8 +420,12 @@
                                     </label>
                                     <div class="relative">
                                         <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[#474651] font-bold">Rp</span>
-                                        <input id="drawer_harga_weekday" type="number" name="harga_weekday" x-model.number="offPeakRate" min="0" required
+                                        <input id="drawer_harga_weekday" type="text" inputmode="numeric" autocomplete="off"
+                                               :value="formatRupiah(offPeakRate)"
+                                               @input="offPeakRate = parseRupiah($event.target.value); $event.target.value = formatRupiah(offPeakRate)"
+                                               required placeholder="150.000"
                                                class="w-full pl-9 pr-14 py-2 rounded-xl bg-[#eff4ff] border border-[#dce9ff] text-[#0b1c30] font-bold outline-none focus:bg-white focus:ring-2 focus:ring-[#1a146b]">
+                                        <input type="hidden" name="harga_weekday" :value="offPeakRate">
                                         <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[#474651] text-[10px]">/jam</span>
                                     </div>
                                 </div>
@@ -421,8 +433,12 @@
                                     <label for="drawer_harga_weekday_malam" class="text-[#474651] block mb-1 font-semibold" x-text="nightRangeLabel">Malam (18:00 – 24:00)</label>
                                     <div class="relative">
                                         <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[#474651] font-bold">Rp</span>
-                                        <input id="drawer_harga_weekday_malam" type="number" name="harga_weekday_malam" x-model.number="primeRate" min="0" :disabled="!canSplitNight"
+                                        <input id="drawer_harga_weekday_malam" type="text" inputmode="numeric" autocomplete="off"
+                                               :value="formatRupiah(primeRate)"
+                                               @input="primeRate = parseRupiah($event.target.value); $event.target.value = formatRupiah(primeRate)"
+                                               :disabled="!canSplitNight" placeholder="190.000"
                                                class="w-full pl-9 pr-14 py-2 rounded-xl bg-[#eff4ff] border border-[#dce9ff] text-[#0b1c30] font-bold outline-none focus:bg-white focus:ring-2 focus:ring-[#1a146b]">
+                                        <input type="hidden" name="harga_weekday_malam" :value="primeRate" :disabled="!canSplitNight">
                                         <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[#474651] text-[10px]">/jam</span>
                                     </div>
                                     <span class="text-[10px] text-[#474651] mt-0.5 block">Kosongkan atau samakan dengan sesi reguler jika tidak ada kenaikan malam.</span>
@@ -441,8 +457,12 @@
                                     </label>
                                     <div class="relative">
                                         <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[#474651] font-bold">Rp</span>
-                                        <input id="drawer_harga_weekend" type="number" name="harga_weekend" x-model.number="weekendRate" min="0" required
+                                        <input id="drawer_harga_weekend" type="text" inputmode="numeric" autocomplete="off"
+                                               :value="formatRupiah(weekendRate)"
+                                               @input="weekendRate = parseRupiah($event.target.value); $event.target.value = formatRupiah(weekendRate)"
+                                               required placeholder="175.000"
                                                class="w-full pl-9 pr-14 py-2 rounded-xl bg-[#eff4ff] border border-[#dce9ff] text-[#0b1c30] font-bold outline-none focus:bg-white focus:ring-2 focus:ring-[#1a146b]">
+                                        <input type="hidden" name="harga_weekend" :value="weekendRate">
                                         <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[#474651] text-[10px]">/jam</span>
                                     </div>
                                 </div>
@@ -450,8 +470,12 @@
                                     <label for="drawer_harga_weekend_malam" class="text-[#474651] block mb-1 font-semibold" x-text="nightRangeLabel">Malam (18:00 – 24:00)</label>
                                     <div class="relative">
                                         <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[#474651] font-bold">Rp</span>
-                                        <input id="drawer_harga_weekend_malam" type="number" name="harga_weekend_malam" x-model.number="weekendPrimeRate" min="0" :disabled="!canSplitNight"
+                                        <input id="drawer_harga_weekend_malam" type="text" inputmode="numeric" autocomplete="off"
+                                               :value="formatRupiah(weekendPrimeRate)"
+                                               @input="weekendPrimeRate = parseRupiah($event.target.value); $event.target.value = formatRupiah(weekendPrimeRate)"
+                                               :disabled="!canSplitNight" placeholder="215.000"
                                                class="w-full pl-9 pr-14 py-2 rounded-xl bg-[#eff4ff] border border-[#dce9ff] text-[#0b1c30] font-bold outline-none focus:bg-white focus:ring-2 focus:ring-[#1a146b]">
+                                        <input type="hidden" name="harga_weekend_malam" :value="weekendPrimeRate" :disabled="!canSplitNight">
                                         <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[#474651] text-[10px]">/jam</span>
                                     </div>
                                     <span class="text-[10px] text-[#474651] mt-0.5 block">Kosongkan atau samakan dengan sesi reguler jika tidak ada kenaikan malam.</span>

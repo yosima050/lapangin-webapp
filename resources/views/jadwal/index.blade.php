@@ -1,14 +1,19 @@
 @extends('layouts.app')
 
-@section('title', 'Cek Jadwal Lapangan - LapangIn')
+@section('title', 'Cek Jadwal Lapangan')
 
 @section('content')
+@php
+    $maxDateStr = $maxBookingDate ?? \App\Models\Jadwal::maxBookingDateWib();
+    $maxDateFormatted = \Carbon\Carbon::parse($maxDateStr, 'Asia/Jakarta')->locale('id')->translatedFormat('d M Y');
+@endphp
 <div class="min-h-screen bg-[#f8f9ff] text-[#0b1c30] pb-16 relative"
      x-data="{
          selectedKategori: '{{ $kategori }}',
          selectedLapangan: '{{ $selectedLapanganId ?? '' }}',
          searchLapangan: '',
          todayStr: '{{ $today }}',
+         maxDateStr: '{{ $maxDateStr }}',
          activeDate: '{{ $tanggal }}',
          dateOptions: {{ Js::from($dateOptions) }},
          calOpen: false,
@@ -78,6 +83,11 @@
              return this.calYear > ty || (this.calYear === ty && this.calMonth > (tm - 1));
          },
 
+         get canNextMonth() {
+             const [my, mm] = this.maxDateStr.split('-').map(Number);
+             return this.calYear < my || (this.calYear === my && this.calMonth < (mm - 1));
+         },
+
          prevMonth() {
              if (!this.canPrevMonth) return;
              if (this.calMonth === 0) { this.calMonth = 11; this.calYear--; }
@@ -85,6 +95,7 @@
          },
 
          nextMonth() {
+             if (!this.canNextMonth) return;
              if (this.calMonth === 11) { this.calMonth = 0; this.calYear++; }
              else { this.calMonth++; }
          },
@@ -99,7 +110,7 @@
                  cells.push({
                      day: d,
                      iso,
-                     disabled: iso < this.todayStr,
+                     disabled: iso < this.todayStr || iso > this.maxDateStr,
                      isToday: iso === this.todayStr,
                      isSelected: iso === this.activeDate,
                  });
@@ -108,7 +119,7 @@
          },
 
          pickCalendarDate(iso) {
-             if (iso < this.todayStr) return;
+             if (iso < this.todayStr || iso > this.maxDateStr) return;
              const [y, m] = iso.split('-').map(Number);
              this.calYear = y;
              this.calMonth = m - 1;
@@ -263,18 +274,18 @@
             {{-- Summary Stats Pills (3 kolom sejajar rapi di HP, shimmer saat ganti tanggal) --}}
             <div class="grid grid-cols-3 gap-2 sm:flex sm:items-center sm:gap-3 w-full md:w-auto">
                 <div class="bg-white rounded-xl sm:rounded-2xl px-3 py-2.5 sm:px-5 sm:py-3 border border-gray-200/80 shadow-xs text-center sm:text-left sm:min-w-[110px]">
-                    <span class="text-[10px] sm:text-[11px] uppercase tracking-wider font-bold text-gray-600 block whitespace-nowrap">Slot Kosong</span>
-                    <span x-show="!isLoadingDate" class="text-xl sm:text-2xl font-black text-[#416900]" x-text="countFilteredTersedia()">{{ $totalSlotTersedia }}</span>
+                    <p class="text-[10px] sm:text-[11px] uppercase tracking-wider font-bold text-gray-600 whitespace-nowrap">Slot Kosong</p>
+                    <p x-show="!isLoadingDate" class="text-xl sm:text-2xl font-black text-[#416900]" x-text="countFilteredTersedia()">{{ $totalSlotTersedia }}</p>
                     <span x-show="isLoadingDate" style="display: none;" class="inline-block h-6 sm:h-7 w-10 sm:w-12 mt-0.5 rounded-lg skeleton-shimmer"></span>
                 </div>
                 <div class="bg-white rounded-xl sm:rounded-2xl px-3 py-2.5 sm:px-5 sm:py-3 border border-gray-200/80 shadow-xs text-center sm:text-left sm:min-w-[110px]">
-                    <span class="text-[10px] sm:text-[11px] uppercase tracking-wider font-bold text-gray-600 block whitespace-nowrap">Terisi</span>
-                    <span x-show="!isLoadingDate" class="text-xl sm:text-2xl font-black text-rose-700" x-text="countFilteredBooked()">{{ $totalSlotDibooking }}</span>
+                    <p class="text-[10px] sm:text-[11px] uppercase tracking-wider font-bold text-gray-600 whitespace-nowrap">Slot Terisi</p>
+                    <p x-show="!isLoadingDate" class="text-xl sm:text-2xl font-black text-rose-700" x-text="countFilteredBooked()">{{ $totalSlotDibooking }}</p>
                     <span x-show="isLoadingDate" style="display: none;" class="inline-block h-6 sm:h-7 w-8 sm:w-10 mt-0.5 rounded-lg skeleton-shimmer"></span>
                 </div>
                 <div class="bg-white rounded-xl sm:rounded-2xl px-3 py-2.5 sm:px-5 sm:py-3 border border-gray-200/80 shadow-xs text-center sm:text-left sm:min-w-[110px]">
-                    <span class="text-[10px] sm:text-[11px] uppercase tracking-wider font-bold text-gray-600 block whitespace-nowrap">Venue Tampil</span>
-                    <span class="text-xl sm:text-2xl font-black text-[#1a146b]" x-text="filterMatrix().length">{{ count($matrix) }}</span>
+                    <p class="text-[10px] sm:text-[11px] uppercase tracking-wider font-bold text-gray-600 whitespace-nowrap">Venue Tampil</p>
+                    <p class="text-xl sm:text-2xl font-black text-[#1a146b]" x-text="filterMatrix().length">{{ count($matrix) }}</p>
                 </div>
             </div>
         </div>
@@ -348,8 +359,10 @@
                                 <span class="text-xs font-extrabold text-[#0b1c30]" x-text="monthNames[calMonth] + ' ' + calYear"></span>
                                 <button type="button"
                                         @click="nextMonth()"
+                                        :disabled="!canNextMonth"
                                         aria-label="Bulan berikutnya"
-                                        class="h-7 w-7 inline-flex items-center justify-center rounded-lg border border-gray-200 text-[#1a146b] hover:bg-[#f4f7ff] transition cursor-pointer">
+                                        class="h-7 w-7 inline-flex items-center justify-center rounded-lg border border-gray-200 text-[#1a146b] transition"
+                                        :class="canNextMonth ? 'hover:bg-[#f4f7ff] cursor-pointer' : 'opacity-30 cursor-not-allowed'">
                                     <x-lucide-chevron-right class="w-4 h-4" />
                                 </button>
                             </div>
@@ -382,6 +395,10 @@
                                     </div>
                                 </template>
                             </div>
+
+                            <p class="mt-2.5 pt-2 border-t border-gray-100 text-[10px] font-medium text-gray-500 text-center">
+                                Jadwal tersedia maks. 30 hari ke depan (s.d. {{ $maxDateFormatted }}).
+                            </p>
                         </div>
                     </div>
 
@@ -828,9 +845,7 @@
                     class="bg-white rounded-2xl border border-gray-150 p-4 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4 mt-2"
                 >
                     <div class="text-xs text-gray-600 font-medium">
-                        Menampilkan <span class="font-bold text-[#1a146b]" x-text="((currentPage - 1) * perPage) + 1"></span>
-                        – <span class="font-bold text-[#1a146b]" x-text="Math.min(currentPage * perPage, filterMatrix().length)"></span>
-                        dari <span class="font-bold text-[#1a146b]" x-text="filterMatrix().length"></span> venue lapangan
+                        Menampilkan&#32;<span class="font-bold text-[#1a146b]" x-text="((currentPage - 1) * perPage) + 1"></span>&#32;–&#32;<span class="font-bold text-[#1a146b]" x-text="Math.min(currentPage * perPage, filterMatrix().length)"></span>&#32;dari&#32;<span class="font-bold text-[#1a146b]" x-text="filterMatrix().length"></span>&#32;venue lapangan
                     </div>
 
                     <div class="flex items-center gap-1.5">

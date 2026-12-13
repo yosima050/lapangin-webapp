@@ -71,8 +71,12 @@ class BookingRescheduleController extends Controller
             ->where('pelanggan_id', $pelanggan->id)
             ->firstOrFail();
 
+        $maxRescheduleDate = Jadwal::maxBookingDateWib();
+
         $request->validate([
-            'tanggal' => 'required|date|after_or_equal:tomorrow',
+            'tanggal' => ['required', 'date', 'after_or_equal:tomorrow', 'before_or_equal:' . $maxRescheduleDate],
+        ], [
+            'tanggal.before_or_equal' => 'Tanggal reschedule maksimal ' . Jadwal::MAX_BOOKING_DAYS_AHEAD . ' hari ke depan.',
         ]);
 
         $tanggal = $request->input('tanggal');
@@ -154,8 +158,10 @@ class BookingRescheduleController extends Controller
             ->where('pelanggan_id', $pelanggan->id)
             ->firstOrFail();
 
+        $maxRescheduleDate = Jadwal::maxBookingDateWib();
+
         $validated = $request->validate([
-            'tanggal_baru' => 'required|date|after_or_equal:tomorrow',
+            'tanggal_baru' => ['required', 'date', 'after_or_equal:tomorrow', 'before_or_equal:' . $maxRescheduleDate],
             'jam_mulai_baru' => 'required|date_format:H:i',
             'jam_selesai_baru' => [
                 'required',
@@ -182,6 +188,7 @@ class BookingRescheduleController extends Controller
             'alasan_pengajuan' => 'required|string|min:5|max:1000',
         ], [
             'tanggal_baru.after_or_equal' => 'Tanggal jadwal baru minimal H+1 dari hari ini.',
+            'tanggal_baru.before_or_equal' => 'Tanggal jadwal baru maksimal ' . Jadwal::MAX_BOOKING_DAYS_AHEAD . ' hari ke depan.',
             'jam_mulai_baru.required' => 'Jam mulai harus dipilih.',
             'jam_selesai_baru.required' => 'Jam selesai harus dipilih.',
             'jam_selesai_baru.regex' => 'Format jam selesai tidak valid.',

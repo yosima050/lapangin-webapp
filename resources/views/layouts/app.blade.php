@@ -4,7 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>@hasSection('title')@yield('title') &bull; LapangIn @else LapangIn &bull; Platform Sewa Lapangan Olahraga @endif</title>
+    @php
+        $rawPageTitle = trim($__env->yieldContent('title'));
+        $fullPageTitle = $rawPageTitle !== ''
+            ? (stripos($rawPageTitle, 'LapangIn') !== false ? $rawPageTitle : $rawPageTitle . ' • LapangIn')
+            : 'LapangIn • Platform Sewa Lapangan Olahraga';
+    @endphp
+    <title>{{ $fullPageTitle }}</title>
     <meta name="description" content="Platform pemesanan dan jadwal lapangan olahraga modern berstandar kompetisi. Booking lapangan futsal, badminton, basket, dan mini soccer cepat dan mudah dengan DP 50% di LapangIn.">
     <link rel="icon" type="image/svg+xml" href="{{ asset('images/02_Icon_App.svg') }}">
     <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('images/02_Icon_App.png') }}">

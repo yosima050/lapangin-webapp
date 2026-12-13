@@ -3,9 +3,31 @@
 @section('title', 'Kelola Akun Pegawai & Kasir - Admin LapangIn')
 
 @section('content')
+@php
+    $pegawaiFilterIndex = $pegawais->map(fn($p) => [
+        'role' => $p->role,
+        'haystack' => strtolower($p->nama . ' ' . $p->email),
+    ])->values();
+@endphp
 <div class="w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col gap-6 sm:gap-8" x-data="{
-    searchKasir: '',
-    tabKasir: 'all'
+    searchKasir: new URLSearchParams(window.location.search).get('q') || '',
+    tabKasir: ['all', 'kasir'].includes(new URLSearchParams(window.location.search).get('role')) ? new URLSearchParams(window.location.search).get('role') : 'all',
+    pegawaiRows: @js($pegawaiFilterIndex),
+    syncUrl() {
+        const url = new URL(window.location.href);
+        if (this.tabKasir && this.tabKasir !== 'all') url.searchParams.set('role', this.tabKasir);
+        else url.searchParams.delete('role');
+        if (this.searchKasir.trim()) url.searchParams.set('q', this.searchKasir.trim());
+        else url.searchParams.delete('q');
+        window.history.replaceState({}, '', url);
+    },
+    get filteredCount() {
+        const q = this.searchKasir.toLowerCase().trim();
+        return this.pegawaiRows.filter(r =>
+            (this.tabKasir === 'all' || (this.tabKasir === 'kasir' && r.role === 'kasir'))
+            && (!q || r.haystack.includes(q))
+        ).length;
+    }
 }">
     <!-- Flash Notifications -->
     @if (session('success'))
@@ -125,14 +147,14 @@
             </div>
 
             <div class="flex items-center gap-2">
-                <button type="button" @click="tabKasir = 'all'"
+                <button type="button" @click="tabKasir = 'all'; syncUrl()"
                         :class="tabKasir === 'all' ? 'bg-[#1a146b] text-white' : 'bg-[#eff4ff] text-[#474651]'"
-                        class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all">
+                        class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer">
                     Semua ({{ $pegawais->count() }})
                 </button>
-                <button type="button" @click="tabKasir = 'kasir'"
+                <button type="button" @click="tabKasir = 'kasir'; syncUrl()"
                         :class="tabKasir === 'kasir' ? 'bg-[#1a146b] text-white' : 'bg-[#eff4ff] text-[#474651]'"
-                        class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all">
+                        class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer">
                     Kasir ({{ $totalKasir }})
                 </button>
             </div>
@@ -141,7 +163,7 @@
         <!-- Search Bar -->
         <div class="relative">
             <x-lucide-search class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#474651] w-4 h-4 shrink-0" />
-            <input type="text" x-model="searchKasir"
+            <input type="text" x-model="searchKasir" @input.debounce.200ms="syncUrl()"
                    aria-label="Cari nama pegawai, kasir, atau email"
                    placeholder="Cari nama kasir atau email..."
                    class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#eff4ff] text-xs font-semibold text-[#0b1c30] border border-[#e5eeff] focus:bg-white focus:ring-2 focus:ring-[#acf847] outline-none transition-all">
@@ -201,7 +223,7 @@
                                         action="{{ route('admin.pegawai.update-role', $pegawai->id) }}"
                                         method="POST"
                                         class="flex items-center gap-2"
-                                        data-confirm="Yakin ingin mengubah role pegawai ini?"
+                                        data-confirm="Yakin ingin mengubah role akun {{ $pegawai->nama }} ({{ $pegawai->email }})?"
                                     >
                                         @csrf
                                         @method('PATCH')
@@ -270,7 +292,7 @@
                                         action="{{ route('admin.pegawai.toggle-status', $pegawai->id) }}"
                                         method="POST"
                                         class="flex justify-end"
-                                        data-confirm="Yakin ingin {{ $pegawai->is_active ? 'menonaktifkan' : 'mengaktifkan' }} akun kasir ini?"
+                                        data-confirm="Yakin ingin {{ $pegawai->is_active ? 'menonaktifkan' : 'mengaktifkan kembali' }} akun {{ $pegawai->nama }} ({{ $pegawai->email }})?"
                                     >
                                         @csrf
                                         @method('PATCH')
@@ -290,6 +312,18 @@
                             <td colspan="5" class="px-5 py-6 text-center text-[#474651]">Belum ada staf kasir terdaftar.</td>
                         </tr>
                     @endforelse
+                    @if ($pegawais->isNotEmpty())
+                        <tr x-show="filteredCount === 0" x-cloak>
+                            <td colspan="5" class="px-5 py-8 text-center text-[#474651]">
+                                <p class="font-bold text-[#0b1c30]">Tidak ada pegawai yang cocok dengan pencarian.</p>
+                                <p class="text-[11px] text-[#474651] mt-1">Coba kata kunci lain atau reset filter tab.</p>
+                                <button type="button" @click="searchKasir = ''; tabKasir = 'all'; syncUrl()"
+                                        class="mt-3 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#eff4ff] hover:bg-[#dce9ff] text-[#1a146b] text-[11px] font-bold transition cursor-pointer">
+                                    Reset Pencarian
+                                </button>
+                            </td>
+                        </tr>
+                    @endif
                 </tbody>
             </table>
         </div>

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Jadwal;
 use App\Models\Lapangan;
 use App\Services\JadwalService;
 use Carbon\Carbon;
@@ -19,6 +20,7 @@ class CekJadwalController extends Controller
     public function index(Request $request)
     {
         $todayWib = Carbon::now('Asia/Jakarta')->toDateString();
+        $maxDateWib = Jadwal::maxBookingDateWib();
 
         $validated = $request->validate([
             'kategori' => ['nullable', 'string'],
@@ -28,7 +30,13 @@ class CekJadwalController extends Controller
 
         $kategori = $validated['kategori'] ?? 'Semua';
         $rawTanggal = !empty($validated['tanggal']) ? $validated['tanggal'] : $todayWib;
-        $tanggal = ($rawTanggal < $todayWib) ? $todayWib : $rawTanggal;
+        if ($rawTanggal < $todayWib) {
+            $tanggal = $todayWib;
+        } elseif ($rawTanggal > $maxDateWib) {
+            $tanggal = $maxDateWib;
+        } else {
+            $tanggal = $rawTanggal;
+        }
         $selectedLapanganId = $validated['lapangan_id'] ?? null;
 
         // Query seluruh lapangan aktif sekali saja (bebas query berulang)
@@ -52,16 +60,26 @@ class CekJadwalController extends Controller
         // Kirim seluruh lapangan aktif agar filter kategori/pencarian Alpine.js di browser selalu lengkap
         $lapangans = $allActiveLapangans;
 
-        // Generate 7 hari cepat navigasi kalender (geser jendela jika tanggal dipilih > 6 hari dari hari ini)
+        // Generate 7 hari cepat navigasi kalender (geser jendela jika tanggal dipilih > 6 hari dari hari ini, mentok H+30)
         $currentDateCarbon = Carbon::parse($tanggal, 'Asia/Jakarta')->startOfDay();
         $todayCarbon = Carbon::parse($todayWib, 'Asia/Jakarta')->startOfDay();
+        $maxDateCarbon = Carbon::parse($maxDateWib, 'Asia/Jakarta')->startOfDay();
         $windowStart = $currentDateCarbon->gt($todayCarbon->copy()->addDays(6))
             ? $currentDateCarbon->copy()
             : $todayCarbon->copy();
+        if ($windowStart->copy()->addDays(6)->gt($maxDateCarbon)) {
+            $windowStart = $maxDateCarbon->copy()->subDays(6);
+            if ($windowStart->lt($todayCarbon)) {
+                $windowStart = $todayCarbon->copy();
+            }
+        }
 
         $dateOptions = [];
         for ($i = 0; $i < 7; $i++) {
             $d = $windowStart->copy()->addDays($i);
+            if ($d->gt($maxDateCarbon)) {
+                break;
+            }
             $dateStr = $d->toDateString();
             $diffDays = (int) $todayCarbon->diffInDays($d, false);
             $labelTop = ($diffDays === 0)
@@ -132,6 +150,7 @@ class CekJadwalController extends Controller
             'selectedLapanganId' => $selectedLapanganId,
             'tanggal' => $tanggal,
             'today' => $todayWib,
+            'maxBookingDate' => $maxDateWib,
             'dateOptions' => $dateOptions,
             'totalSlotTersedia' => $totalSlotTersedia,
             'totalSlotDibooking' => $totalSlotDibooking,

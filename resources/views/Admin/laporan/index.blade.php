@@ -35,6 +35,14 @@
         </div>
     </div>
 
+    {{-- Alert Rentang Tanggal Terbalik --}}
+    @if (!empty($dateRangeError))
+        <div class="print:hidden p-4 rounded-2xl bg-rose-50 border border-rose-200 flex items-center gap-3 text-rose-800 text-xs font-semibold shadow-2xs" role="alert">
+            <x-lucide-circle-alert class="w-5 h-5 text-rose-600 shrink-0" />
+            <span>{{ $dateRangeError }}</span>
+        </div>
+    @endif
+
     {{-- Filter Bar Dinamis --}}
     <div class="print:hidden bg-white rounded-2xl border border-[#e5eeff] p-4 sm:p-5 shadow-xs">
         <form method="GET" action="{{ route('admin.laporan.index') }}" class="flex flex-col gap-4">
@@ -42,19 +50,19 @@
             <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-gray-100">
                 <div class="flex flex-wrap items-center gap-2">
                     <span class="text-xs font-bold text-gray-500 uppercase tracking-wider mr-1">Periode:</span>
-                    <a href="{{ route('admin.laporan.index', ['periode' => 'hari_ini', 'metode' => $metodeFilter]) }}"
+                    <a href="{{ route('admin.laporan.index', array_filter(['periode' => 'hari_ini', 'metode' => $metodeFilter, 'q' => $searchQuery])) }}"
                        class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition {{ $periode === 'hari_ini' ? 'bg-[#1a146b] text-white shadow-xs' : 'bg-gray-100 text-gray-600 hover:bg-gray-200' }}">
                         Hari Ini
                     </a>
-                    <a href="{{ route('admin.laporan.index', ['periode' => 'minggu_ini', 'metode' => $metodeFilter]) }}"
+                    <a href="{{ route('admin.laporan.index', array_filter(['periode' => 'minggu_ini', 'metode' => $metodeFilter, 'q' => $searchQuery])) }}"
                        class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition {{ $periode === 'minggu_ini' ? 'bg-[#1a146b] text-white shadow-xs' : 'bg-gray-100 text-gray-600 hover:bg-gray-200' }}">
                         Minggu Ini
                     </a>
-                    <a href="{{ route('admin.laporan.index', ['periode' => 'bulan_ini', 'metode' => $metodeFilter]) }}"
+                    <a href="{{ route('admin.laporan.index', array_filter(['periode' => 'bulan_ini', 'metode' => $metodeFilter, 'q' => $searchQuery])) }}"
                        class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition {{ $periode === 'bulan_ini' ? 'bg-[#1a146b] text-white shadow-xs' : 'bg-gray-100 text-gray-600 hover:bg-gray-200' }}">
                         Bulan Ini
                     </a>
-                    <a href="{{ route('admin.laporan.index', ['periode' => 'semua', 'metode' => $metodeFilter]) }}"
+                    <a href="{{ route('admin.laporan.index', array_filter(['periode' => 'semua', 'metode' => $metodeFilter, 'q' => $searchQuery])) }}"
                        class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition {{ $periode === 'semua' ? 'bg-[#1a146b] text-white shadow-xs' : 'bg-gray-100 text-gray-600 hover:bg-gray-200' }}">
                         Semua
                     </a>
@@ -66,8 +74,8 @@
                 </div>
             </div>
 
-            {{-- Custom Date Range & Metode Filter --}}
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+            {{-- Custom Date Range, Metode Filter & Pencarian --}}
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
                 <input type="hidden" name="periode" value="custom">
 
                 <div>
@@ -75,7 +83,7 @@
                     <x-admin.date-picker
                         id="laporan_start_date"
                         name="start_date"
-                        :value="request('start_date', $startDate)"
+                        :value="$startDate"
                         variant="white"
                         size="sm"
                     />
@@ -86,7 +94,7 @@
                     <x-admin.date-picker
                         id="laporan_end_date"
                         name="end_date"
-                        :value="request('end_date', $endDate)"
+                        :value="$endDate"
                         variant="white"
                         size="sm"
                     />
@@ -108,12 +116,27 @@
                     />
                 </div>
 
+                <div>
+                    <label for="laporan_search" class="block text-[11px] font-bold text-gray-600 uppercase tracking-wider mb-1">Cari Transaksi</label>
+                    <div class="relative">
+                        <x-lucide-search class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                            id="laporan_search"
+                            type="text"
+                            name="q"
+                            value="{{ $searchQuery ?? '' }}"
+                            placeholder="Pelanggan, ID, lapangan..."
+                            class="w-full pl-9 pr-3 py-2 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-800 placeholder:text-gray-400 focus:border-[#1a146b] focus:ring-2 focus:ring-[#acf847] outline-none transition"
+                        >
+                    </div>
+                </div>
+
                 <div class="flex items-center gap-2">
                     <button type="submit" class="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#0b1c30] hover:bg-[#1a146b] text-xs font-bold text-white transition cursor-pointer">
                         <x-lucide-list-filter class="w-4 h-4 shrink-0" />
                         <span>Filter Data</span>
                     </button>
-                    @if(request()->hasAny(['start_date', 'end_date', 'periode', 'metode']))
+                    @if(request()->hasAny(['start_date', 'end_date', 'periode', 'metode', 'q']))
                         <a href="{{ route('admin.laporan.index') }}" class="px-3 py-2 rounded-xl border border-gray-200 hover:bg-gray-50 text-xs font-bold text-gray-600 transition" title="Reset Filter" aria-label="Reset Filter">
                             <x-lucide-rotate-ccw class="w-4 h-4 shrink-0" />
                         </a>
@@ -126,9 +149,14 @@
     {{-- Stats Rekonsiliasi Kas Cards --}}
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {{-- Total Omset --}}
-        <div class="p-5 rounded-2xl bg-white border border-[#e5eeff] shadow-sm flex items-center justify-between">
-            <div>
-                <p class="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Total Omset Terkonfirmasi</p>
+        <div class="p-5 rounded-2xl bg-white border border-[#e5eeff] shadow-sm flex items-center justify-between gap-2">
+            <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <p class="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Total Omset Terkonfirmasi</p>
+                    @if ($metodeFilter !== 'all')
+                        <span class="px-1.5 py-0.5 rounded bg-[#eff4ff] text-[#1a146b] text-[10px] font-extrabold uppercase">{{ $metodeFilter }}</span>
+                    @endif
+                </div>
                 <h3 class="text-2xl font-headline font-black text-[#1a146b] mt-1">
                     Rp {{ number_format($totalPendapatan, 0, ',', '.') }}
                 </h3>

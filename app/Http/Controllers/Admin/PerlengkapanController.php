@@ -32,11 +32,18 @@ class PerlengkapanController extends Controller
         $validated = $request->validate([
             'nama' => 'required|string|max:100',
             'deskripsi' => 'nullable|string',
-            'harga' => 'required|numeric|min:0',
+            'harga' => 'required|integer|min:1|max:9999999999',
             'gambar' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'is_active' => 'nullable|boolean',
             'lapangan_ids' => 'nullable|array',
             'lapangan_ids.*' => 'uuid|exists:lapangans,id',
+        ], [
+            'nama.required' => 'Nama perlengkapan wajib diisi.',
+            'nama.max' => 'Nama perlengkapan maksimal 100 karakter.',
+            'harga.required' => 'Harga sewa perlengkapan wajib diisi.',
+            'harga.integer' => 'Harga sewa harus berupa bilangan bulat tanpa desimal.',
+            'harga.min' => 'Harga sewa harus lebih dari Rp 0.',
+            'harga.max' => 'Harga sewa melebihi batas maksimum.',
         ]);
 
         if ($request->hasFile('gambar')) {
@@ -74,11 +81,18 @@ class PerlengkapanController extends Controller
         $validated = $request->validate([
             'nama' => 'required|string|max:100',
             'deskripsi' => 'nullable|string',
-            'harga' => 'required|numeric|min:0',
+            'harga' => 'required|integer|min:1|max:9999999999',
             'gambar' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'is_active' => 'nullable|boolean',
             'lapangan_ids' => 'nullable|array',
             'lapangan_ids.*' => 'uuid|exists:lapangans,id',
+        ], [
+            'nama.required' => 'Nama perlengkapan wajib diisi.',
+            'nama.max' => 'Nama perlengkapan maksimal 100 karakter.',
+            'harga.required' => 'Harga sewa perlengkapan wajib diisi.',
+            'harga.integer' => 'Harga sewa harus berupa bilangan bulat tanpa desimal.',
+            'harga.min' => 'Harga sewa harus lebih dari Rp 0.',
+            'harga.max' => 'Harga sewa melebihi batas maksimum.',
         ]);
 
         if ($request->hasFile('gambar')) {
