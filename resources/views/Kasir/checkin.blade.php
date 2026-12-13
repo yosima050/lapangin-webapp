@@ -39,11 +39,11 @@
     @endif
 
     @if (session('error'))
-        <div class="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-900 flex items-start gap-3 shadow-xs">
+        <div class="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-900 flex items-start gap-3 shadow-xs overflow-hidden">
             <x-lucide-circle-alert class="text-red-600 w-6 h-6 shrink-0" />
-            <div class="text-xs sm:text-sm">
+            <div class="text-xs sm:text-sm min-w-0 flex-1">
                 <p class="font-bold">Peringatan / Validasi Gagal</p>
-                <p class="mt-0.5">{{ session('error') }}</p>
+                <p class="mt-0.5 break-all">{{ session('error') }}</p>
             </div>
         </div>
     @endif
@@ -168,13 +168,21 @@
                                 <span class="font-mono text-xs font-bold text-gray-800 break-all sm:truncate">
                                     {{ $item->kode_qr ?: $item->token_manual }}
                                 </span>
-                                @if($item->status_pembayaran === 'dp_terverifikasi')
-                                    <span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 text-[10px] font-bold shrink-0">
-                                        Perlu Pelunasan Kasir
-                                    </span>
-                                @else
+                                @php
+                                    $isPaidFull = in_array($item->status_pembayaran, ['lunas_online', 'lunas', 'lunas_kasir'], true);
+                                    $isDpPaid = in_array($item->status_pembayaran, ['dp_terverifikasi', 'dp_lunas'], true);
+                                @endphp
+                                @if($isPaidFull)
                                     <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[10px] font-bold shrink-0">
                                         Lunas Online
+                                    </span>
+                                @elseif($isDpPaid)
+                                    <span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 text-[10px] font-bold shrink-0">
+                                        DP 50% · Perlu Pelunasan
+                                    </span>
+                                @else
+                                    <span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 text-[10px] font-bold shrink-0">
+                                        Belum Bayar (Draft)
                                     </span>
                                 @endif
                             </div>

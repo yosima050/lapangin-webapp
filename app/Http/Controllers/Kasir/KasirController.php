@@ -26,8 +26,39 @@ class KasirController extends Controller
 {
     public function index(Request $request): View
     {
-        $lapangans = Lapangan::all();
         $code = trim((string) ($request->input('code') ?: $request->input('search', '')));
+
+        // Fast-path untuk perpindahan panel detail kasir via AJAX (hanya 1 query by PK)
+        if ($request->boolean('panel') && $request->filled('id') && Str::isUuid((string) $request->input('id'))) {
+            $activeBooking = Jadwal::with([
+                'lapangan',
+                'pelanggan',
+                'transaksis',
+                'detailSewaPerlengkapans',
+            ])->find($request->input('id'));
+
+            $totalHarga = $activeBooking ? (float) $activeBooking->harga_disepakati : 0;
+            $dpPaid = $activeBooking ? (float) $activeBooking->transaksis->where('status', 'berhasil')->sum('jumlah') : 0;
+            $sisaTagihan = max(0, $totalHarga - $dpPaid);
+            $perlengkapans = Perlengkapan::where('is_active', true)->orderBy('nama')->get();
+
+            return view('Kasir.index', [
+                'lapangans' => collect(),
+                'activeBooking' => $activeBooking,
+                'totalHarga' => $totalHarga,
+                'dpPaid' => $dpPaid,
+                'sisaTagihan' => $sisaTagihan,
+                'antreanHariIni' => collect(),
+                'occupancyRate' => 0,
+                'occupiedSlots' => 0,
+                'totalCapacitySlots' => 12,
+                'code' => $code,
+                'searchResults' => collect(),
+                'perlengkapans' => $perlengkapans,
+            ]);
+        }
+
+        $lapangans = Lapangan::all();
 
         $activeBooking = null;
         $searchResults = collect();
@@ -245,7 +276,8 @@ class KasirController extends Controller
             $isDuplicate = $jadwal->checked_in_at !== null
                 || $jadwal->status === 'selesai';
 
-            $today = now()->toDateString();
+            $nowWib = Carbon::now('Asia/Jakarta');
+            $today = $nowWib->toDateString();
             $tanggalCarbon = $jadwal->tanggal instanceof \Carbon\Carbon
                 ? $jadwal->tanggal
                 : ($jadwal->tanggal ? \Carbon\Carbon::parse($jadwal->tanggal) : null);
@@ -464,7 +496,7 @@ class KasirController extends Controller
                     ? $jadwal->tanggal
                     : ($jadwal->tanggal ? \Carbon\Carbon::parse($jadwal->tanggal) : null);
 
-                if ($tanggalCheckin && $tanggalCheckin->toDateString() < now()->toDateString()) {
+                if ($tanggalCheckin && $tanggalCheckin->toDateString() < Carbon::now('Asia/Jakarta')->toDateString()) {
                     return [
                         'error' => 'expired',
                         'message' => 'Tiket kedaluwarsa.',
@@ -846,8 +878,20 @@ public function storeWalkin(Request $request): RedirectResponse
         'perlengkapan.*' => 'nullable|integer|min:0|max:20',
     ]);
 
-    $tanggal = $validated['tanggal'] ?? now()->toDateString();
+    $nowWib = Carbon::now('Asia/Jakarta');
+    $tanggal = $validated['tanggal'] ?? $nowWib->toDateString();
+    $todayWib = $nowWib->toDateString();
+    if ($tanggal < $todayWib) {
+        throw ValidationException::withMessages([
+            'tanggal' => 'Tidak dapat membuat booking walk-in untuk tanggal yang sudah lewat.',
+        ]);
+    }
     $jamMulai = Carbon::parse($validated['jam_mulai'])->format('H:i:00');
+    if ($tanggal === $todayWib && substr($jamMulai, 0, 5) < $nowWib->format('H:i')) {
+        throw ValidationException::withMessages([
+            'jam_mulai' => 'Jam mulai yang dipilih sudah lewat dari waktu saat ini (' . $nowWib->format('H:i') . ' WIB).',
+        ]);
+    }
     $durasi = (int) $validated['durasi'];
 
     $selesaiCarbon = Carbon::parse($validated['jam_mulai'])
@@ -1485,6 +1529,12 @@ for ($i = 0; $i < $durasi; $i++) {
         $totalOmset = $totalTunai + $totalNonTunai;
         $totalTransaksi = $transaksis->count();
 
+        // Kas tunai khusus shift hari ini (tidak terpengaruh filter riwayat 7 hari / semua)
+        $shiftCashToday = (float) Transaksi::where('status', 'berhasil')
+            ->where('metode', 'tunai')
+            ->whereDate('dibayar_pada', $todayWib->toDateString())
+            ->sum('jumlah');
+
         return view('Kasir.transaksi', compact(
             'lapangans',
             'transaksis',
@@ -1492,6 +1542,7 @@ for ($i = 0; $i < $durasi; $i++) {
             'totalNonTunai',
             'totalOmset',
             'totalTransaksi',
+            'shiftCashToday',
             'periode',
             'shiftDateLabel'
         ));

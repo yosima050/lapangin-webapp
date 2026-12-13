@@ -1046,12 +1046,25 @@
         const countdownDisplay = document.getElementById('countdown-display');
         const sidebarCountdown = document.getElementById('sidebar-countdown');
 
-        let remainingSeconds = {{ (int) ($sisaDetik ?? 600) }};
+        const initialRemainingSeconds = Math.max(0, {{ (int) ($sisaDetik ?? 600) }});
+        const expiresAtMs = Date.now() + (initialRemainingSeconds * 1000);
+        let remainingSeconds = initialRemainingSeconds;
         let isExpired = false;
+        let intervalId = null;
+
+        function getRemainingSeconds() {
+            return Math.max(0, Math.ceil((expiresAtMs - Date.now()) / 1000));
+        }
 
         function updateTimerUI() {
+            remainingSeconds = getRemainingSeconds();
+
             if (remainingSeconds <= 0) {
                 remainingSeconds = 0;
+                if (intervalId) {
+                    clearInterval(intervalId);
+                    intervalId = null;
+                }
                 if (countdownDisplay) countdownDisplay.innerText = '00:00 (Habis)';
                 if (sidebarCountdown) sidebarCountdown.innerText = '00:00';
                 handleTimeout();
@@ -1064,8 +1077,6 @@
 
             if (countdownDisplay) countdownDisplay.innerText = formatted;
             if (sidebarCountdown) sidebarCountdown.innerText = formatted;
-
-            remainingSeconds--;
         }
 
         function handleTimeout() {
@@ -1102,14 +1113,17 @@
         }
 
         updateTimerUI();
-        const intervalId = setInterval(function () {
-            if (remainingSeconds <= 0) {
-                clearInterval(intervalId);
-                updateTimerUI();
-            } else {
+        intervalId = setInterval(updateTimerUI, 1000);
+        document.addEventListener('visibilitychange', function () {
+            if (!document.hidden && !isExpired) {
                 updateTimerUI();
             }
-        }, 1000);
+        });
+        window.addEventListener('focus', function () {
+            if (!isExpired) {
+                updateTimerUI();
+            }
+        });
 
         if (!payButton) return;
 

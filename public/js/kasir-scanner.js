@@ -189,8 +189,21 @@ class KasirScanner {
             return;
         }
 
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            this.setCameraUnavailableState(
+                'Kamera Tidak Didukung',
+                'Akses kamera diblokir/non-HTTPS',
+                'Akses Kamera Tidak Tersedia',
+                'Browser memblokir akses kamera (pastikan koneksi HTTPS dan izin kamera aktif), atau gunakan Token Manual 6 Karakter (F2) di bawah ini.'
+            );
+            return;
+        }
+
         try {
-            this.cameras = await Html5Qrcode.getCameras();
+            const timeoutPromise = new Promise((_, reject) =>
+                setTimeout(() => reject(new Error('CameraTimeout')), 5000)
+            );
+            this.cameras = await Promise.race([Html5Qrcode.getCameras(), timeoutPromise]);
             if (this.cameras && this.cameras.length > 0) {
                 if (this.cameraSelect) {
                     this.cameraSelect.disabled = false;
@@ -244,13 +257,23 @@ class KasirScanner {
     }
 
     async startScanning() {
-        if (typeof Html5Qrcode === 'undefined') return;
+        if (typeof Html5Qrcode === 'undefined') {
+            this.showNotification('Modul kamera belum termuat. Gunakan Token Manual 6 Karakter (F2).', 'error');
+            return;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            this.showNotification('Browser tidak mendukung atau memblokir akses kamera. Gunakan Token Manual 6 Karakter (F2).', 'error');
+            return;
+        }
         const readerElem = document.getElementById(this.readerContainerId);
         if (!readerElem) return;
 
         if (this.isScanning) {
             return;
         }
+
+        this.updateCameraStatus('Menghubungkan Kamera...', 'offline');
+        readerElem.innerHTML = '';
 
         const frame = document.getElementById('scanner-viewfinder-frame');
         const laser = document.getElementById('scanner-laser');
@@ -704,13 +727,19 @@ class KasirScanner {
         text.textContent = message;
 
         if (type === 'error') {
-            toast.className = 'fixed bottom-4 inset-x-4 sm:inset-x-auto sm:bottom-6 sm:right-6 z-50 flex items-center gap-3 px-4 sm:px-5 py-3.5 rounded-2xl bg-[#ba1a1a] text-white shadow-xl transition-all';
+            toast.className = 'fixed bottom-4 inset-x-4 sm:inset-x-auto sm:bottom-6 sm:right-6 z-50 flex items-center gap-3 px-4 sm:px-5 py-3.5 rounded-2xl text-white shadow-xl transition-all';
+            toast.style.backgroundColor = '#ba1a1a';
+            toast.style.color = '#ffffff';
             icon.innerHTML = '<svg class="w-5 h-5 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>';
         } else if (type === 'warning') {
-            toast.className = 'fixed bottom-4 inset-x-4 sm:inset-x-auto sm:bottom-6 sm:right-6 z-50 flex items-center gap-3 px-4 sm:px-5 py-3.5 rounded-2xl bg-[#9a5b00] text-white shadow-xl transition-all';
+            toast.className = 'fixed bottom-4 inset-x-4 sm:inset-x-auto sm:bottom-6 sm:right-6 z-50 flex items-center gap-3 px-4 sm:px-5 py-3.5 rounded-2xl text-white shadow-xl transition-all';
+            toast.style.backgroundColor = '#9a5b00';
+            toast.style.color = '#ffffff';
             icon.innerHTML = '<svg class="w-5 h-5 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>';
         } else {
-            toast.className = 'fixed bottom-4 inset-x-4 sm:inset-x-auto sm:bottom-6 sm:right-6 z-50 flex items-center gap-3 px-4 sm:px-5 py-3.5 rounded-2xl bg-[#1a146b] text-white shadow-xl transition-all';
+            toast.className = 'fixed bottom-4 inset-x-4 sm:inset-x-auto sm:bottom-6 sm:right-6 z-50 flex items-center gap-3 px-4 sm:px-5 py-3.5 rounded-2xl text-white shadow-xl transition-all';
+            toast.style.backgroundColor = '#1a146b';
+            toast.style.color = '#ffffff';
             icon.innerHTML = '<svg class="w-5 h-5 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>';
         }
 

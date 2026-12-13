@@ -23,71 +23,7 @@
     $preset3 = $preset2 + 50000;
 @endphp
 
-<div class="w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col gap-6" x-data="{
-    receivedAmount: {{ $initialDue > 0 ? $preset2 : 0 }},
-    totalDue: {{ $initialDue }},
-    paymentMethod: 'cash',
-    bookingCode: '{{ $bookingCode }}',
-    notes: '',
-    confirmed: false,
-    cashErrorMessage: '',
-
-    equipmentQty: @js($perlengkapans->mapWithKeys(fn ($item) => [$item->id => 0])),
-    equipmentPrices: @js($perlengkapans->mapWithKeys(fn ($item) => [$item->id => (float) $item->harga])),
-
-    get equipmentTotal() {
-        return Object.keys(this.equipmentQty).reduce((total, id) => {
-            const qty = Math.max(0, Math.min(20, parseInt(this.equipmentQty[id], 10) || 0));
-            return total + qty * (Number(this.equipmentPrices[id]) || 0);
-        }, 0);
-    },
-
-    get effectiveTotalDue() {
-        return Math.max(0, (Number(this.totalDue) || 0) + this.equipmentTotal);
-    },
-
-    get parsedReceivedAmount() {
-        const val = Number(this.receivedAmount);
-        return Number.isFinite(val) ? val : 0;
-    },
-
-    get isCashMethod() {
-        return this.paymentMethod === 'cash';
-    },
-
-    get isInsufficientCash() {
-        return this.isCashMethod && this.effectiveTotalDue > 0 && this.parsedReceivedAmount < this.effectiveTotalDue;
-    },
-
-    get shortageAmount() {
-        return this.isInsufficientCash ? (this.effectiveTotalDue - this.parsedReceivedAmount) : 0;
-    },
-
-    get changeAmount() {
-        if (!this.isCashMethod) return 0;
-        return Math.max(0, this.parsedReceivedAmount - this.effectiveTotalDue);
-    },
-
-    get submittedAmount() {
-        return this.isCashMethod ? this.parsedReceivedAmount : this.effectiveTotalDue;
-    },
-
-    get preset2Amount() {
-        const due = this.effectiveTotalDue;
-        if (due <= 0) return 50000;
-        let p = Math.ceil(due / 100000) * 100000;
-        if (p <= due) p += 50000;
-        return p;
-    },
-
-    get preset3Amount() {
-        return this.preset2Amount + 50000;
-    },
-
-    formatRupiah(val) {
-        return new Intl.NumberFormat('id-ID').format(val || 0);
-    }
-}">
+<div class="w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col gap-6">
     <!-- Flash Notifications -->
     @if (session('success'))
         <div class="p-4 rounded-2xl bg-[#acf847]/30 border border-[#acf847] flex items-center justify-between shadow-xs">
@@ -102,12 +38,12 @@
     @endif
 
     @if (session('error'))
-        <div class="p-4 rounded-2xl bg-[#ffdad6] border border-[#ba1a1a]/30 flex items-center justify-between shadow-xs">
-            <div class="flex items-center gap-3">
+        <div class="p-4 rounded-2xl bg-[#ffdad6] border border-[#ba1a1a]/30 flex items-center justify-between gap-3 shadow-xs overflow-hidden">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
                 <x-lucide-circle-alert class="w-6 h-6 text-[#ba1a1a] shrink-0" />
-                <span class="text-xs font-bold text-[#ba1a1a]">{{ session('error') }}</span>
+                <span class="text-xs font-bold text-[#ba1a1a] break-all">{{ session('error') }}</span>
             </div>
-            <button type="button" @click="$el.parentElement.remove()" aria-label="Tutup notifikasi" class="text-[#ba1a1a] hover:text-[#410002]">
+            <button type="button" @click="$el.parentElement.remove()" aria-label="Tutup notifikasi" class="text-[#ba1a1a] hover:text-[#410002] shrink-0">
                 <x-lucide-x class="w-4 h-4 shrink-0" />
             </button>
         </div>
@@ -182,9 +118,11 @@
                 'is_cancelled' => $batal,
                 'is_selected' => $activeBooking && $activeBooking->id === $antrean->id,
                 'denda' => (float) $antrean->denda_pembatalan,
-                'is_lunas' => $antrean->status_pembayaran === 'lunas_online' || $sisa == 0,
+                'dp_paid' => $dp,
+                'is_lunas' => in_array($antrean->status_pembayaran, ['lunas_online', 'lunas', 'lunas_kasir'], true) || ($sisa == 0 && $dp > 0),
+                'is_belum_bayar' => $dp <= 0 && !in_array($antrean->status_pembayaran, ['lunas_online', 'lunas', 'lunas_kasir', 'dp_terverifikasi', 'dp_lunas'], true),
                 'sisa' => $sisa,
-                'search_text' => strtolower("{$nama} {$phone} {$token} {$antrean->kode_qr} {$lapanganNama} {$orderIds}"),
+                'search_text' => strtolower("{$antrean->id} {$nama} {$phone} {$token} {$antrean->kode_qr} {$lapanganNama} {$orderIds}"),
                 'url' => route('kasir.index', ['code' => $antrean->kode_qr ?: ($antrean->token_manual ?: $antrean->id)]),
             ];
         })->values();
@@ -194,9 +132,11 @@
     window.kasirSearch = function kasirSearch() {
         return {
             isAlpineReady: true,
-            searchQuery: @js($code ?? ''),
+            searchQuery: @js($activeBooking ? '' : ($code ?? '')),
             localItems: @js($queueData),
             serverResults: [],
+            panelCache: {},
+            prefetchInFlight: {},
             isSearchingServer: false,
             searchDebounceTimer: null,
 
@@ -225,6 +165,10 @@
             clearSearch() {
                 this.searchQuery = '';
                 this.serverResults = [];
+                if (new URLSearchParams(window.location.search).has('code')) {
+                    window.location.href = @js(route('kasir.index'));
+                    return;
+                }
                 this.$nextTick(() => {
                     if (this.$refs.searchInput) {
                         this.$refs.searchInput.focus();
@@ -284,7 +228,81 @@
             selectFirst() {
                 const items = this.visibleItems;
                 if (items.length > 0) {
-                    window.location.href = items[0].url;
+                    this.openBooking(items[0]);
+                }
+            },
+
+            buildPanelUrl(item) {
+                const url = new URL(item.url, window.location.origin);
+                url.searchParams.set('id', item.id);
+                url.searchParams.set('panel', '1');
+                return url.toString();
+            },
+
+            prefetchBooking(item) {
+                if (!item || !item.id || !item.url || this.panelCache[item.id] || this.prefetchInFlight[item.id]) return;
+                this.prefetchInFlight[item.id] = fetch(this.buildPanelUrl(item), {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                })
+                    .then(res => res.ok ? res.text() : null)
+                    .then(html => {
+                        if (html) this.panelCache[item.id] = html;
+                    })
+                    .catch(() => {})
+                    .finally(() => {
+                        delete this.prefetchInFlight[item.id];
+                    });
+            },
+
+            async openBooking(item) {
+                if (!item || !item.url) return;
+
+                // Instant active highlight di antrean (0ms)
+                this.localItems.forEach(i => { i.is_selected = (i.id === item.id); });
+                this.serverResults.forEach(i => { i.is_selected = (i.id === item.id); });
+
+                const currentPanel = document.getElementById('kasir-detail-panel');
+                if (!currentPanel) {
+                    window.location.href = item.url;
+                    return;
+                }
+
+                try {
+                    let html = this.panelCache[item.id];
+                    if (!html) {
+                        currentPanel.classList.add('opacity-60', 'pointer-events-none', 'transition-opacity');
+                        if (this.prefetchInFlight[item.id]) {
+                            await this.prefetchInFlight[item.id];
+                            html = this.panelCache[item.id];
+                        }
+                        if (!html) {
+                            const res = await fetch(this.buildPanelUrl(item), {
+                                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                            });
+                            if (!res.ok) throw new Error('HTTP ' + res.status);
+                            html = await res.text();
+                            this.panelCache[item.id] = html;
+                        }
+                    }
+
+                    const doc = new DOMParser().parseFromString(html, 'text/html');
+                    const freshPanel = doc.getElementById('kasir-detail-panel');
+
+                    if (!freshPanel) {
+                        window.location.href = item.url;
+                        return;
+                    }
+
+                    const livePanel = document.getElementById('kasir-detail-panel');
+                    if (livePanel) {
+                        livePanel.replaceWith(freshPanel);
+                        if (window.Alpine && typeof window.Alpine.initTree === 'function') {
+                            window.Alpine.initTree(freshPanel);
+                        }
+                    }
+                    window.history.replaceState(null, '', item.url);
+                } catch (err) {
+                    window.location.href = item.url;
                 }
             },
 
@@ -406,9 +424,15 @@
                                                 <span class="hidden sm:inline text-[10px] font-mono text-[#474651] shrink-0">({{ $fallback['phone'] }})</span>
                                             @endif
                                         </div>
-                                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold shrink-0 whitespace-nowrap {{ $fallback['is_lunas'] ? 'bg-white text-[#416900]' : 'bg-[#ffdad6] text-[#ba1a1a]' }}">
-                                            {{ $fallback['is_lunas'] ? 'Lunas' : 'DP 50%' }}
-                                        </span>
+                                        @if($fallback['is_cancelled'])
+                                            <span class="px-2 py-0.5 rounded-md bg-[#ba1a1a] text-white text-[10px] font-black shrink-0 whitespace-nowrap">Dibatalkan</span>
+                                        @elseif($fallback['is_lunas'])
+                                            <span class="px-2 py-0.5 rounded-md bg-white text-[#416900] text-[10px] font-bold shrink-0 whitespace-nowrap">Lunas</span>
+                                        @elseif($fallback['is_belum_bayar'])
+                                            <span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 text-[10px] font-bold shrink-0 whitespace-nowrap">Belum Bayar</span>
+                                        @else
+                                            <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-bold shrink-0 whitespace-nowrap">DP 50%</span>
+                                        @endif
                                     </div>
                                     <div class="flex flex-wrap items-center justify-between gap-1.5 text-xs text-[#474651]">
                                         <span class="min-w-0">{{ ($fallback['tanggal'] ? $fallback['tanggal'] . ', ' : '') . $fallback['jam'] }} ({{ $fallback['lapangan'] }})</span>
@@ -423,7 +447,9 @@
 
                     <template x-for="item in visibleItems" :key="item.id">
                         <a :href="item.url"
-                           class="p-3.5 rounded-xl transition-all border flex flex-col gap-1.5"
+                           @mouseenter="prefetchBooking(item)"
+                           @click.prevent="openBooking(item)"
+                           class="p-3.5 rounded-xl transition-all border flex flex-col gap-1.5 cursor-pointer"
                            :class="{
                                'bg-[#dce9ff] border-[#1a146b] shadow-xs': item.is_selected && !item.is_cancelled,
                                'bg-[#ffdad6]/60 border-[#ba1a1a] shadow-xs': item.is_selected && item.is_cancelled,
@@ -453,8 +479,11 @@
                                     <template x-if="!item.is_cancelled && !item.is_selected && item.is_lunas">
                                         <span class="px-2 py-0.5 rounded-md bg-white text-[#416900] text-[10px] font-bold whitespace-nowrap">Lunas</span>
                                     </template>
-                                    <template x-if="!item.is_cancelled && !item.is_selected && !item.is_lunas">
-                                        <span class="px-2 py-0.5 rounded-md bg-[#ffdad6] text-[#ba1a1a] text-[10px] font-bold whitespace-nowrap">DP 50%</span>
+                                    <template x-if="!item.is_cancelled && !item.is_selected && !item.is_lunas && item.is_belum_bayar">
+                                        <span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 text-[10px] font-bold whitespace-nowrap">Belum Bayar</span>
+                                    </template>
+                                    <template x-if="!item.is_cancelled && !item.is_selected && !item.is_lunas && !item.is_belum_bayar">
+                                        <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-bold whitespace-nowrap">DP 50%</span>
                                     </template>
                                 </div>
                             </div>
@@ -536,7 +565,76 @@
         </div>
 
         <!-- RIGHT COLUMN: Confirmed Details & Cashier Payment Form (7 cols) -->
-        <div class="lg:col-span-7 flex flex-col gap-5">
+        <div id="kasir-detail-panel" class="lg:col-span-7 flex flex-col gap-5" x-data="{
+            receivedAmount: '',
+            totalDue: {{ $initialDue }},
+            paymentMethod: 'cash',
+            bookingCode: '{{ $bookingCode }}',
+            notes: '',
+            confirmed: false,
+            cashErrorMessage: '',
+
+            equipmentQty: @js($perlengkapans->mapWithKeys(fn ($item) => [$item->id => 0])),
+            equipmentPrices: @js($perlengkapans->mapWithKeys(fn ($item) => [$item->id => (float) $item->harga])),
+
+            get equipmentTotal() {
+                return Object.keys(this.equipmentQty).reduce((total, id) => {
+                    const qty = Math.max(0, Math.min(20, parseInt(this.equipmentQty[id], 10) || 0));
+                    return total + qty * (Number(this.equipmentPrices[id]) || 0);
+                }, 0);
+            },
+
+            get effectiveTotalDue() {
+                return Math.max(0, (Number(this.totalDue) || 0) + this.equipmentTotal);
+            },
+
+            get hasEnteredCash() {
+                return String(this.receivedAmount ?? '').trim() !== '';
+            },
+
+            get parsedReceivedAmount() {
+                if (!this.hasEnteredCash) return 0;
+                const val = Number(this.receivedAmount);
+                return Number.isFinite(val) ? Math.max(0, val) : 0;
+            },
+
+            get isCashMethod() {
+                return this.paymentMethod === 'cash';
+            },
+
+            get isInsufficientCash() {
+                return this.isCashMethod && this.effectiveTotalDue > 0 && this.parsedReceivedAmount < this.effectiveTotalDue;
+            },
+
+            get shortageAmount() {
+                return this.isInsufficientCash ? (this.effectiveTotalDue - this.parsedReceivedAmount) : 0;
+            },
+
+            get changeAmount() {
+                if (!this.isCashMethod) return 0;
+                return Math.max(0, this.parsedReceivedAmount - this.effectiveTotalDue);
+            },
+
+            get submittedAmount() {
+                return this.isCashMethod ? this.parsedReceivedAmount : this.effectiveTotalDue;
+            },
+
+            get preset2Amount() {
+                const due = this.effectiveTotalDue;
+                if (due <= 0) return 50000;
+                let p = Math.ceil(due / 100000) * 100000;
+                if (p <= due) p += 50000;
+                return p;
+            },
+
+            get preset3Amount() {
+                return this.preset2Amount + 50000;
+            },
+
+            formatRupiah(val) {
+                return new Intl.NumberFormat('id-ID').format(val || 0);
+            }
+        }">
 
             <!-- Verified / Cancelled Booking Card -->
             @php
@@ -881,6 +979,7 @@
                                                     type="number"
                                                     name="perlengkapan[{{ $perlengkapan->id }}]"
                                                     x-model.number="equipmentQty['{{ $perlengkapan->id }}']"
+                                                    @keydown="if (['-', '+', 'e', 'E', '.'].includes($event.key)) $event.preventDefault()"
                                                     @input="equipmentQty['{{ $perlengkapan->id }}'] = Math.max(0, Math.min(20, parseInt($event.target.value, 10) || 0)); cashErrorMessage = ''"
                                                     min="0"
                                                     max="20"
@@ -909,11 +1008,12 @@
                                             <input type="number"
                                                    min="0"
                                                    step="500"
-                                                   x-model.number="receivedAmount"
-                                                   @input="receivedAmount = Number($event.target.value) || 0; cashErrorMessage = ''"
-                                                   @change="receivedAmount = Number($event.target.value) || 0"
-                                                   :class="isInsufficientCash ? 'bg-red-50/60 border-2 border-[#ba1a1a] text-[#ba1a1a] focus:ring-red-300' : 'bg-[#eff4ff] border border-[#e5eeff] text-[#0b1c30] focus:bg-white focus:ring-[#acf847]'"
-                                                   class="w-full pl-11 pr-4 py-3 rounded-xl text-lg font-extrabold outline-none focus:ring-2 transition-all">
+                                                   placeholder="Masukkan nominal uang..."
+                                                   x-model="receivedAmount"
+                                                   @keydown="if (['-', '+', 'e', 'E'].includes($event.key)) $event.preventDefault()"
+                                                   @input="if ($event.target.value !== '' && Number($event.target.value) < 0) { receivedAmount = '0'; } cashErrorMessage = ''"
+                                                   :class="hasEnteredCash && isInsufficientCash ? 'bg-red-50/60 border-2 border-[#ba1a1a] text-[#ba1a1a] focus:ring-red-300' : 'bg-[#eff4ff] border border-[#e5eeff] text-[#0b1c30] focus:bg-white focus:ring-[#acf847]'"
+                                                   class="w-full pl-11 pr-4 py-3 rounded-xl text-lg font-extrabold outline-none focus:ring-2 transition-all placeholder:text-xs placeholder:font-semibold placeholder:text-[#474651]/60">
                                         </div>
                                         <!-- Preset Buttons (Dinamis mengikuti totalDue + equipmentTotal) -->
                                         <div class="flex flex-wrap items-center gap-1.5 mt-1">
@@ -937,8 +1037,22 @@
 
                                     <!-- Display Kembalian / Peringatan Uang Kurang -->
                                     <div class="p-4 rounded-xl flex flex-col justify-between transition-all"
-                                         :class="isInsufficientCash ? 'bg-red-50 border-2 border-red-400' : 'bg-[#eff4ff] border border-[#e5eeff]'">
-                                        <template x-if="isInsufficientCash">
+                                         :class="!hasEnteredCash ? 'bg-[#eff4ff] border border-[#e5eeff]' : (isInsufficientCash ? 'bg-red-50 border-2 border-red-400' : 'bg-[#eff4ff] border border-[#e5eeff]')">
+                                        <template x-if="!hasEnteredCash">
+                                            <div class="flex flex-col justify-between h-full">
+                                                <div>
+                                                    <span class="text-[10px] font-bold uppercase tracking-wider text-[#474651]">MENUNGGU INPUT UANG</span>
+                                                    <div class="text-xl lg:text-2xl font-headline font-black text-[#474651] mt-1 tracking-tight">
+                                                        Rp 0
+                                                    </div>
+                                                </div>
+                                                <div class="text-xs text-[#474651] font-medium mt-2">
+                                                    Masukkan nominal uang yang diterima dari tamu atau pilih tombol preset.
+                                                </div>
+                                            </div>
+                                        </template>
+
+                                        <template x-if="hasEnteredCash && isInsufficientCash">
                                             <div class="flex flex-col justify-between h-full">
                                                 <div>
                                                     <span class="text-[10px] font-black uppercase tracking-wider text-[#ba1a1a]">UANG DITERIMA KURANG!</span>
@@ -953,7 +1067,7 @@
                                             </div>
                                         </template>
 
-                                        <template x-if="!isInsufficientCash">
+                                        <template x-if="hasEnteredCash && !isInsufficientCash">
                                             <div class="flex flex-col justify-between h-full">
                                                 <div>
                                                     <span class="text-[10px] font-bold uppercase tracking-wider text-[#474651]">KEMBALIAN KASIR</span>
@@ -1004,7 +1118,7 @@
                                         class="w-full py-3.5 sm:py-4 px-4 sm:px-6 rounded-2xl font-headline font-black text-sm sm:text-base flex items-center justify-center gap-2 transition-all">
                                     <x-lucide-circle-alert x-show="isInsufficientCash" x-cloak class="w-6 h-6 shrink-0" />
                                     <x-lucide-circle-check x-show="!isInsufficientCash" class="w-6 h-6 font-bold shrink-0" />
-                                    <span x-text="isInsufficientCash ? ('Uang Kurang Rp ' + formatRupiah(shortageAmount) + ' — Tidak Dapat Konfirmasi') : 'Konfirmasi Pelunasan & Check-in Berhasil'">
+                                    <span x-text="isInsufficientCash ? (!hasEnteredCash ? 'Masukkan Uang Diterima Terlebih Dahulu' : ('Uang Kurang Rp ' + formatRupiah(shortageAmount) + ' — Tidak Dapat Konfirmasi')) : 'Konfirmasi Pelunasan & Check-in Berhasil'">
                                         Konfirmasi Pelunasan &amp; Check-in Berhasil
                                     </span>
                                 </button>
