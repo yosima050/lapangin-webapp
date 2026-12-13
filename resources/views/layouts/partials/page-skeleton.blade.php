@@ -458,27 +458,25 @@
         }
 
         function triggerFastTransition(targetUrl, targetAnchor) {
-            if (isNavigating) return;
+            const wasNavigating = isNavigating;
             isNavigating = true;
 
-            // 1. Optimistic Feedback: Pindahkan active border hijau seketika ke link menu navbar
-            if (targetAnchor) {
-                const isBrandLogo = targetAnchor.getAttribute('aria-label') === 'LapangIn' || targetAnchor.closest('a[aria-label="LapangIn"]');
-                const isNavLink = targetAnchor.matches('header nav div a');
-                if (isNavLink && !isBrandLogo) {
-                    const navLinks = document.querySelectorAll('header nav a');
-                    navLinks.forEach(link => {
-                        link.classList.remove('text-[#1a146b]', 'font-bold', 'border-b-2', 'border-[#acf847]');
-                        link.classList.add('text-gray-600');
-                    });
-                    targetAnchor.classList.remove('text-gray-600');
-                    targetAnchor.classList.add('text-[#1a146b]', 'font-bold', 'border-b-2', 'border-[#acf847]');
-                }
+            // 1. Optimistic Feedback: Pindahkan active border hijau hanya pada 5 link menu desktop utama
+            if (targetAnchor && targetAnchor.hasAttribute('data-desktop-nav')) {
+                const navLinks = document.querySelectorAll('a[data-desktop-nav]');
+                navLinks.forEach(link => {
+                    link.classList.remove('text-[#1a146b]', 'font-bold', 'border-b-2', 'border-[#acf847]');
+                    link.classList.add('text-gray-600');
+                });
+                targetAnchor.classList.remove('text-gray-600');
+                targetAnchor.classList.add('text-[#1a146b]', 'font-bold', 'border-b-2', 'border-[#acf847]');
             }
 
-            // 2. Siapkan skeleton sesuai halaman tujuan
+            // 2. Siapkan skeleton sesuai halaman tujuan (tetap diperbarui bila user klik menu lain saat masih loading)
             const skeletonType = resolveSkeletonType(targetUrl);
             activateSkeletonVariant(skeletonType);
+
+            if (wasNavigating) return;
 
             // 3. Tampilkan progress bar cepat saat navigasi (> 80ms)
             progressTimer = setTimeout(() => {

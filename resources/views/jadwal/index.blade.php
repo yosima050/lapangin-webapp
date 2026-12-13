@@ -6,6 +6,26 @@
 @php
     $maxDateStr = $maxBookingDate ?? \App\Models\Jadwal::maxBookingDateWib();
     $maxDateFormatted = \Carbon\Carbon::parse($maxDateStr, 'Asia/Jakarta')->locale('id')->translatedFormat('d M Y');
+
+    // Payload ramping untuk Alpine agar ukuran HTML /jadwal jauh lebih kecil & cepat hydrate
+    $alpineMatrix = collect($matrix)->map(function ($row) {
+        return [
+            'lapangan' => [
+                'id' => (string) $row['lapangan']->id,
+                'nama' => (string) $row['lapangan']->nama,
+                'kategori' => (string) $row['lapangan']->kategori,
+            ],
+            'tersedia_count' => (int) ($row['tersedia_count'] ?? 0),
+            'booked_count' => (int) ($row['booked_count'] ?? 0),
+            'slots' => collect($row['slots'] ?? [])->map(fn ($s) => [
+                'jam_mulai' => $s['jam_mulai'],
+                'jam_selesai' => $s['jam_selesai'],
+                'jam_label' => $s['jam_label'],
+                'status' => $s['status'],
+                'is_tersedia' => (bool) $s['is_tersedia'],
+            ])->values()->all(),
+        ];
+    })->values()->all();
 @endphp
 <div class="min-h-screen bg-[#f8f9ff] text-[#0b1c30] pb-16 relative"
      x-data="{
@@ -23,7 +43,7 @@
          shortMonths: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'],
          dayHeaders: ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'],
          jadwalBaseUrl: '{{ route('jadwal.index') }}',
-         matrix: {{ Js::from($matrix) }},
+         matrix: {{ Js::from($alpineMatrix) }},
          totalTersedia: {{ $totalSlotTersedia }},
          totalBooked: {{ $totalSlotDibooking }},
          clickedSlotKey: null,
@@ -311,11 +331,15 @@
                             @click="calOpen = !calOpen"
                             :aria-expanded="calOpen"
                             aria-label="Pilih tanggal dari kalender"
-                            class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] sm:text-xs font-extrabold transition cursor-pointer active:scale-95"
-                            :class="calOpen ? 'bg-[#1a146b] text-white border-[#1a146b] shadow-xs' : 'bg-[#f4f7ff] text-[#1a146b] border-[#dce9ff] hover:bg-[#e8f0ff]'"
+                            class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] sm:text-xs font-extrabold transition cursor-pointer active:scale-95 bg-[#f4f7ff] text-[#1a146b] border-[#dce9ff] hover:bg-[#e8f0ff]"
+                            :class="{
+                                'bg-[#1a146b] text-white border-[#1a146b] shadow-xs': calOpen,
+                                'bg-[#f4f7ff] text-[#1a146b] border-[#dce9ff] hover:bg-[#e8f0ff]': !calOpen
+                            }"
                         >
-                            <span x-text="monthNames[calMonth] + ' ' + calYear"></span>
-                            <span class="shrink-0 transition-transform duration-200" :class="calOpen ? 'rotate-180 text-[#acf847]' : 'text-[#1a146b]/70'">
+                            <span x-text="monthNames[calMonth] + ' ' + calYear">{{ \Carbon\Carbon::parse($tanggal, 'Asia/Jakarta')->locale('id')->translatedFormat('F Y') }}</span>
+                            <span class="shrink-0 transition-transform duration-200 text-[#1a146b]/70"
+                                  :class="{ 'rotate-180 text-[#acf847]': calOpen, 'text-[#1a146b]/70': !calOpen }">
                                 <x-lucide-chevron-down class="w-3.5 h-3.5" />
                             </span>
                         </button>
@@ -452,19 +476,29 @@
                         <button
                             type="button"
                             @click="selectedKategori = 'Semua'"
-                            :class="selectedKategori === 'Semua' ? 'bg-[#1a146b] text-white shadow-xs' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'"
-                            class="px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-bold transition flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
+                            :class="{
+                                'bg-[#1a146b] text-white shadow-xs': selectedKategori === 'Semua',
+                                'bg-gray-100 text-gray-700 hover:bg-gray-200': selectedKategori !== 'Semua'
+                            }"
+                            class="px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-bold transition flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap {{ ($kategori ?? 'Semua') === 'Semua' ? 'bg-[#1a146b] text-white shadow-xs' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}"
                         >
                             Semua
                         </button>
 
                         @foreach ($kategoriList as $kat)
                             @if(filled($kat))
+                                @php
+                                    $isKatActive = ($kategori ?? 'Semua') === $kat
+                                        || (($kategori ?? 'Semua') !== 'Semua' && stripos((string) $kat, (string) ($kategori ?? '')) !== false);
+                                @endphp
                                 <button
                                     type="button"
                                     @click="selectedKategori = '{{ $kat }}'"
-                                    :class="selectedKategori === '{{ $kat }}' || (selectedKategori !== 'Semua' && '{{ $kat }}'.toLowerCase().includes(selectedKategori.toLowerCase())) ? 'bg-[#1a146b] text-white shadow-xs' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'"
-                                    class="px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer shrink-0 whitespace-nowrap"
+                                    :class="{
+                                        'bg-[#1a146b] text-white shadow-xs': selectedKategori === '{{ $kat }}' || (selectedKategori !== 'Semua' && '{{ $kat }}'.toLowerCase().includes(selectedKategori.toLowerCase())),
+                                        'bg-gray-100 text-gray-700 hover:bg-gray-200': !(selectedKategori === '{{ $kat }}' || (selectedKategori !== 'Semua' && '{{ $kat }}'.toLowerCase().includes(selectedKategori.toLowerCase())))
+                                    }"
+                                    class="px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer shrink-0 whitespace-nowrap {{ $isKatActive ? 'bg-[#1a146b] text-white shadow-xs' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}"
                                 >
                                     {{ $kat }}
                                 </button>
@@ -479,14 +513,18 @@
                                 <x-lucide-search class="w-4 h-4 shrink-0" />
                             </span>
                             <input
+                                id="jadwal-search"
+                                name="q"
                                 type="text"
                                 x-model="searchLapangan"
+                                aria-label="Cari nama lapangan"
                                 placeholder="Cari nama lapangan..."
                                 class="w-full rounded-xl border border-gray-200 bg-white py-2 pl-9 pr-8 text-xs font-bold text-gray-800 placeholder-gray-400 shadow-2xs transition focus:border-[#1a146b] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#1a146b]"
                             >
                             <button
                                 type="button"
                                 x-show="searchLapangan.trim().length > 0"
+                                x-cloak
                                 @click="searchLapangan = ''"
                                 class="absolute inset-y-0 right-0 flex items-center pr-2.5 text-gray-400 hover:text-gray-600 transition cursor-pointer"
                                 title="Hapus pencarian"

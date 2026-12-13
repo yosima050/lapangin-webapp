@@ -182,33 +182,33 @@
             <div class="grid grid-cols-4 sm:flex sm:flex-wrap items-center gap-1 sm:gap-2 rounded-xl sm:rounded-2xl bg-gray-200/70 sm:bg-gray-200/60 p-1 sm:p-1.5 text-[11px] sm:text-xs font-semibold text-gray-600">
                 <button type="button"
                         @click="activeTab = 'all'; syncUrl()"
-                        :class="activeTab === 'all' ? 'bg-[#1a146b] text-white font-bold shadow-sm' : 'text-gray-600 hover:text-gray-900'"
-                        class="inline-flex items-center justify-center gap-1 rounded-lg sm:rounded-xl px-1.5 py-2 sm:px-4 sm:py-2 whitespace-nowrap transition-all duration-150 active:scale-95 cursor-pointer">
+                        :class="{ 'bg-[#1a146b] text-white font-bold shadow-sm': activeTab === 'all', 'text-gray-600 hover:text-gray-900': activeTab !== 'all' }"
+                        class="inline-flex items-center justify-center gap-1 rounded-lg sm:rounded-xl px-1.5 py-2 sm:px-4 sm:py-2 whitespace-nowrap transition-all duration-150 active:scale-95 cursor-pointer {{ $requestedTab === 'all' ? 'bg-[#1a146b] text-white font-bold shadow-sm' : 'text-gray-600 hover:text-gray-900' }}">
                     <span>Semua</span>
                     <span>(<span x-text="countByTab('all')">{{ $countSemua }}</span>)</span>
                 </button>
                 <button type="button"
                         @click="activeTab = 'aktif'; syncUrl()"
-                        :class="activeTab === 'aktif' ? 'bg-[#1a146b] text-white font-bold shadow-sm' : 'text-gray-600 hover:text-gray-900'"
-                        class="inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-lg sm:rounded-xl px-1.5 py-2 sm:px-4 sm:py-2 whitespace-nowrap transition-all duration-150 active:scale-95 cursor-pointer">
+                        :class="{ 'bg-[#1a146b] text-white font-bold shadow-sm': activeTab === 'aktif', 'text-gray-600 hover:text-gray-900': activeTab !== 'aktif' }"
+                        class="inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-lg sm:rounded-xl px-1.5 py-2 sm:px-4 sm:py-2 whitespace-nowrap transition-all duration-150 active:scale-95 cursor-pointer {{ $requestedTab === 'aktif' ? 'bg-[#1a146b] text-white font-bold shadow-sm' : 'text-gray-600 hover:text-gray-900' }}">
                     <span>Aktif<span class="hidden sm:inline"> &amp; Mendatang</span></span>
-                    <span :class="activeTab === 'aktif' ? 'bg-[#acf847] text-[#1a146b]' : 'bg-gray-300 text-gray-700'"
-                          class="flex h-4 min-w-4 px-1 items-center justify-center rounded-full text-[10px] font-extrabold transition-colors duration-150"
+                    <span :class="{ 'bg-[#acf847] text-[#1a146b]': activeTab === 'aktif', 'bg-gray-300 text-gray-700': activeTab !== 'aktif' }"
+                          class="flex h-4 min-w-4 px-1 items-center justify-center rounded-full text-[10px] font-extrabold transition-colors duration-150 {{ $requestedTab === 'aktif' ? 'bg-[#acf847] text-[#1a146b]' : 'bg-gray-300 text-gray-700' }}"
                           x-text="countByTab('aktif')">
                         {{ $countAktif }}
                     </span>
                 </button>
                 <button type="button"
                         @click="activeTab = 'selesai'; syncUrl()"
-                        :class="activeTab === 'selesai' ? 'bg-[#1a146b] text-white font-bold shadow-sm' : 'text-gray-600 hover:text-gray-900'"
-                        class="inline-flex items-center justify-center gap-1 rounded-lg sm:rounded-xl px-1.5 py-2 sm:px-4 sm:py-2 whitespace-nowrap transition-all duration-150 active:scale-95 cursor-pointer">
+                        :class="{ 'bg-[#1a146b] text-white font-bold shadow-sm': activeTab === 'selesai', 'text-gray-600 hover:text-gray-900': activeTab !== 'selesai' }"
+                        class="inline-flex items-center justify-center gap-1 rounded-lg sm:rounded-xl px-1.5 py-2 sm:px-4 sm:py-2 whitespace-nowrap transition-all duration-150 active:scale-95 cursor-pointer {{ $requestedTab === 'selesai' ? 'bg-[#1a146b] text-white font-bold shadow-sm' : 'text-gray-600 hover:text-gray-900' }}">
                     <span>Selesai</span>
                     <span>(<span x-text="countByTab('selesai')">{{ $countSelesai }}</span>)</span>
                 </button>
                 <button type="button"
                         @click="activeTab = 'dibatalkan'; syncUrl()"
-                        :class="activeTab === 'dibatalkan' ? 'bg-[#1a146b] text-white font-bold shadow-sm' : 'text-gray-600 hover:text-gray-900'"
-                        class="inline-flex items-center justify-center gap-1 rounded-lg sm:rounded-xl px-1.5 py-2 sm:px-4 sm:py-2 whitespace-nowrap transition-all duration-150 active:scale-95 cursor-pointer">
+                        :class="{ 'bg-[#1a146b] text-white font-bold shadow-sm': activeTab === 'dibatalkan', 'text-gray-600 hover:text-gray-900': activeTab !== 'dibatalkan' }"
+                        class="inline-flex items-center justify-center gap-1 rounded-lg sm:rounded-xl px-1.5 py-2 sm:px-4 sm:py-2 whitespace-nowrap transition-all duration-150 active:scale-95 cursor-pointer {{ $requestedTab === 'dibatalkan' ? 'bg-[#1a146b] text-white font-bold shadow-sm' : 'text-gray-600 hover:text-gray-900' }}">
                     <span class="sm:hidden">Batal</span><span class="hidden sm:inline">Dibatalkan</span>
                     <span>(<span x-text="countByTab('dibatalkan')">{{ $countDibatalkan }}</span>)</span>
                 </button>

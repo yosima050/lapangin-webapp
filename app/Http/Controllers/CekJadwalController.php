@@ -134,10 +134,27 @@ class CekJadwalController extends Controller
         }
 
         if ($request->wantsJson() || $request->ajax()) {
+            $slimMatrix = array_map(fn ($row) => [
+                'lapangan' => [
+                    'id' => (string) $row['lapangan']->id,
+                    'nama' => (string) $row['lapangan']->nama,
+                    'kategori' => (string) $row['lapangan']->kategori,
+                ],
+                'tersedia_count' => $row['tersedia_count'],
+                'booked_count' => $row['booked_count'],
+                'slots' => array_map(fn ($s) => [
+                    'jam_mulai' => $s['jam_mulai'],
+                    'jam_selesai' => $s['jam_selesai'],
+                    'jam_label' => $s['jam_label'],
+                    'status' => $s['status'],
+                    'is_tersedia' => $s['is_tersedia'],
+                ], $row['slots']),
+            ], $matrix);
+
             return response()->json([
                 'success' => true,
                 'tanggal' => $tanggal,
-                'matrix' => $matrix,
+                'matrix' => $slimMatrix,
                 'dateOptions' => $dateOptions,
             ]);
         }

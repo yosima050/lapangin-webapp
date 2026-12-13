@@ -164,23 +164,28 @@
                     type="button"
                     data-testid="filter-kategori-semua"
                     @click="sport = 'Semua'"
-                    :class="sport === 'Semua'
-                        ? 'border-[#416900] bg-[#eaf7d8] text-[#284200] font-black ring-1 ring-[#acf847] shadow-xs'
-                        : 'border-gray-200 bg-white text-gray-700 font-bold hover:bg-gray-50 hover:border-gray-300'"
-                    class="shrink-0 px-5 py-2 rounded-full text-xs sm:text-sm border transition-all inline-flex items-center justify-center cursor-pointer whitespace-nowrap"
+                    :class="{
+                        'border-[#416900] bg-[#eaf7d8] text-[#284200] font-black ring-1 ring-[#acf847] shadow-xs': sport === 'Semua',
+                        'border-gray-200 bg-white text-gray-700 font-bold hover:bg-gray-50 hover:border-gray-300': sport !== 'Semua'
+                    }"
+                    class="shrink-0 px-5 py-2 rounded-full text-xs sm:text-sm border transition-all inline-flex items-center justify-center cursor-pointer whitespace-nowrap {{ $currentKategori === 'Semua' ? 'border-[#416900] bg-[#eaf7d8] text-[#284200] font-black ring-1 ring-[#acf847] shadow-xs' : 'border-gray-200 bg-white text-gray-700 font-bold hover:bg-gray-50 hover:border-gray-300' }}"
                 >
                     Semua
                 </button>
 
                 @foreach (($kategoriList ?? collect($katalog)->pluck('kategori')->filter()->unique()) as $kat)
                     @if(filled($kat))
+                        @php
+                            $isKatSel = $currentKategori === $kat || ($currentKategori !== 'Semua' && stripos((string) $kat, (string) $currentKategori) !== false);
+                        @endphp
                         <button
                             type="button"
                             @click="sport = '{{ $kat }}'"
-                            :class="sport === '{{ $kat }}' || (sport !== 'Semua' && '{{ $kat }}'.toLowerCase().includes(sport.toLowerCase()))
-                                ? 'border-[#416900] bg-[#eaf7d8] text-[#284200] font-black ring-1 ring-[#acf847] shadow-xs'
-                                : 'border-gray-200 bg-white text-gray-700 font-bold hover:bg-gray-50 hover:border-gray-300'"
-                            class="shrink-0 px-5 py-2 rounded-full text-xs sm:text-sm border transition-all inline-flex items-center justify-center cursor-pointer whitespace-nowrap"
+                            :class="{
+                                'border-[#416900] bg-[#eaf7d8] text-[#284200] font-black ring-1 ring-[#acf847] shadow-xs': sport === '{{ $kat }}' || (sport !== 'Semua' && '{{ $kat }}'.toLowerCase().includes(sport.toLowerCase())),
+                                'border-gray-200 bg-white text-gray-700 font-bold hover:bg-gray-50 hover:border-gray-300': !(sport === '{{ $kat }}' || (sport !== 'Semua' && '{{ $kat }}'.toLowerCase().includes(sport.toLowerCase())))
+                            }"
+                            class="shrink-0 px-5 py-2 rounded-full text-xs sm:text-sm border transition-all inline-flex items-center justify-center cursor-pointer whitespace-nowrap {{ $isKatSel ? 'border-[#416900] bg-[#eaf7d8] text-[#284200] font-black ring-1 ring-[#acf847] shadow-xs' : 'border-gray-200 bg-white text-gray-700 font-bold hover:bg-gray-50 hover:border-gray-300' }}"
                         >
                             {{ $kat }}
                         </button>
@@ -212,15 +217,19 @@
                         <x-lucide-search class="w-5 h-5 shrink-0" />
                     </span>
                     <input
+                        id="katalog-search"
+                        name="q"
                         type="text"
                         x-model="searchQuery"
                         data-testid="katalog-search-input"
+                        aria-label="Cari nama lapangan atau venue"
                         placeholder="Cari nama lapangan / venue..."
                         class="w-full rounded-xl border border-gray-200 bg-white py-2.5 pl-10 pr-10 text-xs sm:text-sm font-semibold text-gray-800 placeholder-gray-400 shadow-2xs transition focus:border-[#1a146b] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#1a146b]"
                     >
                     <button
                         type="button"
                         x-show="searchQuery.trim().length > 0"
+                        x-cloak
                         @click="searchQuery = ''"
                         class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600 transition cursor-pointer"
                         title="Hapus pencarian"
