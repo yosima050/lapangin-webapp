@@ -120,38 +120,16 @@
             </div>
 
             <div>
-                <label for="gambar" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#0b1c30]">
-                    Gambar Perlengkapan
-                </label>
-
-                @if ($perlengkapan->gambar)
-                    <div class="mb-3 flex items-center gap-4">
-                        <img
-                            src="{{ asset('storage/' . $perlengkapan->gambar) }}"
-                            alt="{{ $perlengkapan->nama }}"
-                            width="80"
-                            height="80"
-                            loading="lazy"
-                            decoding="async"
-                            class="h-20 w-20 rounded-xl object-cover border border-[#e5eeff] shadow-2xs shrink-0"
-                        >
-                        <div>
-                            <p class="text-xs font-bold text-[#0b1c30]">Gambar saat ini</p>
-                            <p class="text-xs text-[#474651]">Pilih file baru di bawah jika ingin mengganti gambar.</p>
-                        </div>
-                    </div>
-                @endif
-
-                <input
-                    type="file"
+                <x-admin.image-upload
                     id="gambar"
                     name="gambar"
-                    accept=".jpg,.jpeg,.png,.webp"
-                    class="w-full rounded-xl bg-[#eff4ff] border border-[#dce9ff] px-4 py-2.5 text-xs file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#1a146b] file:text-white hover:file:bg-[#312e81] transition cursor-pointer"
-                >
-                <p class="mt-1.5 text-xs text-[#474651]">
-                    Format JPG, PNG, atau WEBP. Maksimal 2 MB.
-                </p>
+                    label="Gambar Perlengkapan"
+                    :current-url="$perlengkapan->gambar ? asset('storage/' . $perlengkapan->gambar) : null"
+                    :current-alt="$perlengkapan->nama"
+                    :max-size-mb="2"
+                    hint="Format: JPG, PNG, atau WEBP. Maksimal 2 MB."
+                    aspect="square"
+                />
             </div>
 
             <div>

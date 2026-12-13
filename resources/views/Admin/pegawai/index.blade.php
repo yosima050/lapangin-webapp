@@ -70,9 +70,7 @@
     <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
         <div class="p-5 rounded-2xl bg-white shadow-sm border border-[#e5eeff] flex items-center justify-between">
             <div class="flex items-center gap-3.5">
-                <div class="w-12 h-12 rounded-xl bg-[#eff4ff] flex items-center justify-center text-[#1a146b]">
-                    <x-lucide-badge-check class="w-6 h-6 shrink-0" />
-                </div>
+                <x-lucide-badge-check class="w-7 h-7 text-[#1a146b] shrink-0" />
                 <div>
                     <span class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">TOTAL AKUN PEGAWAI</span>
                     <p class="text-xl font-headline font-extrabold text-[#0b1c30] mt-0.5">{{ $pegawais->count() }} Staf Terdaftar</p>
@@ -88,9 +86,7 @@
         @endphp
         <div class="p-5 rounded-2xl bg-white shadow-sm border border-[#e5eeff] flex items-center justify-between gap-3">
             <div class="flex items-center gap-3.5 min-w-0">
-                <div class="w-12 h-12 rounded-xl bg-[#eff4ff] flex items-center justify-center text-[#416900] shrink-0">
-                    <x-lucide-calculator class="w-6 h-6 shrink-0" />
-                </div>
+                <x-lucide-calculator class="w-7 h-7 text-[#416900] shrink-0" />
                 <div class="min-w-0">
                     <span class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">AKUN KASIR POS</span>
                     <p class="text-xl font-headline font-extrabold text-[#0b1c30] mt-0.5 truncate">{{ $totalKasir }} Akun Kasir</p>
@@ -103,9 +99,7 @@
 
         <div class="p-5 rounded-2xl bg-white shadow-sm border border-[#e5eeff] flex items-center justify-between">
             <div class="flex items-center gap-3.5">
-                <div class="w-12 h-12 rounded-xl bg-[#eff4ff] flex items-center justify-center text-[#1a146b]">
-                    <x-lucide-shield-check class="w-6 h-6 shrink-0" />
-                </div>
+                <x-lucide-shield-check class="w-7 h-7 text-[#1a146b] shrink-0" />
                 <div>
                     <span class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">ADMINISTRATOR SISTEM</span>
                     <p class="text-xl font-headline font-extrabold text-[#0b1c30] mt-0.5">{{ $totalAdmin }} Admin Utama</p>

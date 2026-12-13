@@ -7,23 +7,43 @@ use App\Http\Requests\StoreLapanganRequest;
 use App\Http\Requests\UpdateLapanganRequest;
 use App\Models\HargaMaster;
 use App\Models\Lapangan;
+use App\Services\ImageUploadService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class LapanganController extends Controller
 {
+    public function __construct(
+        private readonly ImageUploadService $imageUploadService
+    ) {}
     public function index(): View
     {
-        $lapangans = Lapangan::with(['hargaMasters'])->orderBy('nama')->get();
-        $averageRate = round((float)(HargaMaster::whereNull('tanggal_khusus')->avg('harga') ?? 150000));
-        $minRate = round((float)(HargaMaster::whereNull('tanggal_khusus')->min('harga') ?? 60000));
-        $maxRate = round((float)(HargaMaster::whereNull('tanggal_khusus')->max('harga') ?? 200000));
+        $lapangans = Lapangan::with(['hargaMasters'])->orderBy('nama')->paginate(10);
 
-        return view('Admin.lapangan.index', compact('lapangans', 'averageRate', 'minRate', 'maxRate'));
+        $totalLapangan = Lapangan::count();
+        $activeLapanganCount = Lapangan::where('is_active', true)->count();
+        $inactiveLapanganCount = max(0, $totalLapangan - $activeLapanganCount);
+        $minJamBuka = substr((string) (Lapangan::min('jam_buka') ?? '07:00'), 0, 5);
+        $maxJamTutup = substr((string) (Lapangan::max('jam_tutup') ?? '24:00'), 0, 5);
+
+        $averageRate = round((float) (HargaMaster::whereNull('tanggal_khusus')->avg('harga') ?? 150000));
+        $minRate = round((float) (HargaMaster::whereNull('tanggal_khusus')->min('harga') ?? 60000));
+        $maxRate = round((float) (HargaMaster::whereNull('tanggal_khusus')->max('harga') ?? 200000));
+
+        return view('Admin.lapangan.index', compact(
+            'lapangans',
+            'totalLapangan',
+            'activeLapanganCount',
+            'inactiveLapanganCount',
+            'minJamBuka',
+            'maxJamTutup',
+            'averageRate',
+            'minRate',
+            'maxRate'
+        ));
     }
 
     public function create(): View
@@ -37,7 +57,12 @@ class LapanganController extends Controller
             $data = $request->safe()->only(['nama', 'kategori', 'jam_buka', 'jam_tutup', 'deskripsi']);
 
             if ($request->hasFile('foto')) {
-                $data['foto'] = $request->file('foto')->store('lapangan', 'public');
+                $data['foto'] = $this->imageUploadService->storeAsWebp(
+                    $request->file('foto'),
+                    'lapangan',
+                    maxWidth: 1280,
+                    quality: 82
+                );
             }
 
             $lapangan = Lapangan::create($data);
@@ -165,10 +190,13 @@ class LapanganController extends Controller
             $data = $request->safe()->only(['nama', 'kategori', 'jam_buka', 'jam_tutup', 'deskripsi']);
 
             if ($request->hasFile('foto')) {
-                if ($lapangan->foto && !str_starts_with($lapangan->foto, 'http') && Storage::disk('public')->exists($lapangan->foto)) {
-                    Storage::disk('public')->delete($lapangan->foto);
-                }
-                $data['foto'] = $request->file('foto')->store('lapangan', 'public');
+                $this->imageUploadService->delete($lapangan->foto);
+                $data['foto'] = $this->imageUploadService->storeAsWebp(
+                    $request->file('foto'),
+                    'lapangan',
+                    maxWidth: 1280,
+                    quality: 82
+                );
             }
 
             $lapangan->update($data);
@@ -363,9 +391,7 @@ class LapanganController extends Controller
 
     public function destroy(Lapangan $lapangan): RedirectResponse
     {
-        if ($lapangan->foto && !str_starts_with($lapangan->foto, 'http') && Storage::disk('public')->exists($lapangan->foto)) {
-            Storage::disk('public')->delete($lapangan->foto);
-        }
+        $this->imageUploadService->delete($lapangan->foto);
 
         $lapangan->delete();
 

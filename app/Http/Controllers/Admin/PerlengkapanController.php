@@ -5,11 +5,14 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Lapangan;
 use App\Models\Perlengkapan;
+use App\Services\ImageUploadService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 class PerlengkapanController extends Controller
 {
+    public function __construct(
+        private readonly ImageUploadService $imageUploadService
+    ) {}
     public function index()
     {
         $perlengkapans = Perlengkapan::with('lapangans')->orderBy('nama')->paginate(10);
@@ -37,8 +40,12 @@ class PerlengkapanController extends Controller
         ]);
 
         if ($request->hasFile('gambar')) {
-            $validated['gambar'] = $request->file('gambar')
-                ->store('perlengkapan', 'public');
+            $validated['gambar'] = $this->imageUploadService->storeAsWebp(
+                $request->file('gambar'),
+                'perlengkapan',
+                maxWidth: 800,
+                quality: 82
+            );
         }
 
         $validated['is_active'] = $request->boolean('is_active');
@@ -75,12 +82,14 @@ class PerlengkapanController extends Controller
         ]);
 
         if ($request->hasFile('gambar')) {
-            if ($perlengkapan->gambar) {
-                Storage::disk('public')->delete($perlengkapan->gambar);
-            }
+            $this->imageUploadService->delete($perlengkapan->gambar);
 
-            $validated['gambar'] = $request->file('gambar')
-                ->store('perlengkapan', 'public');
+            $validated['gambar'] = $this->imageUploadService->storeAsWebp(
+                $request->file('gambar'),
+                'perlengkapan',
+                maxWidth: 800,
+                quality: 82
+            );
         }
 
         $validated['is_active'] = $request->boolean('is_active');
@@ -97,10 +106,7 @@ class PerlengkapanController extends Controller
 
     public function destroy(Perlengkapan $perlengkapan)
     {
-        if ($perlengkapan->gambar) {
-            \Illuminate\Support\Facades\Storage::disk('public')
-                ->delete($perlengkapan->gambar);
-        }
+        $this->imageUploadService->delete($perlengkapan->gambar);
 
         $perlengkapan->lapangans()->detach();
         $perlengkapan->delete();

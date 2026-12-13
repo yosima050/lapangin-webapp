@@ -19,6 +19,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Admin\HargaKhususController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\Kasir\CheckinController;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -40,6 +41,7 @@ Route::get('/storage/{path}', function (string $path) {
         abort(404);
     }
 
+    /** @var \Illuminate\Filesystem\FilesystemAdapter $disk */
     $disk = \Illuminate\Support\Facades\Storage::disk('public');
     if (! $disk->exists($normalized)) {
         abort(404);
@@ -61,7 +63,7 @@ Route::get('/syarat-ketentuan', [PageController::class, 'syaratKetentuan'])->nam
 Route::get('/kebijakan-privasi', [PageController::class, 'kebijakanPrivasi'])->name('kebijakan.privasi');
 
 Route::get('/dashboard', function () {
-    $role = auth()->user()->role;
+    $role = Auth::user()->role;
 
     if ($role === 'admin') {
         return redirect()->route('admin.dashboard');
