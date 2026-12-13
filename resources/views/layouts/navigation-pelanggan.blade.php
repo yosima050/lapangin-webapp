@@ -71,8 +71,11 @@
     ></div>
 
 <header
-    class="fixed top-0 left-0 right-0 z-50 backdrop-blur-md border-b transition-colors duration-200"
-    :class="mobileMenuOpen ? 'bg-white border-transparent shadow-none lg:bg-white/95 lg:border-gray-100 lg:shadow-xs' : 'bg-white/95 border-gray-100 shadow-xs'"
+    class="fixed top-0 left-0 right-0 z-50 backdrop-blur-md border-b transition-colors duration-200 bg-white/95 border-gray-100 shadow-xs"
+    :class="{
+        'bg-white border-transparent shadow-none lg:bg-white/95 lg:border-gray-100 lg:shadow-xs': mobileMenuOpen,
+        'bg-white/95 border-gray-100 shadow-xs': !mobileMenuOpen
+    }"
 >
     <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="h-20 flex items-center justify-between">
@@ -92,24 +95,27 @@
 
                 <a
                     href="{{ route('home') }}"
-                    class="py-2 text-sm font-semibold transition-colors whitespace-nowrap"
-                    :class="activeNav === 'home' ? 'text-[#1a146b] font-bold border-b-2 border-[#acf847]' : 'text-gray-600 hover:text-[#1a146b]'"
+                    data-desktop-nav
+                    class="py-2 text-sm font-semibold transition-colors whitespace-nowrap {{ $initialActiveNav === 'home' ? 'text-[#1a146b] font-bold border-b-2 border-[#acf847]' : 'text-gray-600 hover:text-[#1a146b]' }}"
+                    :class="{ 'text-[#1a146b] font-bold border-b-2 border-[#acf847]': activeNav === 'home', 'text-gray-600 hover:text-[#1a146b]': activeNav !== 'home' }"
                 >
                     Beranda
                 </a>
 
                 <a
                     href="{{ route('katalog.index') }}"
-                    class="py-2 text-sm font-semibold transition-colors whitespace-nowrap"
-                    :class="activeNav === 'katalog' ? 'text-[#1a146b] font-bold border-b-2 border-[#acf847]' : 'text-gray-600 hover:text-[#1a146b]'"
+                    data-desktop-nav
+                    class="py-2 text-sm font-semibold transition-colors whitespace-nowrap {{ $initialActiveNav === 'katalog' ? 'text-[#1a146b] font-bold border-b-2 border-[#acf847]' : 'text-gray-600 hover:text-[#1a146b]' }}"
+                    :class="{ 'text-[#1a146b] font-bold border-b-2 border-[#acf847]': activeNav === 'katalog', 'text-gray-600 hover:text-[#1a146b]': activeNav !== 'katalog' }"
                 >
                     Jelajahi Lapangan
                 </a>
 
                 <a
                     href="{{ route('jadwal.index') }}"
-                    class="py-2 text-sm font-semibold transition-colors whitespace-nowrap"
-                    :class="activeNav === 'jadwal' ? 'text-[#1a146b] font-bold border-b-2 border-[#acf847]' : 'text-gray-600 hover:text-[#1a146b]'"
+                    data-desktop-nav
+                    class="py-2 text-sm font-semibold transition-colors whitespace-nowrap {{ $initialActiveNav === 'jadwal' ? 'text-[#1a146b] font-bold border-b-2 border-[#acf847]' : 'text-gray-600 hover:text-[#1a146b]' }}"
+                    :class="{ 'text-[#1a146b] font-bold border-b-2 border-[#acf847]': activeNav === 'jadwal', 'text-gray-600 hover:text-[#1a146b]': activeNav !== 'jadwal' }"
                 >
                     Cek Jadwal
                 </a>
@@ -118,8 +124,9 @@
                     @if (!in_array(Auth::user()->role, ['admin', 'kasir']))
                         <a
                             href="{{ route('pelanggan.booking.index') }}"
-                            class="py-2 text-sm font-semibold transition-colors whitespace-nowrap"
-                            :class="activeNav === 'riwayat' ? 'text-[#1a146b] font-bold border-b-2 border-[#acf847]' : 'text-gray-600 hover:text-[#1a146b]'"
+                            data-desktop-nav
+                            class="py-2 text-sm font-semibold transition-colors whitespace-nowrap {{ $initialActiveNav === 'riwayat' ? 'text-[#1a146b] font-bold border-b-2 border-[#acf847]' : 'text-gray-600 hover:text-[#1a146b]' }}"
+                            :class="{ 'text-[#1a146b] font-bold border-b-2 border-[#acf847]': activeNav === 'riwayat', 'text-gray-600 hover:text-[#1a146b]': activeNav !== 'riwayat' }"
                         >
                             Riwayat Booking
                         </a>
@@ -128,8 +135,9 @@
 
                 <a
                     href="{{ route('bantuan') }}"
-                    class="py-2 text-sm font-semibold transition-colors whitespace-nowrap"
-                    :class="activeNav === 'bantuan' ? 'text-[#1a146b] font-bold border-b-2 border-[#acf847]' : 'text-gray-600 hover:text-[#1a146b]'"
+                    data-desktop-nav
+                    class="py-2 text-sm font-semibold transition-colors whitespace-nowrap {{ $initialActiveNav === 'bantuan' ? 'text-[#1a146b] font-bold border-b-2 border-[#acf847]' : 'text-gray-600 hover:text-[#1a146b]' }}"
+                    :class="{ 'text-[#1a146b] font-bold border-b-2 border-[#acf847]': activeNav === 'bantuan', 'text-gray-600 hover:text-[#1a146b]': activeNav !== 'bantuan' }"
                 >
                     Pusat Bantuan
                 </a>
