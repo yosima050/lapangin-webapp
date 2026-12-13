@@ -640,37 +640,25 @@
             @php
                 $isCancelled = $activeBooking && in_array($activeBooking->status, ['dibatalkan', 'cancelled', 'rejected']);
             @endphp
-            <div class="bg-white rounded-2xl shadow-sm border {{ $isCancelled ? 'border-2 border-red-300' : 'border-[#e5eeff]' }} overflow-hidden">
+            <div class="bg-white rounded-2xl shadow-sm border border-[#e5eeff] overflow-hidden">
                 @if ($isCancelled)
-                    <!-- Cancelled Danger Header Banner -->
-                    <div class="p-4 sm:p-6 bg-gradient-to-r from-red-600 via-rose-600 to-red-700 text-white border-b-2 border-red-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <!-- Cancelled Clean Header -->
+                    <div class="p-4 sm:p-6 bg-[#eff4ff] border-b border-[#e5eeff] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div class="flex items-center gap-3.5 min-w-0">
-                            <div class="w-12 h-12 rounded-2xl bg-white text-red-700 flex items-center justify-center shadow-md shrink-0">
-                                <svg class="w-6 h-6 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="2.5">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                            </div>
+                            <x-lucide-ban class="w-7 h-7 text-rose-600 shrink-0" />
                             <div class="min-w-0">
-                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-white text-[10px] font-black uppercase tracking-wider mb-1">
-                                    <span class="h-2 w-2 rounded-full bg-red-200 animate-pulse"></span>
-                                    STATUS: RESERVASI DIBATALKAN
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-rose-100 text-rose-700 text-[10px] font-bold uppercase tracking-wider mb-0.5">
+                                    Reservasi Dibatalkan
                                 </span>
-                                <div class="text-lg sm:text-2xl font-headline font-black text-white tracking-tight break-all">
+                                <div class="text-base sm:text-xl font-headline font-extrabold text-[#0b1c30] tracking-tight break-all">
                                     {{ $bookingCode }}
                                 </div>
-                                <p class="text-xs text-red-100 font-semibold mt-0.5">
-                                    Slot jadwal telah dilepas kembali ke publik. Tiket ini TIDAK VALID untuk check-in.
-                                </p>
                             </div>
                         </div>
-                        <div class="sm:text-right shrink-0">
-                            <span class="inline-flex items-center gap-1.5 text-xs font-black px-3.5 py-1.5 rounded-xl bg-white text-red-700 border border-red-200 shadow-sm">
-                                <svg class="w-4 h-4 shrink-0 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
-                                </svg>
-                                TIKET TIDAK BERLAKU
-                            </span>
-                        </div>
+                        <span class="self-start sm:self-auto inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-white text-rose-700 border border-rose-200 shrink-0">
+                            <x-lucide-circle-x class="w-3.5 h-3.5 shrink-0" />
+                            <span>Tiket Tidak Berlaku</span>
+                        </span>
                     </div>
                 @else
                     <!-- Verified Top Header Banner -->
@@ -702,36 +690,29 @@
 
                 <div class="p-4 sm:p-6 flex flex-col gap-5 sm:gap-6">
                     @if ($isCancelled)
-                        <!-- Peringatan Pembatalan Eksplisit untuk Kasir -->
-                        <div class="p-4 rounded-2xl bg-red-50 border-2 border-red-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-red-900 shadow-xs">
-                            <div class="flex items-start gap-3">
-                                <div class="h-10 w-10 rounded-xl bg-red-100 text-red-700 flex items-center justify-center shrink-0 mt-0.5">
-                                    <svg class="w-5 h-5 stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
-                                    </svg>
-                                </div>
-                                <div>
-                                    <h4 class="text-sm font-extrabold text-red-900">PERINGATAN KASIR: PEMESANAN TELAH DIBATALKAN</h4>
-                                    <p class="text-xs text-red-700 mt-0.5 leading-relaxed font-semibold">
-                                        {{ $activeBooking->catatan_kasir ?: 'Jadwal ini telah dibatalkan. Jangan izinkan pemain masuk ke lapangan.' }}
-                                    </p>
-                                </div>
+                        <!-- Ringkasan Status Pembatalan -->
+                        <div class="px-4 py-3 rounded-xl bg-rose-50/70 border border-rose-200/80 border-l-4 border-l-rose-500 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                            <div class="flex items-start gap-2.5 min-w-0">
+                                <x-lucide-info class="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                                <p class="text-xs text-slate-700 leading-relaxed">
+                                    <strong class="text-rose-800">Pemesanan dibatalkan</strong> —
+                                    {{ $activeBooking->catatan_kasir ?: 'Slot jadwal sudah dilepas kembali ke publik. Jangan izinkan pemain masuk ke lapangan.' }}
+                                </p>
                             </div>
                             @if ($activeBooking->denda_pembatalan > 0)
-                                <div class="bg-white px-3.5 py-2 rounded-xl border border-red-200 text-right shrink-0 shadow-xs">
-                                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-red-700 block">DENDA PENALTI TERPOTONG</span>
-                                    <span class="text-sm font-black text-red-800">Rp {{ number_format((float) $activeBooking->denda_pembatalan, 0, ',', '.') }}</span>
-                                </div>
+                                <span class="self-start sm:self-auto px-2.5 py-1 rounded-lg bg-white border border-rose-200 text-xs font-bold text-rose-700 whitespace-nowrap shrink-0">
+                                    Penalti: Rp {{ number_format((float) $activeBooking->denda_pembatalan, 0, ',', '.') }}
+                                </span>
                             @endif
                         </div>
                     @endif
 
                     <!-- 2 Columns: Pemesan vs Spesifikasi Lapangan -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div class="p-4 rounded-xl {{ $isCancelled ? 'bg-red-50/50 border border-red-200' : 'bg-[#eff4ff] border border-[#e5eeff]' }} flex flex-col gap-1.5">
-                            <span class="text-[10px] font-bold uppercase tracking-wider {{ $isCancelled ? 'text-red-700' : 'text-[#474651]' }}">PEMESAN</span>
+                        <div class="p-4 rounded-xl bg-[#f8faff] border border-[#e5eeff] flex flex-col gap-1.5">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-[#474651]">PEMESAN</span>
                             <div class="text-base font-bold text-[#0b1c30]">{{ $customerName }}</div>
-                            <div class="flex items-center gap-2 text-xs {{ $isCancelled ? 'text-red-700' : 'text-[#416900]' }} font-semibold mt-0.5">
+                            <div class="flex items-center gap-2 text-xs text-[#416900] font-semibold mt-0.5">
                                 <x-lucide-message-circle class="w-4 h-4 shrink-0" />
                                 <span>{{ $customerPhone }}</span>
                             </div>
@@ -741,34 +722,34 @@
                             </div>
                         </div>
 
-                        <div class="p-4 rounded-xl {{ $isCancelled ? 'bg-red-50/70 border-2 border-red-300' : 'bg-[#eff4ff] border border-[#e5eeff]' }} flex flex-col gap-1.5">
-                            <div class="flex items-center justify-between">
-                                <span class="text-[10px] font-bold uppercase tracking-wider {{ $isCancelled ? 'text-red-700' : 'text-[#474651]' }}">SPESIFIKASI LAPANGAN</span>
+                        <div class="p-4 rounded-xl bg-[#f8faff] border border-[#e5eeff] flex flex-col gap-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-[#474651]">SPESIFIKASI LAPANGAN</span>
                                 @if ($isCancelled)
-                                    <span class="px-2 py-0.5 rounded-md bg-red-600 text-white text-[9px] font-black uppercase">
-                                        DIBATALKAN
+                                    <span class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-700 text-[10px] font-bold">
+                                        Slot Dilepas
                                     </span>
                                 @endif
                             </div>
-                            <div class="text-base font-bold {{ $isCancelled ? 'text-red-900 line-through' : 'text-[#0b1c30]' }}">{{ $courtName }}</div>
-                            <div class="flex items-center gap-2 text-xs {{ $isCancelled ? 'text-red-700 font-semibold' : 'text-[#1a146b] font-medium' }} mt-0.5">
+                            <div class="text-base font-bold {{ $isCancelled ? 'text-slate-500 line-through' : 'text-[#0b1c30]' }}">{{ $courtName }}</div>
+                            <div class="flex items-center gap-2 text-xs {{ $isCancelled ? 'text-slate-500' : 'text-[#1a146b] font-medium' }} mt-0.5">
                                 <x-lucide-clock class="w-4 h-4 shrink-0" />
                                 <span class="{{ $isCancelled ? 'line-through' : '' }}">{{ $jamMulai }} - {{ $jamSelesai }} WIB</span>
                             </div>
-                            <div class="text-xs {{ $isCancelled ? 'text-red-800 bg-red-100/80 p-2 rounded-lg font-semibold' : 'text-[#474651]' }} mt-1 flex items-start gap-1.5">
-                                @if ($isCancelled)
-                                    <x-lucide-circle-x class="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
-                                @else
+                            @if (! $isCancelled || ! empty($activeBooking?->catatan_kasir))
+                                <div class="text-xs text-[#474651] mt-1 flex items-start gap-1.5">
                                     <x-lucide-trophy class="w-4 h-4 text-[#416900] shrink-0 mt-0.5" />
-                                @endif
-                                <span>{{ $activeBooking?->catatan_kasir ?: 'Termasuk Rompi Latihan & Bola Match' }}</span>
-                            </div>
+                                    <span>{{ $activeBooking?->catatan_kasir ?: 'Termasuk Rompi Latihan & Bola Match' }}</span>
+                                </div>
+                            @endif
                         </div>
                     </div>
 
                     <!-- Financial Breakdown & Sisa Tagihan Onsite -->
-                    <div class="rounded-2xl {{ $isCancelled ? 'bg-red-50/40 border border-red-200' : 'bg-[#eff4ff] border border-[#e5eeff]' }} p-4 sm:p-5 flex flex-col gap-3">
-                        <span class="text-[11px] font-bold uppercase tracking-wider {{ $isCancelled ? 'text-red-700' : 'text-[#474651]' }}">RINCIAN FINANSIAL &amp; RIWAYAT PEMBATALAN</span>
+                    <div class="rounded-2xl bg-[#f8faff] border border-[#e5eeff] p-4 sm:p-5 flex flex-col gap-3">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">
+                            {{ $isCancelled ? 'Rincian Pembatalan' : 'Rincian Finansial' }}
+                        </span>
 
                         <div class="flex items-center justify-between text-sm text-[#0b1c30]">
                             <span>Tarif Sewa Lapangan</span>
@@ -825,17 +806,15 @@
                         </div>
 
                         @if ($isCancelled)
-                            <!-- Big Status Pembatalan Box -->
-                            <div class="mt-2 pt-4 border-t-2 border-red-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <!-- Ringkasan Denda Pembatalan -->
+                            <div class="mt-2 pt-3 border-t border-[#dce9ff] flex items-center justify-between gap-2">
                                 <div>
-                                    <div class="text-[11px] font-black uppercase tracking-wider text-red-700">STATUS PEMBATALAN SEWA</div>
-                                    <div class="text-xs text-red-700 font-semibold mt-0.5">Denda penalti tercatat resmi di database venue</div>
+                                    <div class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">Denda Pembatalan</div>
+                                    <div class="text-xs text-[#474651] mt-0.5">Tercatat pada riwayat transaksi venue</div>
                                 </div>
-                                <div class="text-right">
-                                    <span class="text-2xl lg:text-3xl font-headline font-black text-red-700 tracking-tight">
-                                        Penalti: Rp {{ number_format((float) $activeBooking->denda_pembatalan, 0, ',', '.') }}
-                                    </span>
-                                </div>
+                                <span class="text-xl sm:text-2xl font-headline font-black tracking-tight {{ (float) $activeBooking->denda_pembatalan > 0 ? 'text-rose-700' : 'text-[#0b1c30]' }}">
+                                    Rp {{ number_format((float) $activeBooking->denda_pembatalan, 0, ',', '.') }}
+                                </span>
                             </div>
                         @else
                             <!-- Big Sisa Tagihan Box (Reaktif saat kasir tambah perlengkapan) -->
@@ -867,29 +846,21 @@
                     </div>
 
                     @if ($isCancelled)
-                        <!-- Panel Dinonaktifkan Karena Batal -->
-                        <div class="rounded-2xl border-2 border-dashed border-red-300 bg-red-50/70 p-6 sm:p-8 text-center space-y-4">
-                            <svg class="w-11 h-11 text-red-700 mx-auto stroke-current" fill="none" viewBox="0 0 24 24" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
-                            </svg>
-                            <div class="space-y-1">
-                                <h3 class="text-lg font-headline font-black text-red-950">
-                                    Transaksi Pelunasan &amp; Check-in Dinonaktifkan
-                                </h3>
-                                <p class="text-xs text-red-700 max-w-md mx-auto leading-relaxed">
-                                    Tiket ini telah <strong>Dibatalkan</strong>. Sesi bermain tidak dapat divalidasi dan gerbang masuk turnstile ditutup untuk reservasi ini. Slot jadwal telah kembali tersedia untuk publik.
-                                </p>
-                            </div>
-                            <div class="pt-2 flex flex-wrap items-center justify-center gap-3">
+                        <!-- Footer Aksi Ringkas -->
+                        <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <p class="text-xs text-slate-600">
+                                Check-in dan pelunasan dinonaktifkan untuk tiket yang dibatalkan.
+                            </p>
+                            <div class="flex flex-wrap items-center gap-2 shrink-0">
                                 <a href="{{ route('kasir.index') }}"
-                                   class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-white border border-red-200 text-red-700 hover:bg-red-50 font-bold text-xs transition shadow-xs">
+                                   class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 font-bold text-xs transition">
                                     <x-lucide-scan-line class="w-4 h-4 shrink-0" />
-                                    <span>Scan / Cari Tiket Lain</span>
+                                    <span>Cari Tiket Lain</span>
                                 </a>
                                 <a href="{{ route('kasir.jadwal') }}"
-                                   class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#1a146b] text-white hover:bg-indigo-900 font-bold text-xs transition shadow-xs">
+                                   class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1a146b] text-white hover:bg-[#312e81] font-bold text-xs transition">
                                     <x-lucide-calendar-days class="w-4 h-4 shrink-0" />
-                                    <span>Buka Jadwal Lapangan</span>
+                                    <span>Buka Jadwal</span>
                                 </a>
                             </div>
                         </div>
