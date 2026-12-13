@@ -476,7 +476,7 @@ class KasirCheckInFlowTest extends TestCase
      */
     public function test_store_walkin_ignores_cancelled_and_rejected_slots_when_checking_conflicts(): void
     {
-        $today = now()->toDateString();
+        $today = now('Asia/Jakarta')->addDay()->toDateString();
 
         // Jadwal 1: berstatus 'rejected' di jam 10:00 - 11:00
         Jadwal::create([
