@@ -11,11 +11,21 @@ class Jadwal extends Model
 {
     use HasUuids;
 
+    public const MAX_BOOKING_DAYS_AHEAD = 30;
+
     public const CANCELLED_STATUSES = [
         'dibatalkan',
         'cancelled',
         'rejected',
     ];
+
+    /**
+     * Batas tanggal paling jauh yang diizinkan untuk pemesanan baru (WIB).
+     */
+    public static function maxBookingDateWib(): string
+    {
+        return now('Asia/Jakarta')->addDays(self::MAX_BOOKING_DAYS_AHEAD)->toDateString();
+    }
 
     /**
      * Memeriksa apakah jadwal telah dibatalkan atau ditolak.

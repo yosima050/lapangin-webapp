@@ -3,10 +3,31 @@
 @section('title', 'Pengaturan Harga Khusus - Admin LapangIn')
 
 @section('content')
+@php
+    $aktifRowsMeta = $hargaKhususAktif->map(fn ($item) => [
+        'haystack' => strtolower(($item->lapangan?->nama ?? 'Semua Lapangan') . ' ' . $item->tanggal->format('d-m-Y Y-m-d') . ' ' . ($item->keterangan ?? '') . ' ' . (int) $item->harga),
+    ])->values()->all();
+    $selesaiRowsMeta = $hargaKhususSelesai->map(fn ($item) => [
+        'haystack' => strtolower(($item->lapangan?->nama ?? 'Semua Lapangan') . ' ' . $item->tanggal->format('d-m-Y Y-m-d') . ' ' . ($item->keterangan ?? '') . ' ' . (int) $item->harga),
+    ])->values()->all();
+    $oldHargaDigits = preg_replace('/\D+/', '', (string) old('harga', ''));
+@endphp
 <div class="w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col gap-6"
     x-data="{
         editModalOpen: false,
-        activeTab: 'aktif',
+        activeTab: (new URLSearchParams(window.location.search).get('tab') === 'selesai') ? 'selesai' : 'aktif',
+        tableSearch: '',
+        aktifPage: 1,
+        selesaiPage: 1,
+        tablePerPage: 10,
+        aktifMeta: {{ Js::from($aktifRowsMeta) }},
+        selesaiMeta: {{ Js::from($selesaiRowsMeta) }},
+        createLapanganId: {{ Js::from((string) old('lapangan_id', '')) }},
+        totalLapangansCount: {{ $lapangans->count() }},
+        createHargaRaw: {{ Js::from($oldHargaDigits) }},
+        createHargaDisplay: {{ Js::from($oldHargaDigits !== '' ? number_format((int) $oldHargaDigits, 0, ',', '.') : '') }},
+        createKeterangan: {{ Js::from((string) old('keterangan', '')) }},
+        editHargaDisplay: '',
         editData: {
             id: '',
             lapangan_id: '',
@@ -30,6 +51,91 @@
         monthNames: ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'],
         shortMonths: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'],
         dayNames: ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'],
+
+        init() {
+            this.$watch('activeTab', (val) => {
+                const url = new URL(window.location.href);
+                if (val === 'selesai') {
+                    url.searchParams.set('tab', 'selesai');
+                } else {
+                    url.searchParams.delete('tab');
+                }
+                window.history.replaceState({}, '', url.toString());
+            });
+            this.$watch('tableSearch', () => {
+                this.aktifPage = 1;
+                this.selesaiPage = 1;
+            });
+        },
+
+        sanitizeDigits(val) {
+            return String(val ?? '').replace(/\D+/g, '').replace(/^0+(?=\d)/, '');
+        },
+
+        formatThousands(digits) {
+            if (!digits) return '';
+            const num = parseInt(digits, 10);
+            if (!Number.isFinite(num)) return '';
+            return new Intl.NumberFormat('id-ID').format(num);
+        },
+
+        onCreateHargaInput(e) {
+            const digits = this.sanitizeDigits(e.target.value);
+            this.createHargaRaw = digits;
+            this.createHargaDisplay = this.formatThousands(digits);
+            e.target.value = this.createHargaDisplay;
+        },
+
+        onEditHargaInput(e) {
+            const digits = this.sanitizeDigits(e.target.value);
+            this.editData.harga = digits;
+            this.editHargaDisplay = this.formatThousands(digits);
+            e.target.value = this.editHargaDisplay;
+        },
+
+        get estimatedRuleCount() {
+            const dateCount = Math.max(1, this.selectedCalendarDates.length);
+            const lapCount = this.createLapanganId === 'all' ? Math.max(1, this.totalLapangansCount) : 1;
+            return dateCount * lapCount;
+        },
+
+        get submitButtonLabel() {
+            const dCount = this.selectedCalendarDates.length;
+            const isAll = this.createLapanganId === 'all';
+            if (isAll && dCount > 0) {
+                return `Simpan ${this.totalLapangansCount * dCount} Aturan (${this.totalLapangansCount} Lapangan × ${dCount} Tanggal)`;
+            }
+            if (isAll) {
+                return `Simpan untuk Semua Lapangan (${this.totalLapangansCount})`;
+            }
+            if (dCount > 1) {
+                return `Simpan untuk ${dCount} Tanggal`;
+            }
+            return 'Simpan Harga Khusus';
+        },
+
+        filteredTabIndices(tab) {
+            const meta = tab === 'aktif' ? this.aktifMeta : this.selesaiMeta;
+            const q = this.tableSearch.toLowerCase().trim();
+            const indices = [];
+            meta.forEach((row, idx) => {
+                if (!q || row.haystack.includes(q)) indices.push(idx);
+            });
+            return indices;
+        },
+
+        tabTotalPages(tab) {
+            return Math.max(1, Math.ceil(this.filteredTabIndices(tab).length / this.tablePerPage));
+        },
+
+        isTableRowVisible(tab, idx) {
+            const indices = this.filteredTabIndices(tab);
+            const pos = indices.indexOf(idx);
+            if (pos === -1) return false;
+            const page = tab === 'aktif' ? this.aktifPage : this.selesaiPage;
+            const start = (page - 1) * this.tablePerPage;
+            return pos >= start && pos < start + this.tablePerPage;
+        },
 
         getHolidayName(iso) {
             if (!iso) return '';
@@ -125,6 +231,14 @@
 
         selectDate(dateObj) {
             if (!dateObj || !dateObj.dateStr) return;
+
+            // Tanggal lampau hanya bisa dilihat riwayatnya, tidak bisa dipilih untuk aturan baru
+            if (dateObj.isPast) {
+                this.selectedCalendarDate = dateObj.dateStr;
+                this.selectedDateHoliday = dateObj.holiday || '';
+                this.selectedDateEvents = dateObj.events || [];
+                return;
+            }
 
             const alreadySelected = this.selectedCalendarDates.includes(dateObj.dateStr);
             if (alreadySelected) {
@@ -246,8 +360,12 @@
                     <span>Selesai</span>
                 </div>
                 <div class="flex items-center gap-1.5">
+                    <span class="w-3 h-3 rounded-md bg-[#1a146b]"></span>
+                    <span>Dipilih</span>
+                </div>
+                <div class="flex items-center gap-1.5">
                     <span class="w-3 h-3 rounded-md border-2 border-[#1a146b]"></span>
-                    <span>Dipilih / Hari Ini</span>
+                    <span>Hari Ini</span>
                 </div>
             </div>
 
@@ -360,7 +478,8 @@
                 <div class="min-w-0">
                     <div class="flex flex-wrap items-center gap-2">
                         <h4 class="text-xs font-bold text-[#0b1c30]">
-                            Tarif Aktif pada <span class="text-[#1a146b]" x-text="formatShortDate(selectedCalendarDate)"></span>:
+                            <span x-text="selectedCalendarDate && selectedCalendarDate < todayStr ? 'Riwayat Tarif pada ' : 'Tarif Aktif pada '"></span>
+                            <span class="text-[#1a146b]" x-text="formatShortDate(selectedCalendarDate)"></span>:
                         </h4>
                         <template x-if="selectedDateHoliday">
                             <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold"
@@ -386,7 +505,7 @@
                     Tambah Harga Khusus Baru
                 </h2>
                 <p class="text-xs text-[#474651] mt-0.5">
-                    Pilih tanggal dari kalender di kiri, lalu lengkapi tarif di bawah.
+                    Pilih 1 atau beberapa tanggal pada kalender, lalu lengkapi tarif per jam di bawah.
                 </p>
             </div>
 
@@ -424,7 +543,7 @@
                     <div x-show="selectedCalendarDates.length === 0"
                          class="rounded-xl border border-dashed border-[#c7d7ff] bg-[#f8faff] px-3.5 py-3 text-xs text-[#474651] flex items-center gap-2">
                         <x-lucide-mouse-pointer-click class="w-4 h-4 text-[#1a146b] shrink-0" />
-                        <span>Klik 1 atau beberapa tanggal di kalender sebelah kiri.</span>
+                        <span>Klik 1 atau beberapa tanggal aktif (hari ini/mendatang) pada kalender.</span>
                     </div>
 
                     <div x-show="selectedCalendarDates.length > 0" x-cloak
@@ -457,6 +576,7 @@
                         id="lapangan_id"
                         name="lapangan_id"
                         :value="old('lapangan_id', '')"
+                        x-model="createLapanganId"
                         placeholder="Pilih lapangan"
                         :required="true"
                         variant="white"
@@ -466,17 +586,25 @@
                 </div>
 
                 <div>
-                    <label for="harga" class="block text-xs font-bold uppercase tracking-wider text-[#0b1c30] mb-1.5">
-                        Tarif (Rp) <span class="text-[#ba1a1a]">*</span>
+                    <label for="harga_display" class="block text-xs font-bold uppercase tracking-wider text-[#0b1c30] mb-1.5">
+                        Tarif per Jam (Rp) <span class="text-[#ba1a1a]">*</span>
                     </label>
+                    <input type="hidden" name="harga" :value="createHargaRaw">
                     <div class="relative">
                         <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-xs font-bold text-[#474651]">Rp</span>
-                        <input type="number" name="harga" id="harga"
-                            min="0" max="9999999999.99" step="0.01"
-                            value="{{ old('harga') }}"
-                            placeholder="175000" required
+                        <input type="text"
+                            id="harga_display"
+                            inputmode="numeric"
+                            autocomplete="off"
+                            :value="createHargaDisplay"
+                            @input="onCreateHargaInput($event)"
+                            placeholder="175.000"
+                            required
                             class="w-full rounded-xl border border-[#d8deeb] bg-white pl-10 pr-4 py-2 text-xs font-bold text-[#0b1c30] focus:outline-none focus:ring-2 focus:ring-[#1a146b]">
                     </div>
+                    <p class="mt-1 text-[11px] text-[#474651]" x-show="createHargaRaw" x-cloak>
+                        Pratinjau: <strong class="text-[#1a146b]" x-text="'Rp ' + createHargaDisplay + ' / jam'"></strong>
+                    </p>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
@@ -510,11 +638,14 @@
                 </div>
 
                 <div>
-                    <label for="keterangan" class="block text-xs font-bold uppercase tracking-wider text-[#0b1c30] mb-1.5">
-                        Keterangan <span class="font-normal normal-case text-[#474651]">(opsional)</span>
-                    </label>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="keterangan" class="block text-xs font-bold uppercase tracking-wider text-[#0b1c30]">
+                            Keterangan <span class="font-normal normal-case text-[#474651]">(opsional)</span>
+                        </label>
+                        <span class="text-[10px] font-mono text-[#474651]" x-text="(createKeterangan || '').length + '/150'">0/150</span>
+                    </div>
                     <input type="text" name="keterangan" id="keterangan"
-                        maxlength="150" value="{{ old('keterangan') }}"
+                        maxlength="150" x-model="createKeterangan"
                         placeholder="Contoh: Hari libur nasional / HUT RI"
                         class="w-full rounded-xl border border-[#d8deeb] bg-white px-3.5 py-2 text-xs font-medium text-[#0b1c30] focus:outline-none focus:ring-2 focus:ring-[#1a146b]">
                 </div>
@@ -522,7 +653,7 @@
                 <button type="submit"
                     class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#1a146b] px-4 py-2.5 text-xs font-extrabold text-white hover:bg-[#312e81] transition-colors shadow-sm cursor-pointer">
                     <x-lucide-save class="text-[#acf847] w-4 h-4 shrink-0" />
-                    <span x-text="selectedCalendarDates.length > 1 ? 'Simpan untuk ' + selectedCalendarDates.length + ' Tanggal' : 'Simpan Harga Khusus'">Simpan Harga Khusus</span>
+                    <span x-text="submitButtonLabel">Simpan Harga Khusus</span>
                 </button>
             </form>
         </div>
@@ -542,6 +673,14 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2 border-b sm:border-b-0 border-[#e5eeff] pb-3 sm:pb-0" role="tablist" aria-label="Filter status harga khusus">
+                <div class="relative w-full sm:w-56">
+                    <x-lucide-search class="w-4 h-4 text-[#474651] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input type="text"
+                           x-model="tableSearch"
+                           placeholder="Cari lapangan / tanggal / ket..."
+                           class="w-full pl-9 pr-3 py-1.5 rounded-xl bg-[#f8faff] border border-[#dce9ff] text-xs font-medium text-[#0b1c30] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1a146b]/30">
+                </div>
+
                 <button type="button"
                     role="tab"
                     :aria-selected="activeTab === 'aktif'"
@@ -578,58 +717,57 @@
 
         {{-- TAB 1: TARIF AKTIF & MENDATANG --}}
         <div x-show="activeTab === 'aktif'" class="overflow-x-auto">
-            <table class="w-full text-sm text-left">
+            <table class="w-full text-xs text-left">
                 <thead class="bg-[#eff4ff] text-[#474651]">
                     <tr>
-                        <th class="px-5 py-4 font-bold">Lapangan</th>
-                        <th class="px-5 py-4 font-bold">Tanggal</th>
-                        <th class="px-5 py-4 font-bold">Rentang Jam</th>
-                        <th class="px-5 py-4 font-bold">Tarif</th>
-                        <th class="px-5 py-4 font-bold">Keterangan</th>
-                        <th class="px-5 py-4 font-bold">Status</th>
-                        <th class="px-5 py-4 font-bold">Aksi</th>
+                        <th class="px-3.5 py-3 font-bold">Lapangan</th>
+                        <th class="px-3.5 py-3 font-bold">Tanggal</th>
+                        <th class="px-3.5 py-3 font-bold">Jam</th>
+                        <th class="px-3.5 py-3 font-bold">Tarif / Jam</th>
+                        <th class="px-3.5 py-3 font-bold">Keterangan</th>
+                        <th class="px-3.5 py-3 font-bold">Status</th>
+                        <th class="px-3.5 py-3 font-bold text-right">Aksi</th>
                     </tr>
                 </thead>
 
                 <tbody class="divide-y divide-[#e5eeff]">
                     @forelse ($hargaKhususAktif as $item)
-                        <tr class="hover:bg-[#f8faff]">
-                            <td class="px-5 py-4 font-semibold text-[#0b1c30]">
+                        <tr class="hover:bg-[#f8faff]" x-show="isTableRowVisible('aktif', {{ $loop->index }})">
+                            <td class="px-3.5 py-3 font-semibold text-[#0b1c30]">
                                 {{ $item->lapangan?->nama ?? 'Semua Lapangan' }}
                             </td>
 
-                            <td class="px-5 py-4 whitespace-nowrap font-medium text-[#0b1c30]">
+                            <td class="px-3.5 py-3 whitespace-nowrap font-medium text-[#0b1c30]">
                                 {{ $item->tanggal->format('d-m-Y') }}
                             </td>
 
-                            <td class="px-5 py-4 whitespace-nowrap">
-                                {{ substr($item->jam_mulai, 0, 5) }}
-                                – {{ substr($item->jam_selesai, 0, 5) }}
+                            <td class="px-3.5 py-3 whitespace-nowrap font-mono">
+                                {{ substr($item->jam_mulai, 0, 5) }}–{{ substr($item->jam_selesai, 0, 5) }}
                             </td>
 
-                            <td class="px-5 py-4 font-bold text-[#0b1c30] whitespace-nowrap">
+                            <td class="px-3.5 py-3 font-bold text-[#0b1c30] whitespace-nowrap">
                                 Rp {{ number_format((float) $item->harga, 0, ',', '.') }}
                             </td>
 
-                            <td class="px-5 py-4 text-[#474651]">
+                            <td class="px-3.5 py-3 text-[#474651] max-w-[180px] truncate" title="{{ $item->keterangan ?: '' }}">
                                 {{ $item->keterangan ?: '—' }}
                             </td>
 
-                            <td class="px-5 py-4">
+                            <td class="px-3.5 py-3">
                                 @if ($item->is_active)
-                                    <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#acf847] text-[#102000] text-xs font-bold">
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#acf847] text-[#102000] text-[11px] font-bold">
                                         <span class="w-1.5 h-1.5 rounded-full bg-[#102000]"></span>
                                         <span>Aktif</span>
                                     </span>
                                 @else
-                                    <span class="inline-flex px-3 py-1 rounded-full bg-gray-100 text-gray-600 text-xs font-bold">
+                                    <span class="inline-flex px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-600 text-[11px] font-bold">
                                         Nonaktif
                                     </span>
                                 @endif
                             </td>
 
-                            <td class="px-5 py-4">
-                                <div class="flex items-center gap-2">
+                            <td class="px-3.5 py-3">
+                                <div class="flex items-center justify-end gap-1.5">
                                     <button type="button"
                                         @click="editData = {
                                             id: '{{ $item->id }}',
@@ -637,11 +775,11 @@
                                             tanggal: '{{ $item->tanggal->format('Y-m-d') }}',
                                             jam_mulai: '{{ substr($item->jam_mulai, 0, 5) }}',
                                             jam_selesai: '{{ substr($item->jam_selesai, 0, 5) }}',
-                                            harga: '{{ (float) $item->harga }}',
+                                            harga: '{{ (int) $item->harga }}',
                                             keterangan: '{{ addslashes($item->keterangan ?? '') }}',
                                             is_active: {{ $item->is_active ? 'true' : 'false' }}
-                                        }; editModalOpen = true;"
-                                        class="whitespace-nowrap rounded-lg bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700 hover:bg-blue-100 transition-colors">
+                                        }; editHargaDisplay = formatThousands('{{ (int) $item->harga }}'); editModalOpen = true;"
+                                        class="whitespace-nowrap rounded-lg bg-blue-50 px-2.5 py-1.5 text-[11px] font-bold text-blue-700 hover:bg-blue-100 transition-colors cursor-pointer">
                                         Edit
                                     </button>
 
@@ -652,7 +790,7 @@
                                         @method('PATCH')
 
                                         <button type="submit"
-                                            class="whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold transition-colors {{ $item->is_active ? 'bg-amber-50 text-amber-700 hover:bg-amber-100' : 'bg-green-50 text-green-700 hover:bg-green-100' }}">
+                                            class="whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-colors cursor-pointer {{ $item->is_active ? 'bg-amber-50 text-amber-700 hover:bg-amber-100' : 'bg-green-50 text-green-700 hover:bg-green-100' }}">
                                             {{ $item->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
                                         </button>
                                     </form>
@@ -660,12 +798,12 @@
                                     <form
                                         action="{{ route('admin.harga-khusus.destroy', $item->id) }}"
                                         method="POST"
-                                        data-confirm="Yakin ingin menghapus aturan harga ini?">
+                                        data-confirm="Yakin ingin menghapus tarif khusus {{ $item->lapangan?->nama ?? 'Semua Lapangan' }} tanggal {{ $item->tanggal->format('d M Y') }} (Rp {{ number_format((float) $item->harga, 0, ',', '.') }}/jam)?">
                                         @csrf
                                         @method('DELETE')
 
                                         <button type="submit"
-                                            class="whitespace-nowrap rounded-lg bg-red-50 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-100 transition-colors">
+                                            class="whitespace-nowrap rounded-lg bg-red-50 px-2.5 py-1.5 text-[11px] font-bold text-red-700 hover:bg-red-100 transition-colors cursor-pointer">
                                             Hapus
                                         </button>
                                     </form>
@@ -685,67 +823,76 @@
                     @endforelse
                 </tbody>
             </table>
+
+            {{-- Pagination Tab Aktif --}}
+            <div x-show="tabTotalPages('aktif') > 1" x-cloak class="px-4 py-3 border-t border-[#e5eeff] bg-[#f8faff] flex items-center justify-between gap-2 text-xs">
+                <span class="text-[#474651]">Halaman <strong x-text="aktifPage"></strong> dari <strong x-text="tabTotalPages('aktif')"></strong></span>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" @click="aktifPage = Math.max(1, aktifPage - 1)" :disabled="aktifPage <= 1"
+                            class="px-2.5 py-1 rounded-lg border border-[#dce9ff] bg-white font-bold text-[#0b1c30] disabled:opacity-40 cursor-pointer">Sebelumnya</button>
+                    <button type="button" @click="aktifPage = Math.min(tabTotalPages('aktif'), aktifPage + 1)" :disabled="aktifPage >= tabTotalPages('aktif')"
+                            class="px-2.5 py-1 rounded-lg border border-[#dce9ff] bg-white font-bold text-[#0b1c30] disabled:opacity-40 cursor-pointer">Berikutnya</button>
+                </div>
+            </div>
         </div>
 
         {{-- TAB 2: SELESAI (RIWAYAT) --}}
         <div x-show="activeTab === 'selesai'" x-cloak class="overflow-x-auto">
-            <table class="w-full text-sm text-left">
+            <table class="w-full text-xs text-left">
                 <thead class="bg-[#eff4ff] text-[#474651]">
                     <tr>
-                        <th class="px-5 py-4 font-bold">Lapangan</th>
-                        <th class="px-5 py-4 font-bold">Tanggal</th>
-                        <th class="px-5 py-4 font-bold">Rentang Jam</th>
-                        <th class="px-5 py-4 font-bold">Tarif</th>
-                        <th class="px-5 py-4 font-bold">Keterangan</th>
-                        <th class="px-5 py-4 font-bold">Status</th>
-                        <th class="px-5 py-4 font-bold">Aksi</th>
+                        <th class="px-3.5 py-3 font-bold">Lapangan</th>
+                        <th class="px-3.5 py-3 font-bold">Tanggal</th>
+                        <th class="px-3.5 py-3 font-bold">Jam</th>
+                        <th class="px-3.5 py-3 font-bold">Tarif / Jam</th>
+                        <th class="px-3.5 py-3 font-bold">Keterangan</th>
+                        <th class="px-3.5 py-3 font-bold">Status</th>
+                        <th class="px-3.5 py-3 font-bold text-right">Aksi</th>
                     </tr>
                 </thead>
 
                 <tbody class="divide-y divide-[#e5eeff]">
                     @forelse ($hargaKhususSelesai as $item)
-                        <tr class="hover:bg-[#f8faff] opacity-90">
-                            <td class="px-5 py-4 font-semibold text-[#0b1c30]">
+                        <tr class="hover:bg-[#f8faff] opacity-90" x-show="isTableRowVisible('selesai', {{ $loop->index }})">
+                            <td class="px-3.5 py-3 font-semibold text-[#0b1c30]">
                                 {{ $item->lapangan?->nama ?? 'Semua Lapangan' }}
                             </td>
 
-                            <td class="px-5 py-4 whitespace-nowrap text-slate-700 font-medium">
+                            <td class="px-3.5 py-3 whitespace-nowrap text-slate-700 font-medium">
                                 {{ $item->tanggal->format('d-m-Y') }}
                             </td>
 
-                            <td class="px-5 py-4 whitespace-nowrap text-slate-600">
-                                {{ substr($item->jam_mulai, 0, 5) }}
-                                – {{ substr($item->jam_selesai, 0, 5) }}
+                            <td class="px-3.5 py-3 whitespace-nowrap text-slate-600 font-mono">
+                                {{ substr($item->jam_mulai, 0, 5) }}–{{ substr($item->jam_selesai, 0, 5) }}
                             </td>
 
-                            <td class="px-5 py-4 font-bold text-[#0b1c30] whitespace-nowrap">
+                            <td class="px-3.5 py-3 font-bold text-[#0b1c30] whitespace-nowrap">
                                 Rp {{ number_format((float) $item->harga, 0, ',', '.') }}
                             </td>
 
-                            <td class="px-5 py-4 text-[#474651]">
+                            <td class="px-3.5 py-3 text-[#474651] max-w-[180px] truncate" title="{{ $item->keterangan ?: 'Tarif Khusus Tanggal' }}">
                                 <span>{{ $item->keterangan ?: 'Tarif Khusus Tanggal' }}</span>
-                                <span class="text-[11px] text-slate-400 block font-normal">(Telah Berakhir)</span>
                             </td>
 
-                            <td class="px-5 py-4">
-                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200">
-                                    <x-lucide-circle-check class="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                            <td class="px-3.5 py-3">
+                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold border border-slate-200">
+                                    <x-lucide-circle-check class="w-3 h-3 text-slate-500 shrink-0" />
                                     <span>Selesai</span>
                                 </span>
                             </td>
 
-                            <td class="px-5 py-4">
-                                <div class="flex items-center gap-2">
+                            <td class="px-3.5 py-3">
+                                <div class="flex items-center justify-end gap-1.5">
                                     <form
                                         action="{{ route('admin.harga-khusus.destroy', $item->id) }}"
                                         method="POST"
-                                        data-confirm="Hapus permanen riwayat harga khusus ini?">
+                                        data-confirm="Hapus permanen riwayat {{ $item->lapangan?->nama ?? 'Semua Lapangan' }} tanggal {{ $item->tanggal->format('d M Y') }} (Rp {{ number_format((float) $item->harga, 0, ',', '.') }}/jam)?">
                                         @csrf
                                         @method('DELETE')
 
                                         <button type="submit"
-                                            class="whitespace-nowrap rounded-lg bg-red-50 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-100 transition-colors">
-                                            Hapus Riwayat
+                                            class="whitespace-nowrap rounded-lg bg-red-50 px-2.5 py-1.5 text-[11px] font-bold text-red-700 hover:bg-red-100 transition-colors cursor-pointer">
+                                            Hapus
                                         </button>
                                     </form>
                                 </div>
@@ -764,6 +911,17 @@
                     @endforelse
                 </tbody>
             </table>
+
+            {{-- Pagination Tab Selesai --}}
+            <div x-show="tabTotalPages('selesai') > 1" x-cloak class="px-4 py-3 border-t border-[#e5eeff] bg-[#f8faff] flex items-center justify-between gap-2 text-xs">
+                <span class="text-[#474651]">Halaman <strong x-text="selesaiPage"></strong> dari <strong x-text="tabTotalPages('selesai')"></strong> (<span x-text="filteredTabIndices('selesai').length"></span> riwayat)</span>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" @click="selesaiPage = Math.max(1, selesaiPage - 1)" :disabled="selesaiPage <= 1"
+                            class="px-2.5 py-1 rounded-lg border border-[#dce9ff] bg-white font-bold text-[#0b1c30] disabled:opacity-40 cursor-pointer">Sebelumnya</button>
+                    <button type="button" @click="selesaiPage = Math.min(tabTotalPages('selesai'), selesaiPage + 1)" :disabled="selesaiPage >= tabTotalPages('selesai')"
+                            class="px-2.5 py-1 rounded-lg border border-[#dce9ff] bg-white font-bold text-[#0b1c30] disabled:opacity-40 cursor-pointer">Berikutnya</button>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -838,9 +996,13 @@
                     </div>
 
                     <div>
-                        <label for="edit_harga" class="block text-xs font-semibold text-[#474651] mb-1.5">Tarif (Rp)</label>
-                        <input id="edit_harga" type="number" name="harga" x-model="editData.harga" min="0" step="0.01" required
-                               class="w-full rounded-xl border border-[#d8deeb] bg-white px-3 py-2.5 text-sm text-[#0b1c30] focus:ring-2 focus:ring-[#1a146b] outline-none">
+                        <label for="edit_harga" class="block text-xs font-semibold text-[#474651] mb-1.5">Tarif per Jam (Rp)</label>
+                        <input type="hidden" name="harga" :value="editData.harga">
+                        <input id="edit_harga" type="text" inputmode="numeric" autocomplete="off"
+                               :value="editHargaDisplay"
+                               @input="onEditHargaInput($event)"
+                               placeholder="175.000" required
+                               class="w-full rounded-xl border border-[#d8deeb] bg-white px-3 py-2.5 text-sm font-bold text-[#0b1c30] focus:ring-2 focus:ring-[#1a146b] outline-none">
                     </div>
 
                     <div>

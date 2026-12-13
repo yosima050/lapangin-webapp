@@ -80,10 +80,10 @@
 
     {{-- Collapsible Left Sidebar --}}
     <aside
-        class="print:hidden fixed left-0 top-0 h-full overflow-y-auto bg-[#eff4ff] z-50 flex flex-col justify-between py-5 shadow-[0_1px_8px_rgba(0,0,0,0.04)] border-r border-[#e5eeff] transition-all duration-200 ease-out"
+        class="print:hidden fixed left-0 top-0 h-full w-72 px-4 -translate-x-full lg:translate-x-0 lg:w-72 lg:px-4 overflow-y-auto bg-[#eff4ff] z-50 flex flex-col justify-between py-5 shadow-[0_1px_8px_rgba(0,0,0,0.04)] border-r border-[#e5eeff] transition-all duration-200 ease-out"
         :class="[
             sidebarCollapsed ? 'lg:w-20 lg:px-2.5' : 'lg:w-72 lg:px-4',
-            mobileSidebarOpen ? 'translate-x-0 w-72 px-4' : '-translate-x-full lg:translate-x-0 w-72 px-4'
+            mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         ]">
         <div class="flex flex-col gap-4">
             {{-- Brand Logo Resmi LapangIn --}}
@@ -218,11 +218,11 @@
     </aside>
 
     {{-- Main Workspace --}}
-    <div class="flex-1 min-w-0 overflow-x-clip flex flex-col min-h-screen transition-all duration-200 ease-out print:!pl-0"
+    <div class="flex-1 min-w-0 overflow-x-clip flex flex-col min-h-screen lg:pl-72 transition-all duration-200 ease-out print:!pl-0"
          :class="sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-72'">
 
         {{-- Topbar Header --}}
-        <header class="print:hidden fixed top-0 left-0 right-0 h-16 bg-[#f8f9ff]/92 backdrop-blur-md shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-4 sm:px-6 lg:px-8 border-b border-[#e5eeff] transition-all duration-200 ease-out"
+        <header class="print:hidden fixed top-0 left-0 lg:left-72 right-0 h-16 bg-[#f8f9ff]/92 backdrop-blur-md shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-4 sm:px-6 lg:px-8 border-b border-[#e5eeff] transition-all duration-200 ease-out"
                 :class="sidebarCollapsed ? 'lg:left-20' : 'lg:left-72'">
             <div class="flex items-center gap-3 sm:gap-4 min-w-0">
                 {{-- Tombol Buka / Tutup Sidebar --}}

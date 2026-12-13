@@ -21,27 +21,61 @@
 <div
     x-data="{
         sport: {{ Js::from(request('kategori', 'Semua')) }},
-        date: '{{ request('tanggal', now()->toDateString()) }}',
-        searchQuery: '',
+        date: '{{ $tanggal ?? request('tanggal', now('Asia/Jakarta')->toDateString()) }}',
+        searchQuery: {{ Js::from((string) request('q', '')) }},
         dp: false,
         parking: false,
         indoor: false,
         perPage: 6,
-        currentPage: 1,
+        currentPage: Math.max(1, parseInt(new URLSearchParams(window.location.search).get('page') || '1', 10) || 1),
+        isSyncingFromHistory: false,
         katalogItems: {{ Js::from($katalogMeta) }},
+        updateUrl(push = false) {
+            if (this.isSyncingFromHistory) return;
+            const url = new URL(window.location.href);
+            if (this.sport && this.sport !== 'Semua') {
+                url.searchParams.set('kategori', this.sport);
+            } else {
+                url.searchParams.delete('kategori');
+            }
+            if (this.searchQuery.trim()) {
+                url.searchParams.set('q', this.searchQuery.trim());
+            } else {
+                url.searchParams.delete('q');
+            }
+            if (this.currentPage > 1) {
+                url.searchParams.set('page', String(this.currentPage));
+            } else {
+                url.searchParams.delete('page');
+            }
+            const nextUrl = url.toString();
+            if (nextUrl === window.location.href) return;
+            if (push) {
+                window.history.pushState({ sport: this.sport, q: this.searchQuery, page: this.currentPage }, '', nextUrl);
+            } else {
+                window.history.replaceState({ sport: this.sport, q: this.searchQuery, page: this.currentPage }, '', nextUrl);
+            }
+        },
         init() {
-            this.$watch('sport', (val) => {
+            this.$watch('sport', () => {
+                if (this.isSyncingFromHistory) return;
                 this.currentPage = 1;
-                const url = new URL(window.location.href);
-                if (val && val !== 'Semua') {
-                    url.searchParams.set('kategori', val);
-                } else {
-                    url.searchParams.delete('kategori');
-                }
-                window.history.replaceState({}, '', url.toString());
+                this.updateUrl(true);
             });
             this.$watch('searchQuery', () => {
+                if (this.isSyncingFromHistory) return;
                 this.currentPage = 1;
+                this.updateUrl(false);
+            });
+            window.addEventListener('popstate', () => {
+                this.isSyncingFromHistory = true;
+                const params = new URLSearchParams(window.location.search);
+                this.sport = params.get('kategori') || 'Semua';
+                this.searchQuery = params.get('q') || '';
+                this.currentPage = Math.max(1, parseInt(params.get('page') || '1', 10) || 1);
+                this.$nextTick(() => {
+                    this.isSyncingFromHistory = false;
+                });
             });
         },
         matchesKategori(itemKat) {
@@ -89,6 +123,7 @@
         goToPage(page) {
             const clamped = Math.max(1, Math.min(this.totalPages(), page));
             this.currentPage = clamped;
+            this.updateUrl(true);
             const target = document.getElementById('venue-grid-section');
             if (target) {
                 target.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -259,22 +294,42 @@
                                 </div>
 
                                 <div class="mt-2.5 sm:mt-5 pt-2.5 sm:pt-4 border-t border-gray-100">
+                                    @php
+                                        $dayBasisLabel = !empty($item['has_harga_khusus'])
+                                            ? 'Tarif Khusus · ' . ($selectedDateLabel ?? 'Hari Ini')
+                                            : (!empty($isWeekendSelected)
+                                                ? 'Tarif Weekend · ' . ($selectedDateLabel ?? 'Hari Ini')
+                                                : 'Tarif Weekday · ' . ($selectedDateLabel ?? 'Hari Ini'));
+                                        $wkdRate = (float) ($item['harga_weekday'] ?? 0);
+                                        $wkeRate = (float) ($item['harga_weekend'] ?? 0);
+                                        $showCompareRate = $wkdRate > 0 && $wkeRate > 0 && $wkdRate !== $wkeRate;
+                                    @endphp
                                     <div class="flex flex-wrap items-end justify-between gap-2">
                                         <div>
-                                            <div class="flex items-center gap-1.5">
-                                                <p class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-gray-600">Tarif Mulai</p>
+                                            <div class="flex items-center gap-1.5 flex-wrap">
+                                                <p class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-gray-600">{{ $dayBasisLabel }}</p>
                                                 @if(!empty($item['has_harga_khusus']))
                                                     <span class="px-1.5 py-0.5 rounded text-[8px] sm:text-[9px] font-extrabold bg-amber-100 text-amber-800">
-                                                        PROMO
+                                                        TARIF KHUSUS
                                                     </span>
                                                 @endif
                                             </div>
-                                            <div class="flex items-baseline gap-0.5 sm:gap-1">
+                                            <div class="flex items-baseline gap-1">
+                                                <span class="text-xs font-semibold text-gray-500">Mulai</span>
                                                 <span class="text-sm sm:text-lg font-extrabold text-[#0b1c30]">
                                                     Rp {{ number_format($item['harga_termurah'] ?? ($item['harga_weekday'] ?? 100000), 0, ',', '.') }}
                                                 </span>
                                                 <span class="text-[10px] sm:text-xs text-gray-600 font-medium">/jam</span>
                                             </div>
+                                            @if ($showCompareRate)
+                                                <p class="text-[10px] text-gray-500 mt-0.5">
+                                                    @if (!empty($isWeekendSelected))
+                                                        Weekday mulai Rp {{ number_format($wkdRate, 0, ',', '.') }}/jam
+                                                    @else
+                                                        Weekend mulai Rp {{ number_format($wkeRate, 0, ',', '.') }}/jam
+                                                    @endif
+                                                </p>
+                                            @endif
                                         </div>
 
                                         @php
@@ -338,8 +393,7 @@
             <div x-show="totalPages() > 1" x-cloak
                  class="mt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white rounded-2xl border border-gray-100 shadow-2xs px-4 py-3.5 sm:px-5">
                 <p class="text-xs text-gray-600 text-center sm:text-left">
-                    Menampilkan <span class="font-bold text-[#0b1c30]" x-text="pageRangeStart() + '–' + pageRangeEnd()"></span>
-                    dari <span class="font-bold text-[#0b1c30]" x-text="filteredCount()"></span> lapangan
+                    Menampilkan&#32;<span class="font-bold text-[#0b1c30]" x-text="pageRangeStart() + '–' + pageRangeEnd()"></span>&#32;dari&#32;<span class="font-bold text-[#0b1c30]" x-text="filteredCount()"></span>&#32;venue lapangan
                 </p>
 
                 <div class="flex items-center justify-center gap-1.5">
@@ -419,49 +473,6 @@
                     </p>
                 </div>
 
-            </div>
-
-            {{-- Pagination Katalog (Per 6 Lapangan, Instan Tanpa Reload) --}}
-            <div x-show="totalPages() > 1" x-cloak
-                 class="mt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white rounded-2xl border border-gray-100 shadow-2xs px-4 py-3.5 sm:px-5">
-                <p class="text-xs text-gray-600 text-center sm:text-left">
-                    Menampilkan <span class="font-bold text-[#0b1c30]" x-text="pageRangeStart() + '–' + pageRangeEnd()"></span>
-                    dari <span class="font-bold text-[#0b1c30]" x-text="filteredCount()"></span> lapangan
-                </p>
-
-                <div class="flex items-center justify-center gap-1.5">
-                    <button
-                        type="button"
-                        @click="goToPage(currentPage - 1)"
-                        :disabled="currentPage <= 1"
-                        :class="currentPage <= 1 ? 'opacity-40 cursor-not-allowed' : 'hover:bg-[#eff4ff] hover:text-[#1a146b] cursor-pointer'"
-                        class="px-3 py-1.5 rounded-xl border border-gray-200 bg-white text-xs font-bold text-gray-700 transition inline-flex items-center gap-1"
-                    >
-                        <x-lucide-chevron-left class="w-4 h-4 shrink-0" />
-                        <span>Sebelumnya</span>
-                    </button>
-
-                    <template x-for="page in totalPages()" :key="'kpage-' + page">
-                        <button
-                            type="button"
-                            @click="goToPage(page)"
-                            :class="currentPage === page ? 'bg-[#1a146b] text-white border-[#1a146b] shadow-xs' : 'bg-white text-gray-700 border-gray-200 hover:bg-[#eff4ff] hover:text-[#1a146b]'"
-                            class="w-8 h-8 rounded-xl border text-xs font-bold transition cursor-pointer"
-                            x-text="page"
-                        ></button>
-                    </template>
-
-                    <button
-                        type="button"
-                        @click="goToPage(currentPage + 1)"
-                        :disabled="currentPage >= totalPages()"
-                        :class="currentPage >= totalPages() ? 'opacity-40 cursor-not-allowed' : 'hover:bg-[#eff4ff] hover:text-[#1a146b] cursor-pointer'"
-                        class="px-3 py-1.5 rounded-xl border border-gray-200 bg-white text-xs font-bold text-gray-700 transition inline-flex items-center gap-1"
-                    >
-                        <span>Berikutnya</span>
-                        <x-lucide-chevron-right class="w-4 h-4 shrink-0" />
-                    </button>
-                </div>
             </div>
 
         </div>

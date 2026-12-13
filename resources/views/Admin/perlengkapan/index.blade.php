@@ -185,7 +185,7 @@
                                     {{-- Tombol Hapus --}}
                                     <form action="{{ route('admin.perlengkapan.destroy', $item) }}"
                                           method="POST"
-                                          data-confirm="Yakin ingin menghapus perlengkapan ini?">
+                                          data-confirm="Yakin ingin menghapus perlengkapan {{ $item->nama }} (Rp {{ number_format((float) $item->harga, 0, ',', '.') }}/sesi)?">
                                         @csrf
                                         @method('DELETE')
 

@@ -76,6 +76,8 @@ class AdminLaporanController extends Controller
         $startDateInput = $request->input('start_date');
         $endDateInput = $request->input('end_date');
         $metodeFilter = $request->input('metode', 'all');
+        $searchQuery = trim((string) $request->input('q', ''));
+        $dateRangeError = null;
 
         $now = now()->timezone('Asia/Jakarta');
 
@@ -94,9 +96,20 @@ class AdminLaporanController extends Controller
 
             case 'custom':
                 if ($startDateInput && $endDateInput) {
-                    $startDate = Carbon::parse($startDateInput, 'Asia/Jakarta')->startOfDay();
-                    $endDate = Carbon::parse($endDateInput, 'Asia/Jakarta')->endOfDay();
-                    $periodeLabel = Carbon::parse($startDateInput)->translatedFormat('d M Y') . ' s.d. ' . Carbon::parse($endDateInput)->translatedFormat('d M Y');
+                    $parsedStart = Carbon::parse($startDateInput, 'Asia/Jakarta')->startOfDay();
+                    $parsedEnd = Carbon::parse($endDateInput, 'Asia/Jakarta')->endOfDay();
+
+                    if ($parsedStart->gt($parsedEnd)) {
+                        $dateRangeError = 'Tanggal mulai tidak boleh lebih besar dari tanggal akhir. Menampilkan data Bulan Ini.';
+                        $startDate = $now->copy()->startOfMonth();
+                        $endDate = $now->copy()->endOfMonth();
+                        $periodeLabel = 'Bulan Ini (' . $now->translatedFormat('F Y') . ')';
+                        $periode = 'bulan_ini';
+                    } else {
+                        $startDate = $parsedStart;
+                        $endDate = $parsedEnd;
+                        $periodeLabel = $parsedStart->translatedFormat('d M Y') . ' s.d. ' . $parsedEnd->translatedFormat('d M Y');
+                    }
                 } else {
                     $startDate = $now->copy()->startOfMonth();
                     $endDate = $now->copy()->endOfMonth();
@@ -106,8 +119,8 @@ class AdminLaporanController extends Controller
                 break;
 
             case 'semua':
-                $startDate = Carbon::create(2020, 1, 1)->startOfDay();
-                $endDate = $now->copy()->addYear()->endOfDay();
+                $startDate = Carbon::create(2020, 1, 1, 0, 0, 0, 'Asia/Jakarta')->startOfDay();
+                $endDate = $now->copy()->endOfDay();
                 $periodeLabel = 'Seluruh Riwayat Transaksi';
                 break;
 
@@ -120,28 +133,53 @@ class AdminLaporanController extends Controller
                 break;
         }
 
-        // Query dasar transaksi sukses
-        $baseQuery = Transaksi::query()
+        // Query dasar transaksi sukses pada periode terpilih
+        $filteredQuery = Transaksi::query()
             ->whereIn('status', ['berhasil', 'settlement'])
             ->whereBetween('dibayar_pada', [$startDate, $endDate]);
 
-        // 1. Rekonsiliasi Kas Keseluruhan pada Periode Terpilih
-        $totalPendapatan = (float) (clone $baseQuery)->sum('jumlah');
-        $totalTransaksiSukses = (clone $baseQuery)->count();
+        if ($metodeFilter === 'online') {
+            $filteredQuery->where('metode', 'online');
+        } elseif ($metodeFilter === 'tunai') {
+            $filteredQuery->whereIn('metode', ['tunai', 'cash']);
+        } else {
+            $metodeFilter = 'all';
+        }
+
+        if ($searchQuery !== '') {
+            $needle = '%' . mb_strtolower($searchQuery) . '%';
+            $filteredQuery->where(function ($q) use ($needle) {
+                $q->whereRaw('LOWER(COALESCE(order_id, \'\')) LIKE ?', [$needle])
+                    ->orWhereRaw('LOWER(CAST(id AS TEXT)) LIKE ?', [$needle])
+                    ->orWhereHas('jadwal', function ($jq) use ($needle) {
+                        $jq->whereRaw('LOWER(COALESCE(nama_tamu, \'\')) LIKE ?', [$needle])
+                            ->orWhereHas('pelanggan', function ($pq) use ($needle) {
+                                $pq->whereRaw('LOWER(COALESCE(nama, \'\')) LIKE ?', [$needle]);
+                            })
+                            ->orWhereHas('lapangan', function ($lq) use ($needle) {
+                                $lq->whereRaw('LOWER(COALESCE(nama, \'\')) LIKE ?', [$needle]);
+                            });
+                    });
+            });
+        }
+
+        // 1. Rekonsiliasi Kas Sesuai Filter Aktif (Periode, Saluran, dan Pencarian)
+        $totalPendapatan = (float) (clone $filteredQuery)->sum('jumlah');
+        $totalTransaksiSukses = (clone $filteredQuery)->count();
 
         // 2. Pendapatan Online (Payment Gateway Midtrans)
-        $pendapatanOnline = (float) (clone $baseQuery)
+        $pendapatanOnline = (float) (clone $filteredQuery)
             ->where('metode', 'online')
             ->sum('jumlah');
-        $transaksiOnlineCount = (clone $baseQuery)
+        $transaksiOnlineCount = (clone $filteredQuery)
             ->where('metode', 'online')
             ->count();
 
         // 3. Penerimaan Kas Fisik di Meja Kasir (Tunai / Cash)
-        $pendapatanTunai = (float) (clone $baseQuery)
+        $pendapatanTunai = (float) (clone $filteredQuery)
             ->whereIn('metode', ['tunai', 'cash'])
             ->sum('jumlah');
-        $transaksiTunaiCount = (clone $baseQuery)
+        $transaksiTunaiCount = (clone $filteredQuery)
             ->whereIn('metode', ['tunai', 'cash'])
             ->count();
 
@@ -151,18 +189,14 @@ class AdminLaporanController extends Controller
               ->whereIn('status', ['terverifikasi', 'lunas', 'selesai']);
         }])->get();
 
-        // Query transaksi yang difilter untuk tabel dan ekspor PDF
-        $filteredQuery = clone $baseQuery;
-        if ($metodeFilter !== 'all' && in_array($metodeFilter, ['online', 'tunai'], true)) {
-            $filteredQuery->where('metode', $metodeFilter);
-        }
-
         return [
             'periode' => $periode,
             'periodeLabel' => $periodeLabel,
             'startDate' => $startDate->toDateString(),
             'endDate' => $endDate->toDateString(),
             'metodeFilter' => $metodeFilter,
+            'searchQuery' => $searchQuery,
+            'dateRangeError' => $dateRangeError,
             'totalPendapatan' => $totalPendapatan,
             'pendapatanOnline' => $pendapatanOnline,
             'pendapatanTunai' => $pendapatanTunai,

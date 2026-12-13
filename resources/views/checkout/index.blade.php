@@ -62,9 +62,7 @@
         {{-- Banner Timer 10 Menit & Row Locking Slot Sementara --}}
         <div id="countdown-banner" class="mb-5 sm:mb-7 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4 rounded-2xl border-2 border-amber-300 bg-amber-50 p-3.5 sm:p-5 shadow-sm">
             <div class="flex items-start sm:items-center gap-3 flex-1 min-w-0">
-                <div class="flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white shadow-xs mt-0.5 sm:mt-0">
-                    <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                </div>
+                <x-lucide-clock class="w-6 h-6 text-amber-700 shrink-0 mt-0.5 sm:mt-0" />
                 <div class="min-w-0 flex-1">
                     <span class="text-[11px] sm:text-xs font-black uppercase tracking-wider text-amber-900">
                         Batas Waktu Pembayaran
@@ -125,9 +123,14 @@
 
                         <div class="rounded-xl bg-[#eff4ff] p-3 sm:p-4">
                             @if($pelanggan)
-                                <p class="text-[10px] sm:text-xs font-bold uppercase tracking-wide text-[#474651]">
-                                    Nomor WhatsApp
-                                </p>
+                                <div class="flex items-center justify-between gap-2">
+                                    <p class="text-[10px] sm:text-xs font-bold uppercase tracking-wide text-[#474651]">
+                                        Nomor WhatsApp
+                                    </p>
+                                    @if (empty($pelanggan->no_hp) && empty($pelanggan->no_telp))
+                                        <a href="{{ route('profile.edit') }}" class="text-[10px] font-bold text-[#1a146b] hover:underline">Lengkapi</a>
+                                    @endif
+                                </div>
                                 <p class="mt-1 sm:mt-2 break-words text-xs sm:text-sm font-bold text-[#0b1c30]">
                                     {{ $pelanggan->no_hp ?? $pelanggan->no_telp ?? 'Belum tersedia' }}
                                 </p>
@@ -140,7 +143,18 @@
                             @endif
                         </div>
 
-                        <div class="rounded-xl bg-[#eff4ff] p-3 sm:p-4 col-span-2">
+                        @if ($pelanggan)
+                            <div class="rounded-xl bg-[#eff4ff] p-3 sm:p-4 col-span-2 sm:col-span-1">
+                                <p class="text-[10px] sm:text-xs font-bold uppercase tracking-wide text-[#474651]">
+                                    Email Akun
+                                </p>
+                                <p class="mt-1 sm:mt-2 break-all text-xs sm:text-sm font-bold text-[#0b1c30]">
+                                    {{ $pelanggan->email ?? 'Belum tersedia' }}
+                                </p>
+                            </div>
+                        @endif
+
+                        <div class="rounded-xl bg-[#eff4ff] p-3 sm:p-4 {{ $pelanggan ? 'col-span-2 sm:col-span-1' : 'col-span-2' }}">
                             <p class="text-[10px] sm:text-xs font-bold uppercase tracking-wide text-[#474651]">
                                 Lapangan yang Dipilih
                             </p>
@@ -699,7 +713,7 @@
                             <div class="flex justify-between items-center text-[#474651]">
                                 <span id="sidebar-status-label">{{ $tipeBayar === 'full' ? 'Sisa di Kasir' : 'Sisa Bayar di Kasir' }}</span>
                                 <span id="sidebar-status-val" class="font-bold {{ $tipeBayar === 'full' ? 'text-[#416900]' : 'text-amber-600' }}">
-                                    {{ $tipeBayar === 'full' ? 'Rp0 (Lunas)' : 'Rp' . number_format($sisaPembayaran, 0, ',', '.') }}
+                                    {{ $tipeBayar === 'full' ? 'Rp0 (Bayar Penuh)' : 'Rp' . number_format($sisaPembayaran, 0, ',', '.') }}
                                 </span>
                             </div>
                         </div>
@@ -709,10 +723,10 @@
                             <div class="flex items-center justify-between">
                                 <div>
                                     <span class="text-xs font-bold text-[#0b1c30] block">
-                                        Total Pembayaran
+                                        Total Tagihan Sekarang
                                     </span>
                                     <span id="sidebar-panel-title" class="text-[10px] text-[#777682]">
-                                        {{ $tipeBayar === 'full' ? 'Pembayaran Lunas 100%' : 'DP yang Dibayar Sekarang' }}
+                                        {{ $tipeBayar === 'full' ? 'Skema Bayar Penuh 100% (Menunggu Bayar)' : 'DP 50% yang Dibayar Sekarang' }}
                                     </span>
                                 </div>
                                 <span id="sidebar-panel-amount" class="text-xl sm:text-2xl font-black text-[#1a146b]">
@@ -1007,7 +1021,7 @@
 
         // 4. Panel Sidebar Ringkasan Kanan
         const sideTitle = document.getElementById('sidebar-panel-title');
-        if (sideTitle) sideTitle.textContent = isFull ? 'Pembayaran Lunas 100%' : 'DP yang Dibayar Sekarang';
+        if (sideTitle) sideTitle.textContent = isFull ? 'Skema Bayar Penuh 100% (Menunggu Bayar)' : 'DP 50% yang Dibayar Sekarang';
 
         const sideBadge = document.getElementById('sidebar-panel-badge');
         if (sideBadge) sideBadge.textContent = isFull ? '100% LUNAS' : '50% DP';
@@ -1020,7 +1034,7 @@
 
         const sideStatusVal = document.getElementById('sidebar-status-val');
         if (sideStatusVal) {
-            sideStatusVal.textContent = isFull ? 'Rp0 (Lunas)' : formatRupiah(sisa);
+            sideStatusVal.textContent = isFull ? 'Rp0 (Bayar Penuh)' : formatRupiah(sisa);
             sideStatusVal.className = 'font-bold ' + (isFull ? 'text-[#416900]' : 'text-amber-600');
         }
 
@@ -1101,7 +1115,7 @@
             }).catch(console.error);
             @endif
 
-            showThemeAlert({
+            showNotificationModal({
                 title: "Waktu Pembayaran Habis",
                 message: "Batas waktu pembayaran 10 menit telah kedaluwarsa. Pemesanan slot ini otomatis dibatalkan dan dibuka kembali untuk pengguna lain.",
                 type: "warning",

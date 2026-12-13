@@ -1,12 +1,14 @@
 @extends('layouts.app')
 
-@section('title', $lapangan->nama . ' - Reservasi Online LapangIn')
+@section('title', $lapangan->nama . ' - Reservasi Online')
 
 @section('content')
 @php
     $selectedDateCarbon = \Carbon\Carbon::parse($tanggalDipilih, 'Asia/Jakarta')->startOfDay();
     $today = \Carbon\Carbon::now('Asia/Jakarta')->startOfDay();
     $todayStr = $today->toDateString();
+    $maxDateStr = $maxBookingDate ?? \App\Models\Jadwal::maxBookingDateWib();
+    $maxDateFormatted = \Carbon\Carbon::parse($maxDateStr, 'Asia/Jakarta')->locale('id')->translatedFormat('d M Y');
 
     // Kelompokkan slot siang (sebelum 18:00) dan malam prime time (>= 18:00)
     $slotsSiang = [];
@@ -63,8 +65,9 @@
         }
     }
     $initialEquipQty = is_array(request('perlengkapan')) ? request('perlengkapan') : [];
-    $initialEquipments = $perlengkapans->map(function ($p) use ($initialEquipQty) {
-        $qty = isset($initialEquipQty[$p->id]) ? max(0, min(20, (int) $initialEquipQty[$p->id])) : 0;
+    $maxEquipQty = 10;
+    $initialEquipments = $perlengkapans->map(function ($p) use ($initialEquipQty, $maxEquipQty) {
+        $qty = isset($initialEquipQty[$p->id]) ? max(0, min($maxEquipQty, (int) $initialEquipQty[$p->id])) : 0;
         return [
             'id' => (string) $p->id,
             'nama' => $p->nama,
@@ -78,9 +81,13 @@
      x-data="{
          selectedSlots: {{ Js::from($initialSelectedSlots) }},
          todayStr: '{{ $todayStr }}',
+         maxDateStr: '{{ $maxDateStr }}',
+         maxEquipQty: {{ $maxEquipQty }},
          selectedDate: '{{ $tanggalDipilih }}',
          formattedDate: '{{ $selectedDateCarbon->translatedFormat('l, d F Y') }}',
          monthYear: '{{ $selectedDateCarbon->translatedFormat('F Y') }}',
+         hasSpecialPrice: {{ !empty($hasSpecialPrice) ? 'true' : 'false' }},
+         specialPriceLabel: {{ Js::from($specialPriceLabel ?? null) }},
          calOpen: false,
          calYear: {{ $selectedDateCarbon->year }},
          calMonth: {{ $selectedDateCarbon->month - 1 }},
@@ -118,11 +125,16 @@
 
          build7Days(targetIso) {
              const maxInitial = this.addDays(this.todayStr, 6);
-             const startIso = targetIso > maxInitial ? targetIso : this.todayStr;
+             let startIso = targetIso > maxInitial ? targetIso : this.todayStr;
+             const maxWindowStart = this.addDays(this.maxDateStr, -6);
+             if (startIso > maxWindowStart) {
+                 startIso = maxWindowStart < this.todayStr ? this.todayStr : maxWindowStart;
+             }
              const tomorrowStr = this.addDays(this.todayStr, 1);
              const list = [];
              for (let i = 0; i < 7; i++) {
                  const iso = this.addDays(startIso, i);
+                 if (iso > this.maxDateStr) break;
                  const [y, m, d] = iso.split('-').map(Number);
                  const dt = new Date(y, m - 1, d);
                  const dayShort = this.dayHeaders[dt.getDay()];
@@ -143,6 +155,11 @@
              return this.calYear > ty || (this.calYear === ty && this.calMonth > (tm - 1));
          },
 
+         get canNextMonth() {
+             const [my, mm] = this.maxDateStr.split('-').map(Number);
+             return this.calYear < my || (this.calYear === my && this.calMonth < (mm - 1));
+         },
+
          prevMonth() {
              if (!this.canPrevMonth) return;
              if (this.calMonth === 0) { this.calMonth = 11; this.calYear--; }
@@ -150,6 +167,7 @@
          },
 
          nextMonth() {
+             if (!this.canNextMonth) return;
              if (this.calMonth === 11) { this.calMonth = 0; this.calYear++; }
              else { this.calMonth++; }
          },
@@ -164,7 +182,7 @@
                  cells.push({
                      day: d,
                      iso,
-                     disabled: iso < this.todayStr,
+                     disabled: iso < this.todayStr || iso > this.maxDateStr,
                      isToday: iso === this.todayStr,
                      isSelected: iso === this.selectedDate,
                  });
@@ -173,7 +191,7 @@
          },
 
          pickCalendarDate(iso) {
-             if (iso < this.todayStr) return;
+             if (iso < this.todayStr || iso > this.maxDateStr) return;
              const [y, m] = iso.split('-').map(Number);
              this.calYear = y;
              this.calMonth = m - 1;
@@ -202,6 +220,10 @@
          },
 
          async changeDate(newDate) {
+             if (newDate < this.todayStr || newDate > this.maxDateStr) {
+                 this.showAlert('Pemesanan lapangan hanya tersedia maksimal 30 hari ke depan.', 'Batas Tanggal Booking');
+                 return;
+             }
              if (this.selectedDate === newDate) return;
              this.selectedDate = newDate;
              this.selectedSlots = []; // reset pilihan slot saat tanggal berganti
@@ -246,6 +268,8 @@
                  this.monthYear = cached.monthYear;
                  this.baseRate = cached.baseRate;
                  this.primeRate = cached.primeRate;
+                 this.hasSpecialPrice = Boolean(cached.hasSpecialPrice);
+                 this.specialPriceLabel = cached.specialPriceLabel || null;
                  return;
              }
 
@@ -271,6 +295,8 @@
                      this.monthYear = data.monthYear;
                      this.baseRate = data.baseRate;
                      this.primeRate = data.primeRate;
+                     this.hasSpecialPrice = Boolean(data.hasSpecialPrice);
+                     this.specialPriceLabel = data.specialPriceLabel || null;
 
                      // Simpan ke cache agar saat diklik ulang instan 0 milidetik
                      this.slotsCache[newDate] = data;
@@ -392,9 +418,13 @@
 
          changeQty(eqId, delta) {
              const item = this.equipments.find(e => e.id === eqId);
-             if (item) {
-                 item.qty = Math.max(0, item.qty + delta);
+             if (!item) return;
+             const next = item.qty + delta;
+             if (next > this.maxEquipQty) {
+                 this.showAlert('Jumlah maksimal penyewaan setiap perlengkapan adalah ' + this.maxEquipQty + ' unit per sesi.', 'Batas Jumlah Perlengkapan');
+                 return;
              }
+             item.qty = Math.max(0, Math.min(this.maxEquipQty, next));
          },
 
          formatRp(val) {
@@ -428,11 +458,11 @@
             <span class="text-gray-900 font-bold truncate">{{ $lapangan->nama }}</span>
         </nav>
 
-        {{-- Flash Error Message (jika diarahkan karena jam lewat) --}}
-        @if (session('error'))
+        {{-- Flash Error Message (jika diarahkan karena jam lewat / batas tanggal) --}}
+        @if (session('error') || !empty($dateHorizonWarning))
             <div class="mb-4 sm:mb-6 p-3.5 sm:p-4 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm flex items-center gap-2.5 sm:gap-3 shadow-xs">
                 <x-lucide-clock class="w-5 h-5 text-amber-600 shrink-0" />
-                <span class="font-semibold">{{ session('error') }}</span>
+                <span class="font-semibold">{{ session('error') ?: $dateHorizonWarning }}</span>
             </div>
         @endif
 
@@ -554,8 +584,10 @@
                                 <span class="text-xs font-extrabold text-[#0b1c30]" x-text="monthNames[calMonth] + ' ' + calYear"></span>
                                 <button type="button"
                                         @click="nextMonth()"
+                                        :disabled="!canNextMonth"
                                         aria-label="Bulan berikutnya"
-                                        class="h-7 w-7 inline-flex items-center justify-center rounded-lg border border-gray-200 text-[#1a146b] hover:bg-[#f4f7ff] transition cursor-pointer">
+                                        class="h-7 w-7 inline-flex items-center justify-center rounded-lg border border-gray-200 text-[#1a146b] transition"
+                                        :class="canNextMonth ? 'hover:bg-[#f4f7ff] cursor-pointer' : 'opacity-30 cursor-not-allowed'">
                                     <x-lucide-chevron-right class="w-4 h-4" />
                                 </button>
                             </div>
@@ -588,6 +620,10 @@
                                     </div>
                                 </template>
                             </div>
+
+                            <p class="mt-2.5 pt-2 border-t border-gray-100 text-[10px] font-medium text-gray-500 text-center">
+                                Booking tersedia maks. 30 hari ke depan (s.d. {{ $maxDateFormatted }}).
+                            </p>
                         </div>
                     </div>
 
@@ -615,6 +651,21 @@
 
                 {{-- Grouping Sesi Jam Booking --}}
                 <div class="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-8 shadow-xs border border-gray-100 flex flex-col gap-5 sm:gap-6 relative">
+                    {{-- Banner Tarif Khusus / Tanggal Merah (jika aktif di tanggal ini) --}}
+                    <div x-show="!isLoadingSlots && hasSpecialPrice"
+                         x-cloak
+                         class="flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 sm:px-4 sm:py-3 text-amber-900">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <x-lucide-tag class="w-4 h-4 text-amber-700 shrink-0" />
+                            <div class="min-w-0">
+                                <p class="text-xs font-extrabold text-amber-950 truncate" x-text="specialPriceLabel || 'Tarif Khusus Tanggal Merah'"></p>
+                                <p class="text-[11px] text-amber-800">Tarif khusus berlaku pada slot bertanda di bawah untuk <span class="font-semibold" x-text="formattedDate"></span>.</p>
+                            </div>
+                        </div>
+                        <span class="shrink-0 rounded-full bg-amber-200/80 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-950">
+                            Tarif Khusus
+                        </span>
+                    </div>
                     {{-- GitHub-style Shimmer Skeleton Grid saat memuat slot tanggal baru --}}
                     <template x-if="isLoadingSlots">
                         <div class="space-y-5">
@@ -825,9 +876,12 @@
                                         @endif
                                     </div>
                                     <div class="min-w-0">
-                                        <h4 class="text-xs font-bold text-[#0b1c30] truncate">{{ $p->nama }}</h4>
+                                        <h4 class="text-xs font-bold text-[#0b1c30] leading-snug">{{ $p->nama }}</h4>
+                                        @if (!empty($p->deskripsi))
+                                            <p class="text-[10px] text-gray-500 mt-0.5 line-clamp-2 leading-snug">{{ $p->deskripsi }}</p>
+                                        @endif
                                         <p class="text-[11px] text-[#416900] font-extrabold mt-0.5">
-                                            Rp{{ number_format((float)$p->harga, 0, ',', '.') }} <span class="text-gray-600 font-normal">/sesi</span>
+                                            Rp{{ number_format((float)$p->harga, 0, ',', '.') }} <span class="text-gray-600 font-normal">/sesi &middot; maks. {{ $maxEquipQty }}</span>
                                         </p>
                                     </div>
                                 </div>
@@ -837,14 +891,20 @@
                                      x-data="{ item: equipments.find(e => e.id === '{{ $p->id }}') }">
                                     <button type="button"
                                             @click="changeQty('{{ $p->id }}', -1)"
-                                            class="w-7 h-7 rounded-lg bg-white hover:bg-gray-100 text-[#0b1c30] flex items-center justify-center font-bold text-sm shadow-xs transition">
+                                            :disabled="!item || item.qty <= 0"
+                                            :class="(!item || item.qty <= 0) ? 'opacity-40 cursor-not-allowed' : 'hover:bg-gray-100 cursor-pointer'"
+                                            aria-label="Kurangi jumlah {{ $p->nama }}"
+                                            class="w-7 h-7 rounded-lg bg-white text-[#0b1c30] flex items-center justify-center font-bold text-sm shadow-xs transition">
                                         –
                                     </button>
                                     <span class="w-6 text-center text-xs font-headline font-black text-[#1a146b]"
                                           x-text="item ? item.qty : 0">0</span>
                                     <button type="button"
                                             @click="changeQty('{{ $p->id }}', 1)"
-                                            class="w-7 h-7 rounded-lg bg-[#1a146b] hover:bg-[#2b248a] text-white flex items-center justify-center font-bold text-sm shadow-xs transition">
+                                            :disabled="item && item.qty >= maxEquipQty"
+                                            :class="(item && item.qty >= maxEquipQty) ? 'opacity-40 cursor-not-allowed' : 'hover:bg-[#2b248a] cursor-pointer'"
+                                            aria-label="Tambah jumlah {{ $p->nama }}"
+                                            class="w-7 h-7 rounded-lg bg-[#1a146b] text-white flex items-center justify-center font-bold text-sm shadow-xs transition">
                                         +
                                     </button>
                                 </div>
@@ -993,7 +1053,7 @@
                                 <div class="border-t border-gray-100 my-1"></div>
 
                                 <div class="flex items-center justify-between text-sm font-headline">
-                                    <span class="font-bold text-gray-900" x-text="paymentScheme === 'dp' ? 'DP yang Harus Dibayar:' : 'Total Pembayaran:'"></span>
+                                    <span class="font-bold text-gray-900" x-text="paymentScheme === 'dp' ? 'Estimasi DP (50%):' : 'Estimasi Tagihan Penuh:'"></span>
                                     <span class="font-black text-lg text-[#1a146b]" x-text="formatRp(payableAmount)"></span>
                                 </div>
                                 <template x-if="paymentScheme === 'dp'">
@@ -1024,7 +1084,7 @@
                                     <label class="p-3 rounded-2xl border transition cursor-pointer flex flex-col justify-between"
                                            :class="paymentScheme === 'full' ? 'border-[#1a146b] bg-indigo-50/50 ring-1 ring-[#1a146b]' : 'border-gray-200 bg-white hover:bg-gray-50'">
                                         <div class="flex items-center justify-between">
-                                            <span class="text-[11px] font-bold text-gray-900">Lunas 100%</span>
+                                            <span class="text-[11px] font-bold text-gray-900">Bayar Penuh 100%</span>
                                             <input type="radio" name="scheme" value="full" x-model="paymentScheme" class="text-[#1a146b] focus:ring-[#1a146b]">
                                         </div>
                                         <span class="text-sm font-headline font-black text-[#1a146b] mt-1" x-text="formatRp(grandTotal)"></span>
@@ -1036,7 +1096,9 @@
                     </template>
 
                     {{-- Checkout Submit Form (Desktop) --}}
-                    <form method="GET" action="{{ route('checkout.index', ['lapangan_id' => $lapangan->id]) }}" class="pt-1">
+                    <form method="GET"
+                          action="{{ route('checkout.index', ['lapangan_id' => $lapangan->id]) }}"
+                          class="pt-1">
                         <input type="hidden" name="lapangan_id" value="{{ $lapangan->id }}">
                         <input type="hidden" name="tanggal" :value="selectedDate">
                         <input type="hidden" name="jam_mulai" :value="earliestSlot ? earliestSlot.substring(0, 5) : ''">
@@ -1054,14 +1116,14 @@
                             </div>
                         @endguest
 
-                        {{-- Tombol Besar Berwarna Biru dengan Teks Pesan Sekarang! --}}
+                        {{-- Tombol Utama Menuju Ringkasan & Pembayaran --}}
                         <button type="submit"
                                 :disabled="selectedSlots.length === 0"
                                 class="w-full py-4 px-6 rounded-2xl font-headline font-black text-base flex items-center justify-center gap-2 shadow-lg transition-all active:scale-[0.99] cursor-pointer"
                                 :class="selectedSlots.length > 0
                                     ? 'bg-[#1a146b] hover:bg-[#130d52] text-white shadow-indigo-950/20'
                                     : 'bg-gray-200 text-gray-400 cursor-not-allowed'">
-                            <span x-text="selectedSlots.length === 0 ? 'Pesan Sekarang!' : ('Bayar ' + (paymentScheme === 'dp' ? 'DP ' : 'Lunas ') + formatRp(payableAmount))">Pesan Sekarang!</span>
+                            <span x-text="selectedSlots.length === 0 ? 'Pilih Slot Dahulu' : ('Lanjut ke Checkout (' + formatRp(payableAmount) + ')')">Pilih Slot Dahulu</span>
                             <x-lucide-arrow-right class="w-5 h-5 shrink-0" />
                         </button>
                     </form>
@@ -1145,7 +1207,7 @@
                         <label class="p-2.5 rounded-xl border transition cursor-pointer flex items-center justify-between gap-1.5"
                                :class="paymentScheme === 'full' ? 'border-[#1a146b] bg-[#eff4ff] ring-1 ring-[#1a146b]' : 'border-gray-200 bg-white'">
                             <div class="min-w-0">
-                                <p class="text-[11px] font-extrabold text-[#0b1c30]">Lunas 100%</p>
+                                <p class="text-[11px] font-extrabold text-[#0b1c30]">Bayar Penuh 100%</p>
                                 <p class="text-[10px] font-bold text-[#1a146b]" x-text="formatRp(grandTotal)"></p>
                             </div>
                             <input type="radio" name="mobile_scheme" value="full" x-model="paymentScheme" class="w-3.5 h-3.5 text-[#1a146b] focus:ring-[#1a146b]">
@@ -1179,7 +1241,7 @@
                                 <div class="flex items-center gap-1.5">
                                     <span class="text-base font-black text-[#1a146b] leading-none" x-text="formatRp(payableAmount)"></span>
                                     <span class="rounded-md bg-[#eff4ff] px-1.5 py-0.5 text-[9px] font-bold text-[#1a146b]"
-                                          x-text="paymentScheme === 'dp' ? 'DP 50%' : 'Lunas'"></span>
+                                          x-text="paymentScheme === 'dp' ? 'DP 50%' : 'Bayar Penuh'"></span>
                                 </div>
                                 <p class="text-[10px] font-semibold text-gray-600 mt-1 truncate"
                                    x-text="selectedSlots.length + ' Jam · ' + groupedSlotIntervals.map(i => i.start + '-' + i.end).join(', ') + ' WIB'"></p>
@@ -1191,7 +1253,9 @@
                 </div>
 
                 {{-- Kanan: Tombol Lanjut --}}
-                <form method="GET" action="{{ route('checkout.index', ['lapangan_id' => $lapangan->id]) }}" class="shrink-0">
+                <form method="GET"
+                      action="{{ route('checkout.index', ['lapangan_id' => $lapangan->id]) }}"
+                      class="shrink-0">
                     <input type="hidden" name="lapangan_id" value="{{ $lapangan->id }}">
                     <input type="hidden" name="tanggal" :value="selectedDate">
                     <input type="hidden" name="jam_mulai" :value="earliestSlot ? earliestSlot.substring(0, 5) : ''">

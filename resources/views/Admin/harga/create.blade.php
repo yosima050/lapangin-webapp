@@ -115,16 +115,21 @@
                 </div>
 
                 <div>
-                    <label for="harga" class="block text-xs font-bold uppercase tracking-wider text-[#0b1c30]">
-                        Tarif Harga (Rp) <span class="text-rose-600">*</span>
+                    <label for="harga" class="block text-xs font-bold uppercase tracking-wider text-[#0b1c30] mb-2">
+                        Tarif Harga per Jam (Rp) <span class="text-rose-600">*</span>
                     </label>
-                    <div class="mt-2 relative">
-                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-sm font-bold text-[#474651]">Rp</span>
-                        <input type="number" name="harga" id="harga" value="{{ old('harga') }}" min="0" required
-                               placeholder="150000"
-                               class="w-full pl-11 pr-4 py-3 rounded-xl border border-[#dce9ff] bg-[#eff4ff] text-sm font-bold text-[#0b1c30] focus:bg-white focus:border-[#1a146b] focus:ring-2 focus:ring-[#acf847] outline-none transition @error('harga') border-rose-500 @enderror">
-                    </div>
-                    <p class="text-xs text-[#474651] mt-1">Nilai tarif minimal 0 (tidak boleh negatif).</p>
+                    <x-admin.rupiah-input
+                        id="harga"
+                        name="harga"
+                        :value="old('harga')"
+                        placeholder="150.000"
+                        suffix="/jam"
+                        size="md"
+                        variant="tint"
+                        :required="true"
+                        :has-error="$errors->has('harga')"
+                    />
+                    <p class="text-xs text-[#474651] mt-1">Masukkan bilangan bulat positif (misal: 150.000).</p>
                     @error('harga')
                         <p class="text-xs text-rose-600 mt-1 font-medium">{{ $message }}</p>
                     @enderror

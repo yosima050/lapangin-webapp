@@ -1,6 +1,6 @@
 @extends('layouts.pelanggan')
 
-@section('title', 'Reschedule Jadwal - ' . ($lapangan->nama ?? 'Lapangan') . ' - LapangIn')
+@section('title', 'Reschedule Jadwal - ' . ($lapangan->nama ?? 'Lapangan'))
 
 @section('content')
 <div class="space-y-6" style="font-family: 'Plus Jakarta Sans', sans-serif;">

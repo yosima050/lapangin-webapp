@@ -158,13 +158,20 @@ class JadwalService
     ): array {
         $isWeekend = in_array($baseDate->dayOfWeek, [0, 6], true);
 
-        // Cek master harga tanggal khusus (jika ada)
+        // Cek master harga tanggal khusus (jika ada) — baca raw YYYY-MM-DD agar kebal pergeseran timezone
         $hargaMasterKhusus = $lapangan->hargaMasters
             ->filter(function ($hm) use ($normalizedTanggal) {
-                if (! $hm->tanggal_khusus) {
+                $rawTanggal = $hm->getRawOriginal('tanggal_khusus');
+                if (empty($rawTanggal) && empty($hm->tanggal_khusus)) {
                     return false;
                 }
-                $tglStr = is_string($hm->tanggal_khusus) ? substr($hm->tanggal_khusus, 0, 10) : $hm->tanggal_khusus->toDateString();
+                if (is_string($rawTanggal) && preg_match('/^\d{4}-\d{2}-\d{2}/', $rawTanggal)) {
+                    $tglStr = substr($rawTanggal, 0, 10);
+                } elseif ($hm->tanggal_khusus instanceof Carbon) {
+                    $tglStr = $hm->tanggal_khusus->copy()->timezone('Asia/Jakarta')->toDateString();
+                } else {
+                    $tglStr = substr((string) $hm->tanggal_khusus, 0, 10);
+                }
 
                 return $tglStr === $normalizedTanggal;
             });
@@ -238,7 +245,7 @@ class JadwalService
             $customPrice = $hargaKhususAktif->first(function (HargaKhusus $hk) use ($baseDate, $slotMulai, $slotSelesai): bool {
                 $hkMulai = $baseDate->copy()->setTimeFromTimeString(substr($hk->jam_mulai, 0, 5));
                 $hkSelesaiStr = substr($hk->jam_selesai, 0, 5);
-                $hkSelesai = in_array($hkSelesaiStr, ['24:00', '00:00'], true)
+                $hkSelesai = in_array($hkSelesaiStr, ['24:00', '00:00', '23:59'], true)
                     ? $baseDate->copy()->addDay()->startOfDay()
                     : $baseDate->copy()->setTimeFromTimeString($hkSelesaiStr);
 
@@ -258,7 +265,7 @@ class JadwalService
                     $matchesEnd = true;
                     if (! empty($hm->jam_selesai)) {
                         $hmSelesaiStr = substr($hm->jam_selesai, 0, 5);
-                        $hmSelesai = in_array($hmSelesaiStr, ['24:00', '00:00'], true)
+                        $hmSelesai = in_array($hmSelesaiStr, ['24:00', '00:00', '23:59'], true)
                             ? $baseDate->copy()->addDay()->startOfDay()
                             : $baseDate->copy()->setTimeFromTimeString($hmSelesaiStr);
                         $matchesEnd = $slotSelesai->lte($hmSelesai);
@@ -271,11 +278,11 @@ class JadwalService
             if ($customPrice !== null) {
                 $slotHarga = (float) $customPrice->harga;
                 $isHargaKhusus = true;
-                $keteranganHarga = $customPrice->keterangan ?: 'Harga Khusus';
+                $keteranganHarga = $customPrice->keterangan ?: 'Tarif Khusus Tanggal Merah';
             } elseif ($masterKhusus !== null) {
                 $slotHarga = (float) $masterKhusus->harga;
                 $isHargaKhusus = true;
-                $keteranganHarga = 'Tarif Khusus Tanggal';
+                $keteranganHarga = 'Tarif Khusus Tanggal Merah';
             } else {
                 // Prioritas 3: Cari master tarif reguler (weekday/weekend) yang mencakup jam ini
                 $regularMaster = $lapangan->hargaMasters
@@ -327,6 +334,8 @@ class JadwalService
             ];
         }
 
+        $firstSpecialSlot = collect($slots)->first(fn ($s) => ! empty($s['is_harga_khusus']));
+
         return [
             'lapangan_id' => $lapangan->id,
             'lapangan_nama' => $lapangan->nama,
@@ -337,7 +346,8 @@ class JadwalService
                 'jam_tutup' => $jamTutup->format('H:i'),
             ],
             'slots' => $slots,
-            'has_harga_khusus' => $hargaKhususAktif->isNotEmpty() || $hargaMasterKhusus->isNotEmpty(),
+            'has_harga_khusus' => $firstSpecialSlot !== null,
+            'special_price_label' => $firstSpecialSlot['keterangan_harga'] ?? null,
             'harga_termurah' => count($slots) > 0 ? collect($slots)->min('harga') : $defaultBaseRate,
             'base_rate' => $defaultBaseRate,
             'prime_rate' => $defaultPrimeRate,

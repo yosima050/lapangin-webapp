@@ -21,7 +21,12 @@ class HargaMasterController extends Controller
         }
 
         if ($request->filled('jenis_hari')) {
-            $query->where('jenis_hari', $request->query('jenis_hari'));
+            $jenisHari = (string) $request->query('jenis_hari');
+            if ($jenisHari === 'tanggal_merah') {
+                $query->whereNotNull('tanggal_khusus');
+            } elseif (in_array($jenisHari, ['weekday', 'weekend'], true)) {
+                $query->whereNull('tanggal_khusus')->where('jenis_hari', $jenisHari);
+            }
         }
 
         $hargaMasters = $query->paginate(15)->withQueryString();

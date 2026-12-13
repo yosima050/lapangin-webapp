@@ -183,11 +183,14 @@
                             <label for="harga_weekday" class="block font-bold text-[#0b1c30] text-[11px] mb-1">
                                 <span x-text="primaryRangeLabel">Tarif Reguler ({{ substr($lapangan->jam_buka, 0, 5) }} – 18:00)</span>
                             </label>
-                            <div class="relative">
-                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-xs font-bold text-[#474651]">Rp</span>
-                                <input type="number" name="harga_weekday" id="harga_weekday" value="{{ old('harga_weekday', (int)$hargaWeekdayPagi) }}" min="0"
-                                       class="w-full pl-11 pr-4 py-2.5 rounded-xl bg-white border border-[#dce9ff] text-xs font-bold text-[#0b1c30] focus:ring-2 focus:ring-[#acf847] outline-none transition @error('harga_weekday') border-[#ba1a1a] @enderror">
-                            </div>
+                            <x-admin.rupiah-input
+                                id="harga_weekday"
+                                name="harga_weekday"
+                                :value="old('harga_weekday', (int) $hargaWeekdayPagi)"
+                                placeholder="150.000"
+                                suffix="/jam"
+                                :has-error="$errors->has('harga_weekday')"
+                            />
                             @error('harga_weekday')
                                 <p class="text-xs text-[#ba1a1a] mt-1 font-medium">{{ $message }}</p>
                             @enderror
@@ -197,12 +200,15 @@
                             <label for="harga_weekday_malam" class="block font-bold text-[#0b1c30] text-[11px] mb-1">
                                 <span x-text="nightRangeLabel">Tarif Malam (18:00 – {{ substr($lapangan->jam_tutup, 0, 5) }})</span> <span class="text-[10px] text-[#474651] font-normal">(Opsional)</span>
                             </label>
-                            <div class="relative">
-                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-xs font-bold text-[#474651]">Rp</span>
-                                <input type="number" name="harga_weekday_malam" id="harga_weekday_malam" value="{{ old('harga_weekday_malam', $hargaWeekdayMalam ? (int)$hargaWeekdayMalam : '') }}" min="0" :disabled="!canSplitNight"
-                                       placeholder="Kosongkan jika sama dengan tarif sesi sebelumnya"
-                                       class="w-full pl-11 pr-4 py-2.5 rounded-xl bg-white border border-[#dce9ff] text-xs font-bold text-[#0b1c30] focus:ring-2 focus:ring-[#acf847] outline-none transition @error('harga_weekday_malam') border-[#ba1a1a] @enderror">
-                            </div>
+                            <x-admin.rupiah-input
+                                id="harga_weekday_malam"
+                                name="harga_weekday_malam"
+                                :value="old('harga_weekday_malam', $hargaWeekdayMalam ? (int) $hargaWeekdayMalam : '')"
+                                placeholder="Kosongkan jika sama"
+                                suffix="/jam"
+                                disabled-expr="!canSplitNight"
+                                :has-error="$errors->has('harga_weekday_malam')"
+                            />
                             @error('harga_weekday_malam')
                                 <p class="text-xs text-[#ba1a1a] mt-1 font-medium">{{ $message }}</p>
                             @enderror
@@ -225,11 +231,14 @@
                             <label for="harga_weekend" class="block font-bold text-[#0b1c30] text-[11px] mb-1">
                                 <span x-text="primaryRangeLabel">Tarif Reguler ({{ substr($lapangan->jam_buka, 0, 5) }} – 18:00)</span>
                             </label>
-                            <div class="relative">
-                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-xs font-bold text-[#474651]">Rp</span>
-                                <input type="number" name="harga_weekend" id="harga_weekend" value="{{ old('harga_weekend', (int)$hargaWeekendPagi) }}" min="0"
-                                       class="w-full pl-11 pr-4 py-2.5 rounded-xl bg-white border border-[#dce9ff] text-xs font-bold text-[#0b1c30] focus:ring-2 focus:ring-[#acf847] outline-none transition @error('harga_weekend') border-[#ba1a1a] @enderror">
-                            </div>
+                            <x-admin.rupiah-input
+                                id="harga_weekend"
+                                name="harga_weekend"
+                                :value="old('harga_weekend', (int) $hargaWeekendPagi)"
+                                placeholder="175.000"
+                                suffix="/jam"
+                                :has-error="$errors->has('harga_weekend')"
+                            />
                             @error('harga_weekend')
                                 <p class="text-xs text-[#ba1a1a] mt-1 font-medium">{{ $message }}</p>
                             @enderror
@@ -239,12 +248,15 @@
                             <label for="harga_weekend_malam" class="block font-bold text-[#0b1c30] text-[11px] mb-1">
                                 <span x-text="nightRangeLabel">Tarif Malam (18:00 – {{ substr($lapangan->jam_tutup, 0, 5) }})</span> <span class="text-[10px] text-[#474651] font-normal">(Opsional)</span>
                             </label>
-                            <div class="relative">
-                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-xs font-bold text-[#474651]">Rp</span>
-                                <input type="number" name="harga_weekend_malam" id="harga_weekend_malam" value="{{ old('harga_weekend_malam', $hargaWeekendMalam ? (int)$hargaWeekendMalam : '') }}" min="0" :disabled="!canSplitNight"
-                                       placeholder="Kosongkan jika sama dengan tarif sesi sebelumnya"
-                                       class="w-full pl-11 pr-4 py-2.5 rounded-xl bg-white border border-[#dce9ff] text-xs font-bold text-[#0b1c30] focus:ring-2 focus:ring-[#acf847] outline-none transition @error('harga_weekend_malam') border-[#ba1a1a] @enderror">
-                            </div>
+                            <x-admin.rupiah-input
+                                id="harga_weekend_malam"
+                                name="harga_weekend_malam"
+                                :value="old('harga_weekend_malam', $hargaWeekendMalam ? (int) $hargaWeekendMalam : '')"
+                                placeholder="Kosongkan jika sama"
+                                suffix="/jam"
+                                disabled-expr="!canSplitNight"
+                                :has-error="$errors->has('harga_weekend_malam')"
+                            />
                             @error('harga_weekend_malam')
                                 <p class="text-xs text-[#ba1a1a] mt-1 font-medium">{{ $message }}</p>
                             @enderror
@@ -285,13 +297,17 @@
                         <label for="harga_tanggal_merah" class="block font-bold text-[#0b1c30] mb-1">
                             Tarif Khusus Per Jam (Rp)
                         </label>
-                        <div class="relative">
-                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-xs font-bold text-[#474651]">Rp</span>
-                            <input type="number" name="harga_tanggal_merah" id="harga_tanggal_merah"
-                                   value="{{ old('harga_tanggal_merah', $hargaKhusus ? (int)$hargaKhusus->harga : '') }}" min="0"
-                                   placeholder="200000"
-                                   class="w-full pl-11 pr-4 py-2.5 rounded-xl border border-[#dce9ff] bg-white text-xs font-bold text-[#0b1c30] focus:ring-2 focus:ring-[#acf847] outline-none transition @error('harga_tanggal_merah') border-[#ba1a1a] @enderror">
-                        </div>
+                        <x-admin.rupiah-input
+                            id="harga_tanggal_merah"
+                            name="harga_tanggal_merah"
+                            :value="old('harga_tanggal_merah', $hargaKhusus ? (int) $hargaKhusus->harga : '')"
+                            placeholder="200.000"
+                            suffix="/jam"
+                            :has-error="$errors->has('harga_tanggal_merah')"
+                        />
+                        @error('harga_tanggal_merah')
+                            <p class="text-xs text-[#ba1a1a] mt-1 font-medium">{{ $message }}</p>
+                        @enderror
                     </div>
                 </div>
             </div>

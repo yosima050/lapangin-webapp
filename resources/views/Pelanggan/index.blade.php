@@ -1,6 +1,6 @@
 @extends('layouts.pelanggan')
 
-@section('title', 'Kelola Profil & Pengaturan Akun - LapangIn')
+@section('title', 'Kelola Profil & Pengaturan Akun')
 
 @section('content')
 <div class="space-y-6" style="font-family: 'Plus Jakarta Sans', sans-serif;">

@@ -160,6 +160,60 @@ class BugfixCheckoutEtiketKasirTest extends TestCase
         $this->assertCount(0, $jadwal->detailSewaPerlengkapans()->get());
     }
 
+    public function test_booking_exceeding_30_days_is_rejected_and_holiday_master_price_applies_to_checkout(): void
+    {
+        $tooFarDate = now('Asia/Jakarta')->addDays(Jadwal::MAX_BOOKING_DAYS_AHEAD + 5)->toDateString();
+
+        // 1. Checkout GET > H+30 diarahkan kembali dengan pesan error
+        $getResp = $this->actingAs($this->pelanggan)->get(route('checkout.index', [
+            'lapangan_id' => $this->lapangan->id,
+            'tanggal' => $tooFarDate,
+            'jam_mulai' => '19:00',
+            'durasi' => 1,
+        ]));
+        $getResp->assertRedirect();
+        $getResp->assertSessionHas('error');
+
+        // 2. Checkout POST pay > H+30 ditolak 422
+        $payResp = $this->actingAs($this->pelanggan)->postJson(route('checkout.pay'), [
+            'lapangan_id' => $this->lapangan->id,
+            'tanggal' => $tooFarDate,
+            'jam_mulai' => '19:00',
+            'durasi' => 1,
+            'tipe_bayar' => 'dp',
+        ]);
+        $payResp->assertStatus(422);
+
+        // 3. Tarif tanggal merah pada HargaMaster.tanggal_khusus juga berlaku di detail & checkout
+        $holidayDate = now('Asia/Jakarta')->addDays(10)->toDateString();
+        HargaMaster::create([
+            'lapangan_id' => $this->lapangan->id,
+            'jenis_hari' => 'weekday',
+            'tanggal_khusus' => $holidayDate,
+            'jam_mulai' => '07:00:00',
+            'jam_selesai' => '23:00:00',
+            'harga' => 10000,
+        ]);
+
+        $showResp = $this->getJson(route('katalog.show', [
+            'id' => $this->lapangan->id,
+            'tanggal' => $holidayDate,
+        ]));
+        $showResp->assertOk();
+        $showResp->assertJsonPath('hasSpecialPrice', true);
+        $this->assertEquals(10000.0, (float) $showResp->json('slotsMalam.0.harga'));
+
+        $checkoutResp = $this->actingAs($this->pelanggan)->get(route('checkout.index', [
+            'lapangan_id' => $this->lapangan->id,
+            'tanggal' => $holidayDate,
+            'jam_mulai' => '19:00',
+            'durasi' => 2,
+            'tipe_bayar' => 'full',
+        ]));
+        $checkoutResp->assertOk();
+        $checkoutResp->assertSee('Rp20.000'); // 2 jam x Rp10.000
+    }
+
     public function test_kasir_checkin_rejects_insufficient_cash_including_added_equipment_and_rolls_back(): void
     {
         $jadwal = Jadwal::create([

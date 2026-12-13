@@ -85,12 +85,30 @@
             @endif
         },
         onManualInput(e) {
-            let v = e.target.value.replace(/[^\d:]/g, '');
-            if (v.length === 2 && !v.includes(':') && (e.inputType || '') !== 'deleteContentBackward') {
+            const raw = String(e.target.value || '').replace(/[^\d:]/g, '');
+            const isPaste = (e.inputType || '') === 'insertFromPaste';
+
+            let v = raw;
+            if (isPaste) {
+                const parsedPaste = this.normalize(raw);
+                if (parsedPaste) {
+                    this.syncValue(parsedPaste);
+                    e.target.value = parsedPaste;
+                    return;
+                }
+            }
+
+            // Cegah titik dua ganda (mis. 24::0)
+            const firstColon = v.indexOf(':');
+            if (firstColon !== -1) {
+                v = v.slice(0, firstColon + 1) + v.slice(firstColon + 1).replace(/:/g, '');
+            } else if (v.length === 2 && (e.inputType || '') !== 'deleteContentBackward') {
                 v = v + ':';
             }
+
             if (v.length > 5) v = v.slice(0, 5);
             this.draft = v;
+            e.target.value = v;
 
             if (/^\d{2}:\d{2}$/.test(v)) {
                 const parsed = this.normalize(v);

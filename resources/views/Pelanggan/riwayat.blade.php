@@ -8,6 +8,7 @@
     $countAktif = 0;
     $countSelesai = 0;
     $countDibatalkan = 0;
+    $bookingItemsData = [];
 
     foreach ($jadwals as $j) {
         $jIsCancelled = $j->isCancelled();
@@ -19,45 +20,64 @@
 
         if ($jIsCancelled) {
             $countDibatalkan++;
+            $tabCat = 'dibatalkan';
         } elseif ($jIsSelesai) {
             $countSelesai++;
+            $tabCat = 'selesai';
         } else {
             $countAktif++;
+            $tabCat = 'aktif';
         }
+
+        $rawKode = (string) ($j->kode_booking ?? $j->id);
+        $displayKode = strlen($rawKode) > 12 ? '#BK-' . strtoupper(substr($rawKode, 0, 8)) : '#BK-' . $rawKode;
+        $namaLap = $j->lapangan?->nama ?? 'Lapangan';
+        $tglHuman = \Carbon\Carbon::parse($jTanggalStr)->translatedFormat('d M Y l F');
+        $searchKeywords = mb_strtolower($rawKode . ' ' . $displayKode . ' ' . $namaLap . ' ' . ($j->lapangan?->kategori ?? '') . ' ' . $jTanggalStr . ' ' . $tglHuman . ' ' . ($j->token_manual ?? ''));
+
+        $bookingItemsData[] = [
+            'id' => (string) $j->id,
+            'category' => $tabCat,
+            'search' => $searchKeywords,
+        ];
     }
+
+    $defaultTab = $countAktif > 0 ? 'aktif' : 'all';
+    $requestedTab = in_array(request('tab'), ['all', 'aktif', 'selesai', 'dibatalkan'], true)
+        ? (string) request('tab')
+        : $defaultTab;
 @endphp
 <div x-data="{
-    activeTab: '{{ $countAktif > 0 ? "aktif" : "all" }}',
-    searchQuery: '',
-    bookingItems: [
-        @foreach ($jadwals as $j)
-            @php
-                $rawKode = (string) ($j->kode_booking ?? $j->id);
-                $displayKode = strlen($rawKode) > 12 ? '#BK-' . strtoupper(substr($rawKode, 0, 8)) : '#BK-' . $rawKode;
-                $namaLap = $j->lapangan?->nama ?? 'Lapangan';
-                $jIsCancelled = $j->isCancelled();
-                $jTanggalStr = $j->tanggal instanceof \Carbon\Carbon ? $j->tanggal->format('Y-m-d') : (string) $j->tanggal;
-                $jJamSelesai = in_array(substr((string)$j->jam_selesai, 0, 5), ['24:00', '00:00'], true) ? '23:59:59' : (string)$j->jam_selesai;
-                $jEndTime = \Carbon\Carbon::parse($jTanggalStr . ' ' . $jJamSelesai);
-                $jIsPast = now()->gt($jEndTime);
-                $jIsSelesai = ! $jIsCancelled && ($j->status === 'selesai' || $jIsPast);
-                $tabCat = $jIsCancelled ? 'dibatalkan' : ($jIsSelesai ? 'selesai' : 'aktif');
-                $searchKeywords = strtolower($rawKode . ' ' . $displayKode . ' ' . $namaLap . ' ' . ($j->lapangan?->kategori ?? ''));
-            @endphp
-            {
-                id: '{{ $j->id }}',
-                category: '{{ $tabCat }}',
-                search: {{ json_encode($searchKeywords) }}
-            },
-        @endforeach
-    ],
-    get visibleCount() {
+    activeTab: @js($requestedTab),
+    searchQuery: @js((string) request('q', '')),
+    bookingItems: @js($bookingItemsData),
+    syncUrl() {
+        const url = new URL(window.location.href);
+        if (this.activeTab && this.activeTab !== 'all') url.searchParams.set('tab', this.activeTab);
+        else url.searchParams.delete('tab');
+        if (this.searchQuery.trim()) url.searchParams.set('q', this.searchQuery.trim());
+        else url.searchParams.delete('q');
+        window.history.replaceState({}, '', url.toString());
+    },
+    matchesSearch(item) {
+        const q = this.searchQuery.toLowerCase().trim();
+        if (!q) return true;
+        return String(item.search || '').includes(q);
+    },
+    matchesCard(id) {
+        const item = this.bookingItems.find(i => i.id === id);
+        if (!item) return false;
+        const matchesTab = (this.activeTab === 'all') || (this.activeTab === item.category);
+        return matchesTab && this.matchesSearch(item);
+    },
+    countByTab(tab) {
         return this.bookingItems.filter(item => {
-            const matchesTab = (this.activeTab === 'all') || (this.activeTab === item.category);
-            if (!matchesTab) return false;
-            if (!this.searchQuery.trim()) return true;
-            return item.search.includes(this.searchQuery.toLowerCase().trim());
+            const matchesTab = (tab === 'all') || (tab === item.category);
+            return matchesTab && this.matchesSearch(item);
         }).length;
+    },
+    get visibleCount() {
+        return this.countByTab(this.activeTab);
     },
     showTicketModal: false,
     activeTicket: null,
@@ -161,32 +181,36 @@
             {{-- Tab Filter Status (1 baris kompak 4 kolom di HP, pill fleksibel di Desktop) --}}
             <div class="grid grid-cols-4 sm:flex sm:flex-wrap items-center gap-1 sm:gap-2 rounded-xl sm:rounded-2xl bg-gray-200/70 sm:bg-gray-200/60 p-1 sm:p-1.5 text-[11px] sm:text-xs font-semibold text-gray-600">
                 <button type="button"
-                        @click="activeTab = 'all'"
+                        @click="activeTab = 'all'; syncUrl()"
                         :class="activeTab === 'all' ? 'bg-[#1a146b] text-white font-bold shadow-sm' : 'text-gray-600 hover:text-gray-900'"
-                        class="inline-flex items-center justify-center rounded-lg sm:rounded-xl px-1.5 py-2 sm:px-4 sm:py-2 whitespace-nowrap transition-all duration-150 active:scale-95 cursor-pointer">
-                    Semua ({{ $countSemua }})
+                        class="inline-flex items-center justify-center gap-1 rounded-lg sm:rounded-xl px-1.5 py-2 sm:px-4 sm:py-2 whitespace-nowrap transition-all duration-150 active:scale-95 cursor-pointer">
+                    <span>Semua</span>
+                    <span>(<span x-text="countByTab('all')">{{ $countSemua }}</span>)</span>
                 </button>
                 <button type="button"
-                        @click="activeTab = 'aktif'"
+                        @click="activeTab = 'aktif'; syncUrl()"
                         :class="activeTab === 'aktif' ? 'bg-[#1a146b] text-white font-bold shadow-sm' : 'text-gray-600 hover:text-gray-900'"
                         class="inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-lg sm:rounded-xl px-1.5 py-2 sm:px-4 sm:py-2 whitespace-nowrap transition-all duration-150 active:scale-95 cursor-pointer">
                     <span>Aktif<span class="hidden sm:inline"> &amp; Mendatang</span></span>
                     <span :class="activeTab === 'aktif' ? 'bg-[#acf847] text-[#1a146b]' : 'bg-gray-300 text-gray-700'"
-                          class="flex h-4 min-w-4 px-1 items-center justify-center rounded-full text-[10px] font-extrabold transition-colors duration-150">
+                          class="flex h-4 min-w-4 px-1 items-center justify-center rounded-full text-[10px] font-extrabold transition-colors duration-150"
+                          x-text="countByTab('aktif')">
                         {{ $countAktif }}
                     </span>
                 </button>
                 <button type="button"
-                        @click="activeTab = 'selesai'"
+                        @click="activeTab = 'selesai'; syncUrl()"
                         :class="activeTab === 'selesai' ? 'bg-[#1a146b] text-white font-bold shadow-sm' : 'text-gray-600 hover:text-gray-900'"
-                        class="inline-flex items-center justify-center rounded-lg sm:rounded-xl px-1.5 py-2 sm:px-4 sm:py-2 whitespace-nowrap transition-all duration-150 active:scale-95 cursor-pointer">
-                    Selesai ({{ $countSelesai }})
+                        class="inline-flex items-center justify-center gap-1 rounded-lg sm:rounded-xl px-1.5 py-2 sm:px-4 sm:py-2 whitespace-nowrap transition-all duration-150 active:scale-95 cursor-pointer">
+                    <span>Selesai</span>
+                    <span>(<span x-text="countByTab('selesai')">{{ $countSelesai }}</span>)</span>
                 </button>
                 <button type="button"
-                        @click="activeTab = 'dibatalkan'"
+                        @click="activeTab = 'dibatalkan'; syncUrl()"
                         :class="activeTab === 'dibatalkan' ? 'bg-[#1a146b] text-white font-bold shadow-sm' : 'text-gray-600 hover:text-gray-900'"
-                        class="inline-flex items-center justify-center rounded-lg sm:rounded-xl px-1.5 py-2 sm:px-4 sm:py-2 whitespace-nowrap transition-all duration-150 active:scale-95 cursor-pointer">
-                    <span class="sm:hidden">Batal</span><span class="hidden sm:inline">Dibatalkan</span>&nbsp;({{ $countDibatalkan }})
+                        class="inline-flex items-center justify-center gap-1 rounded-lg sm:rounded-xl px-1.5 py-2 sm:px-4 sm:py-2 whitespace-nowrap transition-all duration-150 active:scale-95 cursor-pointer">
+                    <span class="sm:hidden">Batal</span><span class="hidden sm:inline">Dibatalkan</span>
+                    <span>(<span x-text="countByTab('dibatalkan')">{{ $countDibatalkan }}</span>)</span>
                 </button>
             </div>
 
@@ -194,7 +218,9 @@
             <div class="relative w-full sm:w-72">
                 <input type="text"
                        x-model="searchQuery"
-                       placeholder="Cari lapangan..."
+                       @input.debounce.150ms="syncUrl()"
+                       aria-label="Cari nama lapangan, kode booking, atau tanggal"
+                       placeholder="Cari lapangan, kode booking..."
                        class="w-full rounded-xl sm:rounded-2xl border border-gray-200 bg-white py-2.5 pl-10 pr-9 text-xs shadow-sm transition focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
                 <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-gray-400">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -203,7 +229,9 @@
                 </div>
                 <button type="button"
                         x-show="searchQuery.trim().length > 0"
-                        @click="searchQuery = ''"
+                        x-cloak
+                        @click="searchQuery = ''; syncUrl()"
+                        aria-label="Hapus pencarian"
                         class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600 cursor-pointer">
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
@@ -283,7 +311,7 @@
             @endphp
 
             <article x-data="{ showModal: false }"
-                     x-show="(activeTab === 'all' || activeTab === '{{ $tabCategory }}') && (!searchQuery.trim() || {{ json_encode($searchKeywords) }}.includes(searchQuery.toLowerCase().trim()))"
+                     x-show="matchesCard(@js((string) $jadwal->id))"
                      x-transition:enter="transition ease-out duration-200"
                      x-transition:enter-start="opacity-0 translate-y-1"
                      x-transition:enter-end="opacity-100 translate-y-0"
@@ -784,7 +812,7 @@
                 <svg class="w-10 h-10 text-[#1a146b] mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                 <h3 class="text-base font-bold text-gray-900">Tidak Ada Jadwal Ditemukan</h3>
                 <p class="mt-1 text-xs text-gray-500">Tidak ada jadwal booking yang sesuai dengan tab filter atau pencarian Anda.</p>
-                <button type="button" @click="activeTab = 'all'; searchQuery = ''" class="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1a146b] text-white text-xs font-bold hover:bg-indigo-900 transition cursor-pointer shadow-xs">
+                <button type="button" @click="activeTab = 'all'; searchQuery = ''; syncUrl()" class="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1a146b] text-white text-xs font-bold hover:bg-indigo-900 transition cursor-pointer shadow-xs">
                     Tampilkan Semua Booking
                 </button>
             </div>

@@ -36,23 +36,31 @@ class CheckoutController extends Controller
 
         Jadwal::autoCancelExpiredPendingBookings();
 
+        $now = Carbon::now('Asia/Jakarta');
+        $todayWib = $now->toDateString();
+        $maxBookingDate = Jadwal::maxBookingDateWib();
+
         $data = $request->validate([
             'lapangan_id' => 'required|uuid|exists:lapangans,id',
-            'tanggal' => 'required|date|after_or_equal:today',
+            'tanggal' => ['required', 'date', 'after_or_equal:' . $todayWib],
             'jam_mulai' => 'required|date_format:H:i',
             'durasi' => 'required|integer|min:1|max:4',
             'tipe_bayar' => 'nullable|string|in:dp,full',
             'perlengkapan' => 'nullable|array',
-            'perlengkapan.*' => 'nullable|integer|min:0|max:20',
+            'perlengkapan.*' => 'nullable|integer|min:0|max:10',
             'sync_perlengkapan' => 'nullable|boolean',
         ]);
 
-        // 2. Validasi slot waktu: jika hari ini, jam mulai tidak boleh sudah lewat dari jam sekarang
-        $now = Carbon::now('Asia/Jakarta');
-        $isToday = $data['tanggal'] === $now->toDateString();
+        // 2. Validasi batas horizon booking (maks. H+30) & slot waktu hari ini
+        if ($data['tanggal'] > $maxBookingDate) {
+            return redirect()->route('katalog.show', ['id' => $data['lapangan_id'], 'tanggal' => $maxBookingDate])
+                ->with('error', 'Pemesanan lapangan hanya dapat dilakukan maksimal ' . Jadwal::MAX_BOOKING_DAYS_AHEAD . ' hari ke depan (s.d. ' . Carbon::parse($maxBookingDate, 'Asia/Jakarta')->locale('id')->translatedFormat('d F Y') . ').');
+        }
+
+        $isToday = $data['tanggal'] === $todayWib;
         $currentTime = $now->format('H:i');
 
-        if ($data['tanggal'] < $now->toDateString() || ($isToday && $data['jam_mulai'] <= $currentTime)) {
+        if ($data['tanggal'] < $todayWib || ($isToday && $data['jam_mulai'] <= $currentTime)) {
             return redirect()->route('katalog.show', ['id' => $data['lapangan_id'], 'tanggal' => $data['tanggal']])
                 ->with('error', 'Jam sewa yang dipilih (' . $data['jam_mulai'] . ' WIB) sudah lewat dari waktu saat ini. Silakan pilih slot jam yang masih tersedia.');
         }
@@ -493,19 +501,31 @@ class CheckoutController extends Controller
 
         $user = Auth::user();
 
-        // 2. Validasi slot waktu: jika hari ini, jam mulai tidak boleh sudah lewat dari jam sekarang
-        if ($request->filled('tanggal') && $request->filled('jam_mulai')) {
-            $now = Carbon::now('Asia/Jakarta');
-            $reqTanggal = $request->input('tanggal');
-            $reqJamMulai = substr((string) $request->input('jam_mulai'), 0, 5);
-            $isToday = $reqTanggal === $now->toDateString();
-            $currentTime = $now->format('H:i');
+        // 2. Validasi batas horizon booking (maks. H+30) & slot waktu hari ini
+        $now = Carbon::now('Asia/Jakarta');
+        $todayWib = $now->toDateString();
+        $maxBookingDate = Jadwal::maxBookingDateWib();
 
-            if ($reqTanggal < $now->toDateString() || ($isToday && $reqJamMulai <= $currentTime)) {
+        if ($request->filled('tanggal')) {
+            $reqTanggal = (string) $request->input('tanggal');
+            if ($reqTanggal > $maxBookingDate) {
                 return response()->json([
                     'status' => 'error',
-                    'message' => 'Jam sewa yang dipilih sudah lewat dari waktu saat ini.',
+                    'message' => 'Pemesanan lapangan hanya dapat dilakukan maksimal ' . Jadwal::MAX_BOOKING_DAYS_AHEAD . ' hari ke depan.',
                 ], 422);
+            }
+
+            if ($request->filled('jam_mulai')) {
+                $reqJamMulai = substr((string) $request->input('jam_mulai'), 0, 5);
+                $isToday = $reqTanggal === $todayWib;
+                $currentTime = $now->format('H:i');
+
+                if ($reqTanggal < $todayWib || ($isToday && $reqJamMulai <= $currentTime)) {
+                    return response()->json([
+                        'status' => 'error',
+                        'message' => 'Jam sewa yang dipilih sudah lewat dari waktu saat ini.',
+                    ], 422);
+                }
             }
         }
 
@@ -661,21 +681,29 @@ class CheckoutController extends Controller
                 ], 422);
             }
 
+            $createdAtPay = Carbon::parse($jadwal->created_at);
+            $sisaDetikPay = max(0, 600 - abs((int) now()->diffInSeconds($createdAtPay, false)));
+
             return response()->json([
                 'status' => 'success',
                 'snap_token' => $snapToken,
                 'order_id' => $transaksi->order_id,
+                'jadwal_id' => $jadwal->id,
+                'sisa_detik' => $sisaDetikPay,
             ]);
         }
 
         $data = $request->validate([
             'lapangan_id' => 'required|uuid|exists:lapangans,id',
-            'tanggal' => 'required|date|after_or_equal:today',
+            'tanggal' => ['required', 'date', 'after_or_equal:' . $todayWib, 'before_or_equal:' . $maxBookingDate],
             'jam_mulai' => 'required|date_format:H:i',
             'durasi' => 'required|integer|min:1|max:4',
             'tipe_bayar' => 'nullable|string|in:dp,full',
             'perlengkapan' => 'nullable|array',
-            'perlengkapan.*' => 'nullable|integer|min:0|max:20',
+            'perlengkapan.*' => 'nullable|integer|min:0|max:10',
+        ], [
+            'tanggal.before_or_equal' => 'Pemesanan lapangan hanya dapat dilakukan maksimal ' . Jadwal::MAX_BOOKING_DAYS_AHEAD . ' hari ke depan.',
+            'perlengkapan.*.max' => 'Jumlah perlengkapan maksimal 10 per sesi pemesanan.',
         ]);
 
         $tipeBayar = $data['tipe_bayar'] ?? $tipeBayar;
@@ -833,10 +861,15 @@ class CheckoutController extends Controller
             ], 422);
         }
 
+        $createdAtPay = Carbon::parse($jadwal->created_at);
+        $sisaDetikPay = max(0, 600 - abs((int) now()->diffInSeconds($createdAtPay, false)));
+
         return response()->json([
             'status' => 'success',
             'snap_token' => $snapToken,
             'order_id' => $transaksi->order_id,
+            'jadwal_id' => $jadwal->id,
+            'sisa_detik' => $sisaDetikPay,
         ]);
     }
 
@@ -970,6 +1003,23 @@ class CheckoutController extends Controller
         $isWeekend = in_array($dayOfWeek, [0, 6], true);
         $jenisHari = $isWeekend ? 'weekend' : 'weekday';
 
+        // Cek master harga bertanggal khusus (baca raw YYYY-MM-DD agar kebal timezone shift)
+        $hargaMasterKhusus = $lapangan->hargaMasters->filter(function ($hm) use ($tanggal) {
+            $rawTanggal = $hm->getRawOriginal('tanggal_khusus');
+            if (empty($rawTanggal) && empty($hm->tanggal_khusus)) {
+                return false;
+            }
+            if (is_string($rawTanggal) && preg_match('/^\d{4}-\d{2}-\d{2}/', $rawTanggal)) {
+                $tglStr = substr($rawTanggal, 0, 10);
+            } elseif ($hm->tanggal_khusus instanceof Carbon) {
+                $tglStr = $hm->tanggal_khusus->copy()->timezone('Asia/Jakarta')->toDateString();
+            } else {
+                $tglStr = substr((string) $hm->tanggal_khusus, 0, 10);
+            }
+
+            return $tglStr === $tanggal;
+        });
+
         $totalHarga = 0;
         $hourlyRates = [];
 
@@ -977,7 +1027,7 @@ class CheckoutController extends Controller
             $slotStart = $mulai->copy()->addHours($i);
             $slotEnd = $slotStart->copy()->addHour();
 
-            // Cek harga khusus tanggal ini yang mencakup jam ini
+            // Prioritas 1: Cek harga khusus aktif dari tabel harga_khusus
             $customPrice = $hargaKhususAktif->first(
                 function ($hk) use ($baseDate, $slotStart, $slotEnd) {
                     $hkMulai = $baseDate->copy()->setTimeFromTimeString(
@@ -985,7 +1035,7 @@ class CheckoutController extends Controller
                     );
 
                     $hkSelesaiStr = substr($hk->jam_selesai, 0, 5);
-                    $hkSelesai = in_array($hkSelesaiStr, ['24:00', '00:00'], true)
+                    $hkSelesai = in_array($hkSelesaiStr, ['24:00', '00:00', '23:59'], true)
                         ? $baseDate->copy()->addDay()->startOfDay()
                         : $baseDate->copy()->setTimeFromTimeString($hkSelesaiStr);
 
@@ -994,11 +1044,37 @@ class CheckoutController extends Controller
                 }
             );
 
+            // Prioritas 2: Cek master tarif tanggal khusus (harga_masters.tanggal_khusus)
+            $masterKhusus = null;
+            if (! $customPrice && $hargaMasterKhusus->isNotEmpty()) {
+                $masterKhusus = $hargaMasterKhusus->first(
+                    function ($hm) use ($baseDate, $slotStart, $slotEnd) {
+                        $matchesStart = true;
+                        if (! empty($hm->jam_mulai)) {
+                            $hmMulai = $baseDate->copy()->setTimeFromTimeString(substr($hm->jam_mulai, 0, 5));
+                            $matchesStart = $slotStart->gte($hmMulai);
+                        }
+
+                        $matchesEnd = true;
+                        if (! empty($hm->jam_selesai)) {
+                            $hmSelesaiStr = substr($hm->jam_selesai, 0, 5);
+                            $hmSelesai = in_array($hmSelesaiStr, ['24:00', '00:00', '23:59'], true)
+                                ? $baseDate->copy()->addDay()->startOfDay()
+                                : $baseDate->copy()->setTimeFromTimeString($hmSelesaiStr);
+                            $matchesEnd = $slotEnd->lte($hmSelesai);
+                        }
+
+                        return $matchesStart && $matchesEnd;
+                    }
+                );
+            }
+
             if ($customPrice) {
-                // Prioritas pertama: harga khusus dari tabel harga_khusus.
                 $rate = (float) $customPrice->harga;
+            } elseif ($masterKhusus) {
+                $rate = (float) $masterKhusus->harga;
             } else {
-                // Prioritas kedua: harga master weekday/weekend.
+                // Prioritas 3: harga master reguler weekday/weekend.
                 $defaultPrice = $lapangan->hargaMasters
                     ->filter(function ($hm) use ($jenisHari) {
                         return $hm->tanggal_khusus === null && $hm->jenis_hari === $jenisHari;
@@ -1018,7 +1094,7 @@ class CheckoutController extends Controller
                         $matchesEnd = true;
                         if (! empty($hm->jam_selesai)) {
                             $hmSelesaiStr = substr($hm->jam_selesai, 0, 5);
-                            $hmSelesai = in_array($hmSelesaiStr, ['24:00', '00:00'], true)
+                            $hmSelesai = in_array($hmSelesaiStr, ['24:00', '00:00', '23:59'], true)
                                 ? $baseDate->copy()->addDay()->startOfDay()
                                 : $baseDate->copy()->setTimeFromTimeString($hmSelesaiStr);
                             $matchesEnd = $slotEnd->lte($hmSelesai);
@@ -1066,7 +1142,7 @@ class CheckoutController extends Controller
     protected function resolveSelectedPerlengkapans(string $lapanganId, array $rawPerlengkapan): array
     {
         $qtyMap = collect($rawPerlengkapan)
-            ->map(fn ($qty) => max(0, min(20, (int) ($qty ?? 0))))
+            ->map(fn ($qty) => max(0, min(10, (int) ($qty ?? 0))))
             ->filter(fn ($qty) => $qty > 0);
 
         if ($qtyMap->isEmpty()) {

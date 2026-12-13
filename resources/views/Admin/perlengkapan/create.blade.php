@@ -39,20 +39,24 @@
               method="POST"
               enctype="multipart/form-data"
               class="space-y-5"
-              x-data="{ submitting: false }"
+              x-data="{ submitting: false, namaLen: {{ mb_strlen((string) old('nama', '')) }} }"
               @submit="submitting = true">
             @csrf
 
             <div>
-                <label for="nama" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#0b1c30]">
-                    Nama Perlengkapan <span class="text-rose-600">*</span>
-                </label>
+                <div class="flex items-center justify-between mb-1.5">
+                    <label for="nama" class="block text-xs font-bold uppercase tracking-wider text-[#0b1c30]">
+                        Nama Perlengkapan <span class="text-rose-600">*</span>
+                    </label>
+                    <span class="text-[11px] font-semibold text-[#474651]" x-text="namaLen + '/100'">0/100</span>
+                </div>
                 <input
                     type="text"
                     id="nama"
                     name="nama"
                     value="{{ old('nama') }}"
                     maxlength="100"
+                    @input="namaLen = $event.target.value.length"
                     placeholder="Contoh: Rompi Tim Futsal / Bola FIFA / Raket Badminton"
                     required
                     class="w-full rounded-xl border border-[#dce9ff] bg-[#eff4ff] px-4 py-3 text-sm font-medium text-[#0b1c30] focus:bg-white focus:border-[#1a146b] focus:ring-2 focus:ring-[#acf847] outline-none transition"
@@ -76,20 +80,17 @@
                 <label for="harga" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#0b1c30]">
                     Harga Sewa per Sesi (Rp) <span class="text-rose-600">*</span>
                 </label>
-                <div class="relative">
-                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-sm font-bold text-[#474651]">Rp</span>
-                    <input
-                        type="number"
-                        id="harga"
-                        name="harga"
-                        value="{{ old('harga') }}"
-                        min="0"
-                        step="0.01"
-                        placeholder="Contoh: 15000"
-                        required
-                        class="w-full rounded-xl border border-[#dce9ff] bg-[#eff4ff] pl-11 pr-4 py-3 text-sm font-bold text-[#0b1c30] focus:bg-white focus:border-[#1a146b] focus:ring-2 focus:ring-[#acf847] outline-none transition"
-                    >
-                </div>
+                <x-admin.rupiah-input
+                    id="harga"
+                    name="harga"
+                    :value="old('harga')"
+                    placeholder="15.000"
+                    suffix="/sesi"
+                    size="md"
+                    variant="tint"
+                    :required="true"
+                    :has-error="$errors->has('harga')"
+                />
             </div>
 
             {{-- Pemilihan Lapangan untuk Add-On --}}

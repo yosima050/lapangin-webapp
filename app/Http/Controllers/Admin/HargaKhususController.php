@@ -80,9 +80,9 @@ class HargaKhususController extends Controller
             'lapangan_id' => ['required', 'uuid', 'exists:lapangans,id'],
             'jam_mulai' => ['required', 'date_format:H:i'],
             'jam_selesai' => ['required', 'date_format:H:i', 'after:jam_mulai'],
-            'harga' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
+            'harga' => ['required', 'integer', 'min:1', 'max:9999999999'],
             'keterangan' => ['nullable', 'string', 'max:150'],
-        ]);
+        ], $this->validationMessages());
         $validated['is_active'] = $request->boolean('is_active', true);
 
         // Cek bentrok di semua tanggal terpilih sebelum menyimpan
@@ -130,9 +130,9 @@ class HargaKhususController extends Controller
         $baseValidated = $request->validate([
             'jam_mulai' => ['required', 'date_format:H:i'],
             'jam_selesai' => ['required', 'date_format:H:i', 'after:jam_mulai'],
-            'harga' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
+            'harga' => ['required', 'integer', 'min:1', 'max:9999999999'],
             'keterangan' => ['nullable', 'string', 'max:150'],
-        ]);
+        ], $this->validationMessages());
         $baseValidated['is_active'] = $request->boolean('is_active', true);
 
         $lapangans = Lapangan::all();
@@ -228,15 +228,43 @@ class HargaKhususController extends Controller
             ]);
         }
 
+        $todayWib = Carbon::now('Asia/Jakarta')->toDateString();
+
         validator(['tanggal' => $dates], [
             'tanggal' => ['required', 'array', 'min:1'],
-            'tanggal.*' => ['required', 'date'],
+            'tanggal.*' => ['required', 'date', 'after_or_equal:' . $todayWib],
         ], [
             'tanggal.required' => 'Pilih minimal satu tanggal untuk harga khusus.',
             'tanggal.*.date' => 'Format tanggal tidak valid.',
+            'tanggal.*.after_or_equal' => 'Tanggal harga khusus tidak boleh di masa lampau.',
         ])->validate();
 
         return $dates;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function validationMessages(): array
+    {
+        return [
+            'lapangan_id.required' => 'Lapangan wajib dipilih.',
+            'lapangan_id.uuid' => 'Pilihan lapangan tidak valid.',
+            'lapangan_id.exists' => 'Lapangan yang dipilih tidak ditemukan.',
+            'tanggal.required' => 'Tanggal harga khusus wajib diisi.',
+            'tanggal.date' => 'Format tanggal tidak valid.',
+            'tanggal.after_or_equal' => 'Tanggal harga khusus tidak boleh di masa lampau.',
+            'jam_mulai.required' => 'Jam mulai wajib diisi.',
+            'jam_mulai.date_format' => 'Format jam mulai harus HH:MM (contoh: 07:00).',
+            'jam_selesai.required' => 'Jam selesai wajib diisi.',
+            'jam_selesai.date_format' => 'Format jam selesai harus HH:MM (contoh: 23:00).',
+            'jam_selesai.after' => 'Jam selesai harus lebih besar dari jam mulai.',
+            'harga.required' => 'Tarif per jam wajib diisi.',
+            'harga.integer' => 'Tarif harus berupa bilangan bulat tanpa koma atau desimal.',
+            'harga.min' => 'Tarif per jam minimal Rp 1.',
+            'harga.max' => 'Tarif melebihi batas maksimum yang diizinkan.',
+            'keterangan.max' => 'Keterangan maksimal 150 karakter.',
+        ];
     }
 
     public function update(Request $request, string $id): RedirectResponse
@@ -290,6 +318,8 @@ class HargaKhususController extends Controller
             $request->merge(['jam_selesai' => substr((string) $request->jam_selesai, 0, 5)]);
         }
 
+        $todayWib = Carbon::now('Asia/Jakarta')->toDateString();
+
         $validated = $request->validate([
             'lapangan_id' => [
                 'required',
@@ -299,6 +329,7 @@ class HargaKhususController extends Controller
             'tanggal' => [
                 'required',
                 'date',
+                'after_or_equal:' . $todayWib,
             ],
             'jam_mulai' => [
                 'required',
@@ -311,16 +342,16 @@ class HargaKhususController extends Controller
             ],
             'harga' => [
                 'required',
-                'numeric',
-                'min:0',
-                'max:9999999999.99',
+                'integer',
+                'min:1',
+                'max:9999999999',
             ],
             'keterangan' => [
                 'nullable',
                 'string',
                 'max:150',
             ],
-        ]);
+        ], $this->validationMessages());
 
         $validated['is_active'] = $request->boolean('is_active', true);
 
