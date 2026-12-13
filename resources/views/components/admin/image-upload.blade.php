@@ -53,16 +53,19 @@
                 return;
             }
 
-            this.previewUrl = URL.createObjectURL(file);
             this.fileName = file.name;
             this.fileSizeText = `${sizeMB} MB`;
             this.fileExt = ext || 'IMAGE';
+
+            // Gunakan FileReader (data: URL) agar selalu lolos CSP img-src 'self' data: https:
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                this.previewUrl = e.target?.result || null;
+            };
+            reader.readAsDataURL(file);
         },
 
         clearPreview(resetInput = true) {
-            if (this.previewUrl) {
-                URL.revokeObjectURL(this.previewUrl);
-            }
             this.previewUrl = null;
             this.fileName = '';
             this.fileSizeText = '';

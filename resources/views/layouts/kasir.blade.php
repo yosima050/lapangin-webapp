@@ -120,8 +120,20 @@
                 <span class="text-[10px] font-bold uppercase tracking-wider text-[#1a146b] shrink-0">Kasir</span>
             </div>
 
-            {{-- Navigation Links --}}
-            <nav class="flex flex-col gap-1.5 mt-1">
+            {{-- Navigation Links (Dikelompokkan per Kategori) --}}
+            <nav class="flex flex-col gap-1 mt-1">
+                {{-- Grup 1: Check-in & POS --}}
+                <p class="px-3.5 pt-1 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-[#474651]/75"
+                   :class="sidebarCollapsed ? 'lg:hidden' : ''">Check-in &amp; POS</p>
+
+                <a href="{{ route('kasir.index') }}"
+                   title="Check-in & Validasi"
+                   class="flex items-center gap-3 py-2.5 rounded-xl transition-all text-sm font-semibold {{ request()->routeIs('kasir.index') ? 'bg-[#1a146b] text-white shadow-md' : 'text-[#474651] hover:bg-[#dce9ff] hover:text-[#0b1c30]' }}"
+                   :class="sidebarCollapsed ? 'lg:justify-center lg:px-0 px-3.5' : 'px-3.5'">
+                    <x-lucide-shield-check class="w-5 h-5 shrink-0" />
+                    <span class="truncate" :class="sidebarCollapsed ? 'lg:hidden' : ''">Check-in &amp; Validasi</span>
+                </a>
+
                 <a href="{{ route('kasir.checkin.index') }}"
                    title="Scanner & Struk POS"
                    class="flex items-center gap-3 py-2.5 rounded-xl transition-all text-sm font-semibold {{ request()->routeIs('kasir.checkin.*') || request()->routeIs('kasir.struk') ? 'bg-[#1a146b] text-white shadow-md' : 'text-[#474651] hover:bg-[#dce9ff] hover:text-[#0b1c30]' }}"
@@ -138,13 +150,10 @@
                     <span class="truncate" :class="sidebarCollapsed ? 'lg:hidden' : ''">Scan Kamera QR</span>
                 </a>
 
-                <a href="{{ route('kasir.index') }}"
-                   title="Check-in & Validasi"
-                   class="flex items-center gap-3 py-2.5 rounded-xl transition-all text-sm font-semibold {{ request()->routeIs('kasir.index') ? 'bg-[#1a146b] text-white shadow-md' : 'text-[#474651] hover:bg-[#dce9ff] hover:text-[#0b1c30]' }}"
-                   :class="sidebarCollapsed ? 'lg:justify-center lg:px-0 px-3.5' : 'px-3.5'">
-                    <x-lucide-shield-check class="w-5 h-5 shrink-0" />
-                    <span class="truncate" :class="sidebarCollapsed ? 'lg:hidden' : ''">Check-in &amp; Validasi</span>
-                </a>
+                {{-- Grup 2: Reservasi --}}
+                <p class="px-3.5 pt-4 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-[#474651]/75"
+                   :class="sidebarCollapsed ? 'lg:hidden' : ''">Reservasi</p>
+                <div class="hidden my-2 border-t border-[#dce9ff]" :class="sidebarCollapsed ? 'lg:block' : 'hidden'"></div>
 
                 <a href="{{ route('kasir.jadwal') }}"
                    title="Jadwal & Walk-in"
@@ -152,14 +161,6 @@
                    :class="sidebarCollapsed ? 'lg:justify-center lg:px-0 px-3.5' : 'px-3.5'">
                     <x-lucide-calendar-days class="w-5 h-5 shrink-0" />
                     <span class="truncate" :class="sidebarCollapsed ? 'lg:hidden' : ''">Jadwal &amp; Walk-in</span>
-                </a>
-
-                <a href="{{ route('kasir.transaksi') }}"
-                   title="Transaksi & Tutup Shift"
-                   class="flex items-center gap-3 py-2.5 rounded-xl transition-all text-sm font-semibold {{ request()->routeIs('kasir.transaksi') ? 'bg-[#1a146b] text-white shadow-md' : 'text-[#474651] hover:bg-[#dce9ff] hover:text-[#0b1c30]' }}"
-                   :class="sidebarCollapsed ? 'lg:justify-center lg:px-0 px-3.5' : 'px-3.5'">
-                    <x-lucide-calculator class="w-5 h-5 shrink-0" />
-                    <span class="truncate" :class="sidebarCollapsed ? 'lg:hidden' : ''">Transaksi &amp; Tutup Shift</span>
                 </a>
 
                 <a href="{{ route('kasir.reschedule') }}"
@@ -178,6 +179,19 @@
                         <span class="hidden absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-[#acf847] ring-2 ring-[#eff4ff]"
                               :class="sidebarCollapsed ? 'lg:block' : 'hidden'"></span>
                     @endif
+                </a>
+
+                {{-- Grup 3: Keuangan Shift --}}
+                <p class="px-3.5 pt-4 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-[#474651]/75"
+                   :class="sidebarCollapsed ? 'lg:hidden' : ''">Keuangan Shift</p>
+                <div class="hidden my-2 border-t border-[#dce9ff]" :class="sidebarCollapsed ? 'lg:block' : 'hidden'"></div>
+
+                <a href="{{ route('kasir.transaksi') }}"
+                   title="Transaksi & Tutup Shift"
+                   class="flex items-center gap-3 py-2.5 rounded-xl transition-all text-sm font-semibold {{ request()->routeIs('kasir.transaksi') ? 'bg-[#1a146b] text-white shadow-md' : 'text-[#474651] hover:bg-[#dce9ff] hover:text-[#0b1c30]' }}"
+                   :class="sidebarCollapsed ? 'lg:justify-center lg:px-0 px-3.5' : 'px-3.5'">
+                    <x-lucide-calculator class="w-5 h-5 shrink-0" />
+                    <span class="truncate" :class="sidebarCollapsed ? 'lg:hidden' : ''">Transaksi &amp; Tutup Shift</span>
                 </a>
             </nav>
         </div>

@@ -480,7 +480,7 @@
             const skeletonType = resolveSkeletonType(targetUrl);
             activateSkeletonVariant(skeletonType);
 
-            // 3. Tampilkan progress bar hanya jika navigasi > 250ms (kalau cepat langsung pindah tanpa animasi)
+            // 3. Tampilkan progress bar cepat saat navigasi (> 80ms)
             progressTimer = setTimeout(() => {
                 if (isNavigating && progressContainer && progressBar) {
                     progressContainer.style.opacity = '1';
@@ -494,15 +494,15 @@
                         }
                     }, 190);
                 }
-            }, 250);
+            }, 80);
 
-            // 4. Tampilkan route-aware skeleton hanya jika jaringan/server benar-benar lambat (> 450ms)
+            // 4. Tampilkan route-aware skeleton jika respon server > 180ms
             skeletonTimer = setTimeout(() => {
                 if (isNavigating && pageSkeleton) {
                     pageSkeleton.style.opacity = '1';
                     pageSkeleton.style.pointerEvents = 'auto';
                 }
-            }, 450);
+            }, 180);
         }
 
         document.addEventListener('click', function(e) {

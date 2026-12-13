@@ -26,9 +26,12 @@
         dp: false,
         parking: false,
         indoor: false,
+        perPage: 6,
+        currentPage: 1,
         katalogItems: {{ Js::from($katalogMeta) }},
         init() {
             this.$watch('sport', (val) => {
+                this.currentPage = 1;
                 const url = new URL(window.location.href);
                 if (val && val !== 'Semua') {
                     url.searchParams.set('kategori', val);
@@ -36,6 +39,9 @@
                     url.searchParams.delete('kategori');
                 }
                 window.history.replaceState({}, '', url.toString());
+            });
+            this.$watch('searchQuery', () => {
+                this.currentPage = 1;
             });
         },
         matchesKategori(itemKat) {
@@ -50,8 +56,43 @@
             if (!q) return true;
             return String(keyword || '').includes(q);
         },
+        filteredIndices() {
+            const indices = [];
+            this.katalogItems.forEach((item, idx) => {
+                if (this.matchesItem(item.kategori, item.keyword)) {
+                    indices.push(idx);
+                }
+            });
+            return indices;
+        },
         filteredCount() {
-            return this.katalogItems.filter(i => this.matchesItem(i.kategori, i.keyword)).length;
+            return this.filteredIndices().length;
+        },
+        totalPages() {
+            return Math.max(1, Math.ceil(this.filteredCount() / this.perPage));
+        },
+        isItemVisible(idx) {
+            const indices = this.filteredIndices();
+            const pos = indices.indexOf(idx);
+            if (pos === -1) return false;
+            const start = (this.currentPage - 1) * this.perPage;
+            return pos >= start && pos < start + this.perPage;
+        },
+        pageRangeStart() {
+            const total = this.filteredCount();
+            if (total === 0) return 0;
+            return ((this.currentPage - 1) * this.perPage) + 1;
+        },
+        pageRangeEnd() {
+            return Math.min(this.filteredCount(), this.currentPage * this.perPage);
+        },
+        goToPage(page) {
+            const clamped = Math.max(1, Math.min(this.totalPages(), page));
+            this.currentPage = clamped;
+            const target = document.getElementById('venue-grid-section');
+            if (target) {
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
         }
     }"
     class="min-h-screen bg-[#f8f9ff] text-[#0b1c30]"
@@ -116,7 +157,7 @@
     </section>
 
     {{-- Venue Grid --}}
-    <section class="px-4 sm:px-6 lg:px-8 py-10">
+    <section id="venue-grid-section" class="px-4 sm:px-6 lg:px-8 py-10 scroll-mt-24">
         <div class="max-w-7xl mx-auto">
 
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
@@ -161,7 +202,7 @@
                         $searchKeyword = strtolower($item['lapangan_nama'] . ' ' . $item['kategori'] . ' ' . ($item['deskripsi'] ?? ''));
                     @endphp
                     <article
-                        x-show="matchesItem({{ Js::from($item['kategori']) }}, {{ Js::from($searchKeyword) }})"
+                        x-show="isItemVisible({{ $loop->index }})"
                         x-transition
                         @if($loop->index >= 2)
                             style="content-visibility: auto; contain-intrinsic-size: 1px 160px;"
@@ -293,6 +334,49 @@
 
             </div>
 
+            {{-- Pagination Katalog (Per 6 Lapangan, Instan Tanpa Reload) --}}
+            <div x-show="totalPages() > 1" x-cloak
+                 class="mt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white rounded-2xl border border-gray-100 shadow-2xs px-4 py-3.5 sm:px-5">
+                <p class="text-xs text-gray-600 text-center sm:text-left">
+                    Menampilkan <span class="font-bold text-[#0b1c30]" x-text="pageRangeStart() + '–' + pageRangeEnd()"></span>
+                    dari <span class="font-bold text-[#0b1c30]" x-text="filteredCount()"></span> lapangan
+                </p>
+
+                <div class="flex items-center justify-center gap-1.5">
+                    <button
+                        type="button"
+                        @click="goToPage(currentPage - 1)"
+                        :disabled="currentPage <= 1"
+                        :class="currentPage <= 1 ? 'opacity-40 cursor-not-allowed' : 'hover:bg-[#eff4ff] hover:text-[#1a146b] cursor-pointer'"
+                        class="px-3 py-1.5 rounded-xl border border-gray-200 bg-white text-xs font-bold text-gray-700 transition inline-flex items-center gap-1"
+                    >
+                        <x-lucide-chevron-left class="w-4 h-4 shrink-0" />
+                        <span>Sebelumnya</span>
+                    </button>
+
+                    <template x-for="page in totalPages()" :key="'kpage-' + page">
+                        <button
+                            type="button"
+                            @click="goToPage(page)"
+                            :class="currentPage === page ? 'bg-[#1a146b] text-white border-[#1a146b] shadow-xs' : 'bg-white text-gray-700 border-gray-200 hover:bg-[#eff4ff] hover:text-[#1a146b]'"
+                            class="w-8 h-8 rounded-xl border text-xs font-bold transition cursor-pointer"
+                            x-text="page"
+                        ></button>
+                    </template>
+
+                    <button
+                        type="button"
+                        @click="goToPage(currentPage + 1)"
+                        :disabled="currentPage >= totalPages()"
+                        :class="currentPage >= totalPages() ? 'opacity-40 cursor-not-allowed' : 'hover:bg-[#eff4ff] hover:text-[#1a146b] cursor-pointer'"
+                        class="px-3 py-1.5 rounded-xl border border-gray-200 bg-white text-xs font-bold text-gray-700 transition inline-flex items-center gap-1"
+                    >
+                        <span>Berikutnya</span>
+                        <x-lucide-chevron-right class="w-4 h-4 shrink-0" />
+                    </button>
+                </div>
+            </div>
+
         </div>
     </section>
 
@@ -335,6 +419,49 @@
                     </p>
                 </div>
 
+            </div>
+
+            {{-- Pagination Katalog (Per 6 Lapangan, Instan Tanpa Reload) --}}
+            <div x-show="totalPages() > 1" x-cloak
+                 class="mt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white rounded-2xl border border-gray-100 shadow-2xs px-4 py-3.5 sm:px-5">
+                <p class="text-xs text-gray-600 text-center sm:text-left">
+                    Menampilkan <span class="font-bold text-[#0b1c30]" x-text="pageRangeStart() + '–' + pageRangeEnd()"></span>
+                    dari <span class="font-bold text-[#0b1c30]" x-text="filteredCount()"></span> lapangan
+                </p>
+
+                <div class="flex items-center justify-center gap-1.5">
+                    <button
+                        type="button"
+                        @click="goToPage(currentPage - 1)"
+                        :disabled="currentPage <= 1"
+                        :class="currentPage <= 1 ? 'opacity-40 cursor-not-allowed' : 'hover:bg-[#eff4ff] hover:text-[#1a146b] cursor-pointer'"
+                        class="px-3 py-1.5 rounded-xl border border-gray-200 bg-white text-xs font-bold text-gray-700 transition inline-flex items-center gap-1"
+                    >
+                        <x-lucide-chevron-left class="w-4 h-4 shrink-0" />
+                        <span>Sebelumnya</span>
+                    </button>
+
+                    <template x-for="page in totalPages()" :key="'kpage-' + page">
+                        <button
+                            type="button"
+                            @click="goToPage(page)"
+                            :class="currentPage === page ? 'bg-[#1a146b] text-white border-[#1a146b] shadow-xs' : 'bg-white text-gray-700 border-gray-200 hover:bg-[#eff4ff] hover:text-[#1a146b]'"
+                            class="w-8 h-8 rounded-xl border text-xs font-bold transition cursor-pointer"
+                            x-text="page"
+                        ></button>
+                    </template>
+
+                    <button
+                        type="button"
+                        @click="goToPage(currentPage + 1)"
+                        :disabled="currentPage >= totalPages()"
+                        :class="currentPage >= totalPages() ? 'opacity-40 cursor-not-allowed' : 'hover:bg-[#eff4ff] hover:text-[#1a146b] cursor-pointer'"
+                        class="px-3 py-1.5 rounded-xl border border-gray-200 bg-white text-xs font-bold text-gray-700 transition inline-flex items-center gap-1"
+                    >
+                        <span>Berikutnya</span>
+                        <x-lucide-chevron-right class="w-4 h-4 shrink-0" />
+                    </button>
+                </div>
             </div>
 
         </div>

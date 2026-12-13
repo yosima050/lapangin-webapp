@@ -27,14 +27,62 @@
 <div class="w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col gap-6" x-data="{
     activeTab: 'pending',
     searchQuery: '',
+    selectedId: {{ Js::from((string) ($currentReschedule?->id ?? '')) }},
+    panelCache: {},
+    prefetchInFlight: {},
     itemsMeta: {{ Js::from($rescheduleIndexMeta) }},
-    approvalNote: '',
     get filteredCount() {
         const q = this.searchQuery.toLowerCase().trim();
         return this.itemsMeta.filter(i => (this.activeTab === 'all' || i.tab === this.activeTab) && (!q || i.haystack.includes(q))).length;
     },
-    setRejectPreset(reason) {
-        this.approvalNote = 'Mohon maaf permohonan reschedule ditolak karena: ' + reason;
+    prefetchReschedule(id, url) {
+        if (!id || !url || this.panelCache[id] || this.prefetchInFlight[id]) return;
+        this.prefetchInFlight[id] = fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(res => res.ok ? res.text() : null)
+            .then(html => { if (html) this.panelCache[id] = html; })
+            .catch(() => {})
+            .finally(() => { delete this.prefetchInFlight[id]; });
+    },
+    async openReschedule(id, url) {
+        if (!id || !url) return;
+        this.selectedId = String(id);
+        const currentPanel = document.getElementById('evaluasi-reschedule');
+        if (!currentPanel) {
+            window.location.href = url;
+            return;
+        }
+        try {
+            let html = this.panelCache[id];
+            if (!html) {
+                currentPanel.classList.add('opacity-60', 'pointer-events-none', 'transition-opacity');
+                if (this.prefetchInFlight[id]) {
+                    await this.prefetchInFlight[id];
+                    html = this.panelCache[id];
+                }
+                if (!html) {
+                    const res = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    html = await res.text();
+                    this.panelCache[id] = html;
+                }
+            }
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const freshPanel = doc.getElementById('evaluasi-reschedule');
+            if (!freshPanel) {
+                window.location.href = url;
+                return;
+            }
+            const livePanel = document.getElementById('evaluasi-reschedule');
+            if (livePanel) {
+                livePanel.replaceWith(freshPanel);
+                if (window.Alpine && typeof window.Alpine.initTree === 'function') {
+                    window.Alpine.initTree(freshPanel);
+                }
+            }
+            window.history.replaceState(null, '', url);
+        } catch (err) {
+            window.location.href = url;
+        }
     }
 }">
     <!-- Flash Notifications -->
@@ -78,6 +126,31 @@
             <x-lucide-refresh-cw class="w-4 h-4 shrink-0" />
             <span>Sinkronisasi Data</span>
         </button>
+    </div>
+
+    <!-- Panduan Singkat Alur Reschedule (3 Langkah Jelas) -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div class="p-3.5 rounded-2xl bg-white border border-[#e5eeff] flex items-start gap-3">
+            <span class="w-6 h-6 rounded-full bg-[#1a146b] text-[#acf847] text-xs font-black flex items-center justify-center shrink-0 mt-0.5">1</span>
+            <div class="min-w-0">
+                <p class="text-xs font-extrabold text-[#0b1c30]">Pilih Pengajuan di Kiri</p>
+                <p class="text-[11px] text-[#474651] mt-0.5">Pelanggan mengajukan pindah jadwal dari Riwayat Booking.</p>
+            </div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-white border border-[#e5eeff] flex items-start gap-3">
+            <span class="w-6 h-6 rounded-full bg-[#1a146b] text-[#acf847] text-xs font-black flex items-center justify-center shrink-0 mt-0.5">2</span>
+            <div class="min-w-0">
+                <p class="text-xs font-extrabold text-[#0b1c30]">Cek Slot &amp; Selisih Tarif</p>
+                <p class="text-[11px] text-[#474651] mt-0.5">Sistem otomatis memeriksa bentrok jadwal &amp; beda harga sesi.</p>
+            </div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-white border border-[#e5eeff] flex items-start gap-3">
+            <span class="w-6 h-6 rounded-full bg-[#1a146b] text-[#acf847] text-xs font-black flex items-center justify-center shrink-0 mt-0.5">3</span>
+            <div class="min-w-0">
+                <p class="text-xs font-extrabold text-[#0b1c30]">Setujui atau Tolak</p>
+                <p class="text-[11px] text-[#474651] mt-0.5"><strong>Setujui:</strong> jadwal &amp; QR pindah. <strong>Tolak:</strong> jadwal lama tetap berlaku.</p>
+            </div>
+        </div>
     </div>
 
     <!-- Summary 4 KPI Metric Cards (Real from Database) -->
@@ -218,13 +291,14 @@
                     $searchHaystack = strtolower($itemCust . ' ' . $itemPhone . ' ' . $itemCourt);
                 @endphp
                 <div x-show="(activeTab === 'all' || activeTab === '{{ $item->status === 'diajukan' ? 'pending' : ($item->status === 'disetujui' ? 'approved' : 'rejected') }}') && (!searchQuery.trim() || {{ Js::from($searchHaystack) }}.includes(searchQuery.toLowerCase().trim()))">
-                    <a href="{{ route('kasir.reschedule', ['id' => $item->id]) }}#evaluasi-reschedule"
-                       class="relative bg-white p-4 sm:p-5 rounded-2xl shadow-sm border-2 {{ $isItemActive ? 'border-[#acf847]' : 'border-[#e5eeff] hover:border-[#1a146b]' }} flex flex-col gap-4 transition-all block">
-                        @if ($isItemActive)
-                            <div class="absolute left-0 top-0 bottom-0 w-2 bg-[#416900] rounded-l-2xl"></div>
-                        @endif
+                    <a href="{{ route('kasir.reschedule', ['id' => $item->id]) }}"
+                       @mouseenter="prefetchReschedule('{{ $item->id }}', '{{ route('kasir.reschedule', ['id' => $item->id]) }}')"
+                       @click.prevent="openReschedule('{{ $item->id }}', '{{ route('kasir.reschedule', ['id' => $item->id]) }}')"
+                       :class="selectedId === '{{ $item->id }}' ? 'border-[#acf847]' : 'border-[#e5eeff] hover:border-[#1a146b]'"
+                       class="relative bg-white p-4 sm:p-5 rounded-2xl shadow-sm border-2 flex flex-col gap-4 transition-all block cursor-pointer">
+                        <div x-show="selectedId === '{{ $item->id }}'" class="absolute left-0 top-0 bottom-0 w-2 bg-[#416900] rounded-l-2xl"></div>
 
-                        <div class="flex flex-wrap items-center justify-between gap-2 {{ $isItemActive ? 'pl-2' : '' }}">
+                        <div class="flex flex-wrap items-center justify-between gap-2" :class="selectedId === '{{ $item->id }}' ? 'pl-2' : ''">
                             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold {{ $item->status === 'diajukan' ? 'bg-[#acf847] text-[#102000]' : ($item->status === 'disetujui' ? 'bg-[#1a146b] text-white' : 'bg-[#ffdad6] text-[#ba1a1a]') }}">
                                 {{ strtoupper($item->status === 'diajukan' ? 'Menunggu Approval' : $item->status) }}
                             </span>
@@ -299,20 +373,57 @@
                 </div>
             @empty
                 <div class="bg-white p-8 rounded-2xl border border-[#e5eeff] text-center text-[#474651]">
-                    <x-lucide-clock class="w-9 h-9 text-[#acf847] mb-2 shrink-0" />
+                    <x-lucide-clock class="w-9 h-9 text-[#acf847] mb-2 mx-auto shrink-0" />
                     <p class="font-bold text-[#0b1c30]">Tidak ada pengajuan reschedule dalam database.</p>
                 </div>
             @endforelse
+
+            @if ($reschedules->isNotEmpty())
+                <div x-show="filteredCount === 0" x-cloak class="bg-white p-8 rounded-2xl border border-[#e5eeff] text-center text-[#474651]">
+                    <x-lucide-search class="w-8 h-8 text-[#1a146b]/40 mb-2 mx-auto shrink-0" />
+                    <p class="text-sm font-bold text-[#0b1c30]">Tidak ada pengajuan pada filter ini</p>
+                    <p class="text-xs text-[#474651] mt-1">Coba pindah tab status atau kosongkan kotak pencarian.</p>
+                </div>
+            @endif
         </div>
 
         <!-- RIGHT COLUMN: Evaluation & Decision Action Panel -->
-        <div id="evaluasi-reschedule" class="xl:col-span-5 flex flex-col gap-4 scroll-mt-20">
+        <div id="evaluasi-reschedule"
+             class="xl:col-span-5 flex flex-col gap-4 scroll-mt-20"
+             x-data="{
+                 approvalNote: '',
+                 setRejectPreset(reason) {
+                     this.approvalNote = 'Mohon maaf permohonan reschedule ditolak karena: ' + reason;
+                 }
+             }">
             @if ($currentReschedule)
                 <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-[#e5eeff] flex flex-col gap-5 xl:sticky xl:top-20">
                     <div class="pb-3 border-b border-[#eff4ff]">
                         <span class="text-[10px] font-bold uppercase tracking-wider text-[#416900]">KEPUTUSAN OPERASIONAL</span>
                         <h2 class="text-lg font-headline font-extrabold text-[#0b1c30]">Evaluasi Kasir Reschedule</h2>
-                        <p class="text-xs text-[#474651] mt-0.5">Pemohon: <span class="font-bold text-[#0b1c30]">{{ $custName }}</span></p>
+                        <p class="text-xs text-[#474651] mt-0.5">Pemohon: <span class="font-bold text-[#0b1c30]">{{ $custName }}</span> &middot; {{ $courtName }}</p>
+                    </div>
+
+                    <!-- Ringkasan Pindah Jadwal: Lama → Baru -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                        <div class="p-3 rounded-xl bg-[#f8faff] border border-[#e5eeff]">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-[#474651] block">Jadwal Lama</span>
+                            <p class="font-extrabold text-[#0b1c30] mt-0.5">
+                                {{ $currentReschedule->jadwal?->tanggal ? $currentReschedule->jadwal->tanggal->format('d M Y') : '-' }}
+                            </p>
+                            <p class="text-[11px] font-mono text-[#474651]">
+                                {{ substr($currentReschedule->jadwal?->jam_mulai ?? '', 0, 5) }} – {{ substr($currentReschedule->jadwal?->jam_selesai ?? '', 0, 5) }} WIB
+                            </p>
+                        </div>
+                        <div class="p-3 rounded-xl bg-[#eaf7d8]/50 border border-[#acf847]">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-[#416900] block">Usulan Jadwal Baru</span>
+                            <p class="font-extrabold text-[#102000] mt-0.5">
+                                {{ $currentReschedule->tanggal_baru ? $currentReschedule->tanggal_baru->format('d M Y') : '-' }}
+                            </p>
+                            <p class="text-[11px] font-mono font-bold text-[#416900]">
+                                {{ substr($currentReschedule->jam_mulai_baru, 0, 5) }} – {{ substr($currentReschedule->jam_selesai_baru, 0, 5) }} WIB
+                            </p>
+                        </div>
                     </div>
 
                     <!-- Green/Red Banner: Slot Availability Check from DB -->
@@ -386,37 +497,38 @@
                         </div>
                     </div>
 
-                    <!-- Catatan Persetujuan Form -->
-                    <div class="flex flex-col gap-1.5">
-                        <div class="flex items-center justify-between">
-                            <label class="text-xs font-bold text-[#0b1c30]">Catatan Kasir untuk Pemesan:</label>
-                            <span class="text-[10px] text-[#474651]">Tercatat pada histori</span>
-                        </div>
-                        <textarea x-model="approvalNote" rows="3"
-                                  class="w-full p-3 rounded-xl bg-[#eff4ff] text-xs text-[#0b1c30] border border-[#e5eeff] focus:bg-white focus:ring-2 focus:ring-[#acf847] outline-none transition-all"></textarea>
-                    </div>
-
-                    <!-- Opsi Cepat Jika Ingin Tolak -->
-                    <div class="flex flex-col gap-2">
-                        <span class="text-[10px] font-bold uppercase tracking-wider text-[#474651]">PRESET ALASAN TOLAK:</span>
-                        <div class="flex flex-wrap gap-1.5">
-                            <button type="button" @click="setRejectPreset('Slot Bentrok dengan Reservasi Lain')"
-                                    class="px-3 py-1.5 rounded-lg bg-[#eff4ff] hover:bg-[#ffdad6] hover:text-[#ba1a1a] text-[11px] font-semibold text-[#474651] transition-colors border border-[#e5eeff] cursor-pointer">
-                                Slot Bentrok
-                            </button>
-                            <button type="button" @click="setRejectPreset('Kurang dari Batas Minimal 24 Jam')"
-                                    class="px-3 py-1.5 rounded-lg bg-[#eff4ff] hover:bg-[#ffdad6] hover:text-[#ba1a1a] text-[11px] font-semibold text-[#474651] transition-colors border border-[#e5eeff] cursor-pointer">
-                                &lt;24 Jam
-                            </button>
-                            <button type="button" @click="setRejectPreset('Pemeliharaan / Maintenance Lapangan')"
-                                    class="px-3 py-1.5 rounded-lg bg-[#eff4ff] hover:bg-[#ffdad6] hover:text-[#ba1a1a] text-[11px] font-semibold text-[#474651] transition-colors border border-[#e5eeff] cursor-pointer">
-                                Maintenance
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Real Database Action Buttons (POST Forms) -->
+                    <!-- Form Keputusan (Hanya tampil jika status masih 'diajukan') -->
                     @if ($currentReschedule->status === 'diajukan')
+                        <!-- Catatan Persetujuan / Penolakan -->
+                        <div class="flex flex-col gap-1.5">
+                            <div class="flex items-center justify-between">
+                                <label class="text-xs font-bold text-[#0b1c30]">Catatan Kasir untuk Pemesan (Opsional):</label>
+                                <span class="text-[10px] text-[#474651]">Tercatat pada histori</span>
+                            </div>
+                            <textarea x-model="approvalNote" rows="3"
+                                      placeholder="Tulis catatan persetujuan atau alasan penolakan untuk pemesan..."
+                                      class="w-full p-3 rounded-xl bg-[#eff4ff] text-xs text-[#0b1c30] border border-[#e5eeff] focus:bg-white focus:ring-2 focus:ring-[#acf847] outline-none transition-all"></textarea>
+                        </div>
+
+                        <!-- Opsi Cepat Jika Ingin Tolak -->
+                        <div class="flex flex-col gap-2">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-[#474651]">PRESET ALASAN TOLAK:</span>
+                            <div class="flex flex-wrap gap-1.5">
+                                <button type="button" @click="setRejectPreset('Slot Bentrok dengan Reservasi Lain')"
+                                        class="px-3 py-1.5 rounded-lg bg-[#eff4ff] hover:bg-[#ffdad6] hover:text-[#ba1a1a] text-[11px] font-semibold text-[#474651] transition-colors border border-[#e5eeff] cursor-pointer">
+                                    Slot Bentrok
+                                </button>
+                                <button type="button" @click="setRejectPreset('Kurang dari Batas Minimal 24 Jam')"
+                                        class="px-3 py-1.5 rounded-lg bg-[#eff4ff] hover:bg-[#ffdad6] hover:text-[#ba1a1a] text-[11px] font-semibold text-[#474651] transition-colors border border-[#e5eeff] cursor-pointer">
+                                    &lt;24 Jam
+                                </button>
+                                <button type="button" @click="setRejectPreset('Pemeliharaan / Maintenance Lapangan')"
+                                        class="px-3 py-1.5 rounded-lg bg-[#eff4ff] hover:bg-[#ffdad6] hover:text-[#ba1a1a] text-[11px] font-semibold text-[#474651] transition-colors border border-[#e5eeff] cursor-pointer">
+                                    Maintenance
+                                </button>
+                            </div>
+                        </div>
+
                         <div class="pt-2 flex flex-col gap-2.5">
                             <form method="POST" action="{{ route('kasir.reschedule.approve', $currentReschedule->id) }}">
                                 @csrf
@@ -440,10 +552,15 @@
                             </form>
                         </div>
                     @else
-                        <div class="p-3.5 rounded-xl bg-[#eff4ff] text-center border border-[#dce9ff]">
-                            <span class="text-xs font-bold text-[#1a146b]">
-                                Pengajuan ini telah berstatus: {{ strtoupper($currentReschedule->status) }}
+                        <div class="p-4 rounded-xl border {{ $currentReschedule->status === 'disetujui' ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900' }} flex flex-col gap-1">
+                            <span class="text-xs font-extrabold uppercase tracking-wider">
+                                Keputusan Selesai: {{ strtoupper($currentReschedule->status) }}
                             </span>
+                            @if (!empty($currentReschedule->catatan_kasir))
+                                <p class="text-xs opacity-90 mt-0.5">Catatan kasir: “{{ $currentReschedule->catatan_kasir }}”</p>
+                            @else
+                                <p class="text-xs opacity-80">Pengajuan ini sudah diproses dan tidak memerlukan tindakan lagi.</p>
+                            @endif
                         </div>
                     @endif
 
