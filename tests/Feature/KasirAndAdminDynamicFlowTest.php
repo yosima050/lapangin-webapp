@@ -70,7 +70,7 @@ class KasirAndAdminDynamicFlowTest extends TestCase
             'nama_tamu' => 'Tim Spartan FC',
             'no_wa_tamu' => '081299998888',
             'lapangan_id' => $this->lapangan->id,
-            'tanggal' => now()->toDateString(),
+            'tanggal' => now('Asia/Jakarta')->addDay()->toDateString(),
             'jam_mulai' => '14:00',
             'durasi' => 2,
             'payType' => 'full',
