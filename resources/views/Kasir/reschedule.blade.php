@@ -12,10 +12,27 @@
     $originPrice = $currentReschedule?->jadwal?->harga_disepakati ?? 0;
 @endphp
 
+@php
+    $rescheduleIndexMeta = $reschedules->map(function ($item) {
+        $itemCust = $item->jadwal?->pelanggan?->nama ?? $item->jadwal?->nama_tamu ?? 'Penyewa LapangIn';
+        $itemPhone = $item->jadwal?->pelanggan?->no_hp ?? $item->jadwal?->no_wa_tamu ?? '-';
+        $itemCourt = $item->jadwal?->lapangan?->nama ?? 'Lapangan Olahraga';
+        return [
+            'tab' => $item->status === 'diajukan' ? 'pending' : ($item->status === 'disetujui' ? 'approved' : 'rejected'),
+            'haystack' => strtolower($itemCust . ' ' . $itemPhone . ' ' . $itemCourt),
+        ];
+    })->values()->all();
+@endphp
+
 <div class="w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col gap-6" x-data="{
     activeTab: 'pending',
     searchQuery: '',
-    approvalNote: 'Jadwal baru disetujui kasir. Silakan gunakan E-Tiket dengan QR Code yang telah diperbarui di pintu akses lapangan.',
+    itemsMeta: {{ Js::from($rescheduleIndexMeta) }},
+    approvalNote: '',
+    get filteredCount() {
+        const q = this.searchQuery.toLowerCase().trim();
+        return this.itemsMeta.filter(i => (this.activeTab === 'all' || i.tab === this.activeTab) && (!q || i.haystack.includes(q))).length;
+    },
     setRejectPreset(reason) {
         this.approvalNote = 'Mohon maaf permohonan reschedule ditolak karena: ' + reason;
     }
@@ -165,7 +182,9 @@
         <!-- LEFT COLUMN: Requests Queue (Real from Database) -->
         <div class="xl:col-span-7 flex flex-col gap-4">
             <div class="flex items-center justify-between px-1">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">DAFTAR ANTREAN PERMINTAAN PEMINDAHAN JADWAL ({{ $reschedules->count() }})</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">
+                    DAFTAR ANTREAN PERMINTAAN PEMINDAHAN JADWAL (<span x-text="filteredCount">{{ $reschedules->count() }}</span>)
+                </span>
                 <span class="text-xs text-[#474651]">Klik kartu untuk evaluasi</span>
             </div>
 

@@ -5,13 +5,21 @@
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 print:p-0 flex flex-col gap-6" x-data="{
     shiftStatus: 'open',
-    cashExpected: {{ (int) $totalTunai }},
-    cashActual: {{ (int) $totalTunai }},
+    cashExpected: {{ (int) ($shiftCashToday ?? $totalTunai) }},
+    cashActual: '',
+    get hasEnteredActual() {
+        return String(this.cashActual ?? '').trim() !== '';
+    },
+    get parsedCashActual() {
+        if (!this.hasEnteredActual) return 0;
+        const n = Number(this.cashActual);
+        return Number.isFinite(n) ? Math.max(0, n) : 0;
+    },
     get difference() {
-        return this.cashActual - this.cashExpected;
+        return this.parsedCashActual - this.cashExpected;
     },
     formatRupiah(val) {
-        return new Intl.NumberFormat('id-ID').format(val);
+        return new Intl.NumberFormat('id-ID').format(val || 0);
     }
 }">
     <!-- Subheader Strip -->
@@ -261,38 +269,49 @@
 
             <div class="p-4 rounded-xl bg-[#eff4ff] border border-[#e5eeff] flex flex-col gap-2 text-xs">
                 <div class="flex items-center justify-between text-[#474651]">
-                    <span>Kas Tunai Sistem:</span>
+                    <span>Kas Tunai Shift Hari Ini ({{ $shiftDateLabel }}):</span>
                     <span class="font-bold text-[#0b1c30]">Rp <span x-text="formatRupiah(cashExpected)"></span></span>
                 </div>
                 <div class="flex flex-col gap-1.5 mt-2">
                <label for="cash-actual" class="text-[11px] font-bold text-[#0b1c30]">
-                    Input Kas Fisik Aktual:
+                    Input Kas Fisik Aktual di Laci (Rp):
                 </label>
 
                 <input
                     id="cash-actual"
                     data-testid="cash-actual-input"
                     type="number"
-                    x-model.number="cashActual"
-                    class="w-full min-h-[44px] px-3 py-2.5 rounded-xl bg-white text-sm font-bold text-[#0b1c30] border border-[#dce9ff] outline-none focus:ring-2 focus:ring-[#acf847]"
+                    min="0"
+                    placeholder="Hitung & masukkan uang fisik laci..."
+                    x-model="cashActual"
+                    @keydown="if (['-', '+', 'e', 'E'].includes($event.key)) $event.preventDefault()"
+                    @input="if ($event.target.value !== '' && Number($event.target.value) < 0) cashActual = '0'"
+                    class="w-full min-h-[44px] px-3 py-2.5 rounded-xl bg-white text-sm font-bold text-[#0b1c30] border border-[#dce9ff] outline-none focus:ring-2 focus:ring-[#acf847] placeholder:text-xs placeholder:font-normal placeholder:text-[#474651]/70"
                 >
             </div>
 
             <div class="pt-2 border-t border-[#dce9ff] flex items-center justify-between font-bold text-xs">
                 <span>Selisih Kas:</span>
-                <span :class="difference === 0 ? 'text-[#416900]' : 'text-[#ba1a1a]'">
-                    Rp <span x-text="formatRupiah(difference)">0</span>
-                    <span x-text="difference === 0 ? '(Cocok)' : '(Tidak Cocok)'"></span>
-                </span>
+                <template x-if="!hasEnteredActual">
+                    <span class="text-[#474651] font-semibold">Belum diisi</span>
+                </template>
+                <template x-if="hasEnteredActual">
+                    <span :class="difference === 0 ? 'text-[#416900]' : 'text-[#ba1a1a]'">
+                        Rp <span x-text="formatRupiah(difference)">0</span>
+                        <span x-text="difference === 0 ? '(Cocok)' : '(Tidak Cocok)'"></span>
+                    </span>
+                </template>
             </div>
 
             <button
                 type="button"
                 data-testid="shift-close-button"
-                @click="window.lapanginNotify('Rekonsiliasi kas shift berhasil diverifikasi dan ditutup!')"
-                    class="w-full min-h-[44px] py-3 px-4 rounded-xl bg-[#1a146b] hover:bg-[#312e81] text-white font-headline font-bold text-xs flex items-center justify-center gap-2 shadow-md transition-all active:scale-95 cursor-pointer">
-                <x-lucide-clock-alert class="w-4 h-4 text-[#acf847] shrink-0" />
-                <span>Tutup Shift &amp; Cetak Berita Acara</span>
+                :disabled="!hasEnteredActual"
+                @click="if (hasEnteredActual) { shiftStatus = 'closed'; window.lapanginNotify('Rekonsiliasi kas shift berhasil diverifikasi. Membuka cetak berita acara...'); setTimeout(() => window.print(), 350); }"
+                :class="!hasEnteredActual ? 'bg-slate-200 text-slate-500 cursor-not-allowed shadow-none' : 'bg-[#1a146b] hover:bg-[#312e81] text-white shadow-md active:scale-95 cursor-pointer'"
+                class="w-full min-h-[44px] py-3 px-4 rounded-xl font-headline font-bold text-xs flex items-center justify-center gap-2 transition-all">
+                <x-lucide-clock-alert class="w-4 h-4 shrink-0" x-bind:class="hasEnteredActual ? 'text-[#acf847]' : 'text-slate-400'" />
+                <span x-text="hasEnteredActual ? 'Tutup Shift & Cetak Berita Acara' : 'Masukkan Uang Fisik Laci Dahulu'">Tutup Shift &amp; Cetak Berita Acara</span>
             </button>
         </div>
     </div>

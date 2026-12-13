@@ -17,8 +17,7 @@
     courtSlotMaps: {{ Js::from($courtSlotMaps) }},
     selectedCourtId: {{ Js::from((string) ($defaultWalkinCourtId ?? '')) }},
     selectedCourtName: {{ Js::from($defaultCourtObj?->nama ?? '') }},
-    startTime: {{ Js::from($availableSlots[0] ?? '14:00') }},
-    duration: 1,
+    selectedSlots: {{ Js::from(!empty($availableSlots[0]) ? [$availableSlots[0]] : []) }},
     ratePerHour: {{ (int) $defaultCourtRate }},
 
     equipmentQty: {{ Js::from($perlengkapans->mapWithKeys(fn ($item) => [$item->id => 0])) }},
@@ -32,12 +31,21 @@
     get availableCourtSlots() {
         return this.activeCourtSlots.filter(s => s.is_tersedia);
     },
+    get startTime() {
+        return this.selectedSlots[0] || '';
+    },
+    get duration() {
+        return this.selectedSlots.length;
+    },
     get endTime() {
-        const parts = String(this.startTime || '14:00').split(':').map(Number);
-        const h = Number.isFinite(parts[0]) ? parts[0] : 14;
+        if (this.selectedSlots.length === 0) return '';
+        const lastStart = this.selectedSlots[this.selectedSlots.length - 1];
+        const parts = String(lastStart).split(':').map(Number);
+        const h = Number.isFinite(parts[0]) ? parts[0] : 0;
         const m = Number.isFinite(parts[1]) ? parts[1] : 0;
-        const endHour = (h + Number(this.duration || 1)) % 24;
-        return String(endHour).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+        const endHour = h + 1;
+        if (endHour === 24 && m === 0) return '24:00';
+        return String(endHour % 24).padStart(2, '0') + ':' + String(m).padStart(2, '0');
     },
     get equipmentTotal() {
         return Object.keys(this.equipmentQty).reduce((total, id) => {
@@ -45,35 +53,24 @@
         }, 0);
     },
     get courtFee() {
+        if (this.selectedSlots.length === 0) return 0;
         const court = this.courtSlotMaps[this.selectedCourtId];
         const slots = court?.slots || [];
         const baseRate = Number(court?.base_rate ?? this.ratePerHour ?? 125000);
         const primeRate = Number(court?.prime_rate ?? baseRate);
-        const parts = String(this.startTime || '14:00').split(':').map(Number);
-        const startH = Number.isFinite(parts[0]) ? parts[0] : 14;
-        const startM = Number.isFinite(parts[1]) ? parts[1] : 0;
-        const dur = Math.max(1, Number(this.duration || 1));
 
-        let total = 0;
-        for (let i = 0; i < dur; i++) {
-            const hh = (startH + i) % 24;
-            const targetKey = String(hh).padStart(2, '0') + ':' + String(startM).padStart(2, '0');
-            const exactSlot = slots.find(s => s.jam_mulai === targetKey);
+        return this.selectedSlots.reduce((total, timeKey) => {
+            const exactSlot = slots.find(s => s.jam_mulai === timeKey);
             if (exactSlot) {
-                total += Number(exactSlot.harga);
-            } else {
-                const hourFallback = slots.find(s => String(s.jam_mulai).startsWith(String(hh).padStart(2, '0') + ':'));
-                if (hourFallback) {
-                    total += Number(hourFallback.harga);
-                } else {
-                    total += (hh >= 18 ? primeRate : baseRate);
-                }
+                return total + Number(exactSlot.harga);
             }
-        }
-        return total;
+            const hh = parseInt(String(timeKey).split(':')[0], 10) || 0;
+            return total + (hh >= 18 ? primeRate : baseRate);
+        }, 0);
     },
     get effectiveHourlyRate() {
-        return Math.round(this.courtFee / Math.max(1, Number(this.duration || 1)));
+        if (this.selectedSlots.length === 0) return 0;
+        return Math.round(this.courtFee / this.selectedSlots.length);
     },
     get totalFee() {
         return this.courtFee + this.equipmentTotal;
@@ -82,23 +79,56 @@
         return this.payType === 'dp' ? this.totalFee * 0.5 : this.totalFee;
     },
     formatRupiah(val) {
-        return new Intl.NumberFormat('id-ID').format(val);
+        return new Intl.NumberFormat('id-ID').format(val || 0);
+    },
+    toMinutes(t) {
+        const parts = String(t || '00:00').split(':').map(Number);
+        return ((parts[0] || 0) * 60) + (parts[1] || 0);
+    },
+    isSlotSelected(time) {
+        return this.selectedSlots.includes(time);
+    },
+    toggleSlot(time) {
+        if (this.selectedSlots.includes(time)) {
+            if (this.selectedSlots.length === 1) {
+                this.selectedSlots = [];
+            } else if (this.selectedSlots[0] === time) {
+                this.selectedSlots = this.selectedSlots.slice(1);
+            } else if (this.selectedSlots[this.selectedSlots.length - 1] === time) {
+                this.selectedSlots = this.selectedSlots.slice(0, -1);
+            } else {
+                this.selectedSlots = [time];
+            }
+            return;
+        }
+
+        if (this.selectedSlots.length === 0) {
+            this.selectedSlots = [time];
+            return;
+        }
+
+        const clickedMin = this.toMinutes(time);
+        const firstMin = this.toMinutes(this.selectedSlots[0]);
+        const lastMin = this.toMinutes(this.selectedSlots[this.selectedSlots.length - 1]);
+        const isContiguous = (clickedMin === firstMin - 60) || (clickedMin === lastMin + 60);
+
+        if (isContiguous && this.selectedSlots.length < 4) {
+            this.selectedSlots = [...this.selectedSlots, time].sort((a, b) => this.toMinutes(a) - this.toMinutes(b));
+        } else {
+            this.selectedSlots = [time];
+        }
     },
     selectCourt(courtId, courtName, rate) {
         this.selectedCourtId = String(courtId);
         this.selectedCourtName = courtName;
         this.ratePerHour = rate;
         const avail = this.availableCourtSlots;
-        if (avail.length > 0 && !avail.some(s => s.jam_mulai === this.startTime)) {
-            this.startTime = avail[0].jam_mulai;
+        const stillValid = this.selectedSlots.filter(t => avail.some(s => s.jam_mulai === t));
+        if (stillValid.length > 0) {
+            this.selectedSlots = stillValid;
+        } else {
+            this.selectedSlots = avail.length > 0 ? [avail[0].jam_mulai] : [];
         }
-    },
-    selectSlot(courtId, courtName, time, rate) {
-        this.selectedCourtId = String(courtId);
-        this.selectedCourtName = courtName;
-        this.startTime = time;
-        this.ratePerHour = rate;
-        document.getElementById('walkin-form-card').scrollIntoView({ behavior: 'smooth' });
     }
 }">
     <!-- Flash Notifications -->
@@ -318,22 +348,22 @@
             <div class="mt-2 flex flex-col gap-2">
                 <div class="flex items-center justify-between gap-2">
                     <span class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">
-                        SLOT KOSONG TERSEDIA (<span class="text-[#1a146b]" x-text="selectedCourtName"></span>):
+                        SLOT KOSONG TERSEDIA (<span class="text-[#1a146b]" x-text="selectedCourtName"></span>) &middot; Klik 1–4 jam berurutan:
                     </span>
-                    <span class="text-[11px] font-bold text-[#416900]" x-text="availableCourtSlots.length + ' Slot'"></span>
+                    <span class="text-[11px] font-bold text-[#416900] shrink-0" x-text="availableCourtSlots.length + ' Slot'"></span>
                 </div>
                 <div x-show="availableCourtSlots.length > 0" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     <template x-for="slot in availableCourtSlots" :key="slot.jam_mulai">
                         <button type="button"
-                                @click="selectSlot(selectedCourtId, selectedCourtName, slot.jam_mulai, slot.harga)"
-                                :class="startTime === slot.jam_mulai ? 'bg-[#1a146b] text-white border-[#1a146b] shadow-md' : 'bg-white hover:bg-[#acf847]/20 border-[#e5eeff] hover:border-[#acf847] text-[#0b1c30]'"
+                                @click="toggleSlot(slot.jam_mulai)"
+                                :class="isSlotSelected(slot.jam_mulai) ? 'bg-[#1a146b] text-white border-[#1a146b] shadow-md' : 'bg-white hover:bg-[#acf847]/20 border-[#e5eeff] hover:border-[#acf847] text-[#0b1c30]'"
                                 class="p-3 rounded-xl border text-left transition-all group cursor-pointer shadow-xs">
                             <span class="text-[10px] font-bold block"
-                                  :class="startTime === slot.jam_mulai ? 'text-[#acf847]' : 'text-[#416900]'"
-                                  x-text="startTime === slot.jam_mulai ? 'DIPILIH' : 'TERSEDIA'"></span>
+                                  :class="isSlotSelected(slot.jam_mulai) ? 'text-[#acf847]' : 'text-[#416900]'"
+                                  x-text="isSlotSelected(slot.jam_mulai) ? '✓ DIPILIH' : 'TERSEDIA'"></span>
                             <span class="text-sm font-headline font-black block" x-text="slot.jam_mulai + ' – ' + slot.jam_selesai"></span>
                             <span class="text-[10px] block mt-0.5"
-                                  :class="startTime === slot.jam_mulai ? 'text-white/85' : 'text-[#474651]'"
+                                  :class="isSlotSelected(slot.jam_mulai) ? 'text-white/85' : 'text-[#474651]'"
                                   x-text="'Rp ' + formatRupiah(slot.harga) + '/jam'"></span>
                         </button>
                     </template>
@@ -358,9 +388,34 @@
                     </div>
                 </div>
 
+                @php
+                    $isPastSelectedDate = $selectedDate < \Carbon\Carbon::now('Asia/Jakarta')->toDateString();
+                @endphp
+
+                @if ($isPastSelectedDate)
+                    <div class="p-5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 flex flex-col gap-3">
+                        <div class="flex items-start gap-2.5">
+                            <x-lucide-calendar-x class="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+                            <div>
+                                <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-900">
+                                    Booking Walk-in Dinonaktifkan
+                                </h3>
+                                <p class="text-xs text-amber-800 mt-1 leading-relaxed">
+                                    Tanggal <strong>{{ \Carbon\Carbon::parse($selectedDate)->translatedFormat('d M Y') }}</strong> sudah lewat. Pemesanan walk-in hanya dapat dibuat untuk hari ini atau tanggal mendatang.
+                                </p>
+                            </div>
+                        </div>
+                        <a href="{{ route('kasir.jadwal', ['tanggal' => \Carbon\Carbon::now('Asia/Jakarta')->toDateString()]) }}"
+                           class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#1a146b] hover:bg-[#312e81] text-white text-xs font-bold transition shadow-xs">
+                            <x-lucide-calendar-check class="w-4 h-4 text-[#acf847] shrink-0" />
+                            <span>Kembali ke Jadwal Hari Ini</span>
+                        </a>
+                    </div>
+                @else
                 <form method="POST" action="{{ route('kasir.walkin.store') }}" class="flex flex-col gap-4">
                     @csrf
                     <input type="hidden" name="tanggal" value="{{ $selectedDate }}">
+                    <input type="hidden" name="jam_mulai" :value="startTime">
                     <input type="hidden" name="durasi" :value="duration">
                     <input type="hidden" name="payType" :value="payType">
 
@@ -436,32 +491,29 @@
                         </div>
                     </div>
 
-                    <!-- Jam Mulai & Pilihan Durasi -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div class="flex flex-col gap-1.5">
-                            <label for="walkin_jam_mulai" class="text-xs font-bold text-[#0b1c30]">Jam Mulai</label>
-                            <x-admin.time-picker
-                                id="walkin_jam_mulai"
-                                name="jam_mulai"
-                                x-model="startTime"
-                                :required="true"
-                                size="sm"
-                            />
+                    <!-- Ringkasan Slot Jam Dipilih (Multi-Pilih dari Kartu Kiri) -->
+                    <div class="flex flex-col gap-1.5">
+                        <div class="flex items-center justify-between">
+                            <label class="text-xs font-bold text-[#0b1c30]">Jadwal Jam Dipilih *</label>
+                            <button type="button"
+                                    x-show="selectedSlots.length > 0"
+                                    @click="selectedSlots = []"
+                                    class="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer">
+                                Reset Slot
+                            </button>
                         </div>
-
-                        <div class="flex flex-col gap-1.5">
-                            <label class="text-xs font-bold text-[#0b1c30]">Pilih Durasi</label>
-                            <div class="grid grid-cols-3 gap-1.5">
-                                <button type="button" @click="duration = 1"
-                                        :class="duration === 1 ? 'bg-[#1a146b] text-white font-bold' : 'bg-[#eff4ff] text-[#0b1c30]'"
-                                        class="min-h-[40px] py-2 rounded-lg text-xs whitespace-nowrap transition-colors cursor-pointer">1 Jam</button>
-                                <button type="button" @click="duration = 2"
-                                        :class="duration === 2 ? 'bg-[#1a146b] text-white font-bold' : 'bg-[#eff4ff] text-[#0b1c30]'"
-                                        class="min-h-[40px] py-2 rounded-lg text-xs whitespace-nowrap transition-colors cursor-pointer">2 Jam</button>
-                                <button type="button" @click="duration = 3"
-                                        :class="duration === 3 ? 'bg-[#1a146b] text-white font-bold' : 'bg-[#eff4ff] text-[#0b1c30]'"
-                                        class="min-h-[40px] py-2 rounded-lg text-xs whitespace-nowrap transition-colors cursor-pointer">3 Jam</button>
+                        <div x-show="selectedSlots.length > 0"
+                             class="px-3.5 py-2.5 rounded-xl bg-[#eff4ff] border border-[#dce9ff] flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <x-lucide-clock class="w-4 h-4 text-[#1a146b] shrink-0" />
+                                <span class="text-xs font-mono font-extrabold text-[#0b1c30]" x-text="startTime + ' – ' + endTime + ' WIB'"></span>
                             </div>
+                            <span class="px-2 py-0.5 rounded-lg bg-[#1a146b] text-[#acf847] text-[10px] font-extrabold shrink-0"
+                                  x-text="duration + ' Jam'"></span>
+                        </div>
+                        <div x-show="selectedSlots.length === 0" x-cloak
+                             class="px-3.5 py-2.5 rounded-xl border border-dashed border-[#c7d7ff] bg-[#f8faff] text-xs text-[#474651]">
+                            Klik 1 sampai 4 kartu slot jam berurutan di sebelah kiri.
                         </div>
                     </div>
 
@@ -587,11 +639,14 @@
 </div>
                     <!-- CTA Submit Button -->
                     <button type="submit"
-                            class="w-full min-h-[44px] py-3.5 px-5 rounded-xl bg-[#1a146b] hover:bg-[#312e81] text-white font-headline font-bold text-xs flex items-center justify-center gap-2 shadow-md transition-all active:scale-[0.99] cursor-pointer">
+                            :disabled="selectedSlots.length === 0"
+                            :class="selectedSlots.length === 0 ? 'bg-slate-200 text-slate-500 cursor-not-allowed shadow-none' : 'bg-[#1a146b] hover:bg-[#312e81] text-white shadow-md active:scale-[0.99] cursor-pointer'"
+                            class="w-full min-h-[44px] py-3.5 px-5 rounded-xl font-headline font-bold text-xs flex items-center justify-center gap-2 transition-all">
                         <x-lucide-circle-check class="w-5 h-5 shrink-0" />
-                        <span>Simpan Booking Walk-in ke Database</span>
+                        <span x-text="selectedSlots.length === 0 ? 'Pilih Slot Jam Terlebih Dahulu' : 'Simpan Booking Walk-in ke Database'">Simpan Booking Walk-in ke Database</span>
                     </button>
                 </form>
+                @endif
             </div>
         </div>
 
