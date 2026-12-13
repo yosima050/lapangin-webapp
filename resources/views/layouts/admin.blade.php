@@ -88,9 +88,12 @@
                 <span class="text-[10px] font-bold uppercase tracking-wider text-[#416900] shrink-0">Aktif</span>
             </div>
 
-            {{-- Navigation Links --}}
-            <nav class="flex flex-col gap-1.5 mt-1">
-                {{-- 1. Dashboard Overview --}}
+            {{-- Navigation Links (Dikelompokkan per Kategori) --}}
+            <nav class="flex flex-col gap-1 mt-1">
+                {{-- Grup 1: Utama --}}
+                <p class="px-3.5 pt-1 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-[#474651]/75"
+                   :class="sidebarCollapsed ? 'lg:hidden' : ''">Utama</p>
+
                 <a href="{{ route('admin.dashboard') }}"
                    title="Dashboard Overview"
                    class="flex items-center gap-3 py-2.5 rounded-xl text-sm font-semibold transition-all {{ request()->routeIs('admin.dashboard') ? 'bg-[#1a146b] text-white shadow-md' : 'text-[#474651] hover:bg-[#dce9ff] hover:text-[#0b1c30]' }}"
@@ -99,7 +102,11 @@
                     <span class="truncate" :class="sidebarCollapsed ? 'lg:hidden' : ''">Dashboard Overview</span>
                 </a>
 
-                {{-- 2. Kelola Lapangan & Tarif (Custom Sport Icon) --}}
+                {{-- Grup 2: Venue & Tarif --}}
+                <p class="px-3.5 pt-4 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-[#474651]/75"
+                   :class="sidebarCollapsed ? 'lg:hidden' : ''">Venue &amp; Tarif</p>
+                <div class="hidden my-2 border-t border-[#dce9ff]" :class="sidebarCollapsed ? 'lg:block' : 'hidden'"></div>
+
                 <a href="{{ route('admin.lapangan.index') }}"
                    title="Kelola Lapangan & Tarif"
                    class="flex items-center gap-3 py-2.5 rounded-xl text-sm font-semibold transition-all {{ request()->routeIs('admin.lapangan.*') ? 'bg-[#1a146b] text-white shadow-md' : 'text-[#474651] hover:bg-[#dce9ff] hover:text-[#0b1c30]' }}"
@@ -108,7 +115,6 @@
                     <span class="truncate" :class="sidebarCollapsed ? 'lg:hidden' : ''">Kelola Lapangan &amp; Tarif</span>
                 </a>
 
-                {{-- 3. Pengaturan Harga Khusus --}}
                 <a href="{{ route('admin.harga-khusus.index') }}"
                    title="Pengaturan Harga Khusus"
                    class="flex items-center gap-3 py-2.5 rounded-xl text-sm font-semibold transition-all {{ (request()->routeIs('admin.custom-price') || request()->routeIs('admin.harga-khusus.*')) ? 'bg-[#1a146b] text-white shadow-md' : 'text-[#474651] hover:bg-[#dce9ff] hover:text-[#0b1c30]' }}"
@@ -117,7 +123,6 @@
                     <span class="truncate" :class="sidebarCollapsed ? 'lg:hidden' : ''">Pengaturan Harga Khusus</span>
                 </a>
 
-                {{-- 4. Kelola Perlengkapan --}}
                 <a href="{{ route('admin.perlengkapan.index') }}"
                    title="Kelola Perlengkapan"
                    class="flex items-center gap-3 py-2.5 rounded-xl text-sm font-semibold transition-all {{ request()->routeIs('admin.perlengkapan.*') ? 'bg-[#1a146b] text-white shadow-md' : 'text-[#474651] hover:bg-[#dce9ff] hover:text-[#0b1c30]' }}"
@@ -126,7 +131,11 @@
                     <span class="truncate" :class="sidebarCollapsed ? 'lg:hidden' : ''">Kelola Perlengkapan</span>
                 </a>
 
-                {{-- 5. Kelola Pegawai / Kasir --}}
+                {{-- Grup 3: Operasional --}}
+                <p class="px-3.5 pt-4 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-[#474651]/75"
+                   :class="sidebarCollapsed ? 'lg:hidden' : ''">Operasional</p>
+                <div class="hidden my-2 border-t border-[#dce9ff]" :class="sidebarCollapsed ? 'lg:block' : 'hidden'"></div>
+
                 <a href="{{ route('admin.pegawai.index') }}"
                    title="Kelola Pegawai / Kasir"
                    class="flex items-center gap-3 py-2.5 rounded-xl text-sm font-semibold transition-all {{ request()->routeIs('admin.pegawai.*') ? 'bg-[#1a146b] text-white shadow-md' : 'text-[#474651] hover:bg-[#dce9ff] hover:text-[#0b1c30]' }}"
@@ -135,7 +144,6 @@
                     <span class="truncate" :class="sidebarCollapsed ? 'lg:hidden' : ''">Kelola Pegawai / Kasir</span>
                 </a>
 
-                {{-- 6. Laporan & Analitik --}}
                 <a href="{{ route('admin.laporan.index') }}"
                    title="Laporan & Analitik"
                    class="flex items-center gap-3 py-2.5 rounded-xl text-sm font-semibold transition-all {{ request()->routeIs('admin.laporan.*') ? 'bg-[#1a146b] text-white shadow-md' : 'text-[#474651] hover:bg-[#dce9ff] hover:text-[#0b1c30]' }}"

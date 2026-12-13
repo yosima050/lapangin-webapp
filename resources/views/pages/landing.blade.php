@@ -271,7 +271,7 @@
                                     <x-icons.sport class="w-full h-full" />
                                 </span>
                                 <span class="sr-only">Cabang Olahraga: </span>
-                                <span class="truncate" x-text="selectedKat || 'Semua Olahraga'"></span>
+                                <span class="truncate" x-text="selectedKat || 'Semua Olahraga'">Semua Olahraga</span>
                             </span>
                             <span class="shrink-0 transition-transform duration-200"
                                   :class="katOpen ? 'rotate-180 text-[#1a146b]' : 'text-gray-500'">
@@ -329,10 +329,10 @@
                                 </span>
                                 <span class="sr-only">Tanggal Main: </span>
                                 <span class="flex items-center gap-2 min-w-0">
-                                    <span class="truncate" x-text="dateLabel"></span>
+                                    <span class="truncate" x-text="dateLabel">{{ \Carbon\Carbon::now('Asia/Jakarta')->locale('id')->translatedFormat('D, d M Y') }}</span>
                                     <span x-show="dateBadge"
                                           x-text="dateBadge"
-                                          class="shrink-0 px-2 py-0.5 rounded-md bg-[#eaf7d8] text-[#416900] text-[10px] sm:text-[11px] font-extrabold leading-none"></span>
+                                          class="shrink-0 px-2 py-0.5 rounded-md bg-[#eaf7d8] text-[#416900] text-[10px] sm:text-[11px] font-extrabold leading-none">Hari Ini</span>
                                 </span>
                             </span>
                             <span class="shrink-0 transition-transform duration-200"

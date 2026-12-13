@@ -88,7 +88,7 @@ class ImageUploadService
         $filename = Str::uuid()->toString() . '.webp';
         $relativePath = trim($directory, '/') . '/' . $filename;
 
-        Storage::disk($disk)->put($relativePath, $webpBinary);
+        Storage::disk($disk)->put($relativePath, $webpBinary, 'public');
 
         return $relativePath;
     }

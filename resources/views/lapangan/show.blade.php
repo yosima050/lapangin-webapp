@@ -181,6 +181,26 @@
              this.changeDate(iso);
          },
 
+         sessionRateInfo(slots, fallbackRate) {
+             if (!Array.isArray(slots) || slots.length === 0) {
+                 return { text: this.formatRp(fallbackRate) + ' / jam', isSpecial: false, normalText: '' };
+             }
+             const prices = slots.map(s => Number(s.harga)).filter(p => Number.isFinite(p) && p >= 0);
+             if (prices.length === 0) {
+                 return { text: this.formatRp(fallbackRate) + ' / jam', isSpecial: false, normalText: '' };
+             }
+             const minP = Math.min(...prices);
+             const maxP = Math.max(...prices);
+             const hasSpecial = slots.some(s => Boolean(s.is_harga_khusus));
+             const text = minP === maxP
+                 ? (this.formatRp(minP) + ' / jam')
+                 : ('Mulai ' + this.formatRp(minP) + ' / jam');
+             const normalText = (hasSpecial && Number(fallbackRate) > minP)
+                 ? this.formatRp(fallbackRate)
+                 : '';
+             return { text, isSpecial: hasSpecial, normalText };
+         },
+
          async changeDate(newDate) {
              if (this.selectedDate === newDate) return;
              this.selectedDate = newDate;
@@ -639,7 +659,14 @@
                                 <h3 class="text-xs sm:text-sm font-bold text-[#0b1c30] truncate">Sesi Pagi – Sore</h3>
                                 <span class="hidden sm:inline text-xs text-gray-600 font-mono" x-text="slotsSiang.length ? (slotsSiang[0].jam_mulai.substring(0, 5) + ' – ' + slotsSiang[slotsSiang.length - 1].jam_selesai.substring(0, 5)) : ''"></span>
                             </div>
-                            <span class="text-[11px] sm:text-xs font-bold text-gray-600 shrink-0 whitespace-nowrap" x-text="formatRp(baseRate) + ' / jam'"></span>
+                            <div class="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+                                <span x-show="sessionRateInfo(slotsSiang, baseRate).normalText"
+                                      x-text="sessionRateInfo(slotsSiang, baseRate).normalText"
+                                      class="text-[10px] sm:text-[11px] font-semibold text-gray-400 line-through"></span>
+                                <span class="text-[11px] sm:text-xs font-bold"
+                                      :class="sessionRateInfo(slotsSiang, baseRate).isSpecial ? 'text-amber-700 bg-amber-100 px-2 py-0.5 rounded-md' : 'text-gray-600'"
+                                      x-text="sessionRateInfo(slotsSiang, baseRate).text"></span>
+                            </div>
                         </div>
 
                         <div class="grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-3">
@@ -691,7 +718,14 @@
                                 <h3 class="text-xs sm:text-sm font-bold text-[#0b1c30] truncate">Sesi Malam Prime Time</h3>
                                 <span class="hidden sm:inline text-xs text-gray-600 font-mono" x-text="slotsMalam.length ? (slotsMalam[0].jam_mulai.substring(0, 5) + ' – ' + slotsMalam[slotsMalam.length - 1].jam_selesai.substring(0, 5)) : ''"></span>
                             </div>
-                            <span class="text-[11px] sm:text-xs font-bold text-[#1a146b] shrink-0 whitespace-nowrap" x-text="formatRp(primeRate) + ' / jam'"></span>
+                            <div class="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+                                <span x-show="sessionRateInfo(slotsMalam, primeRate).normalText"
+                                      x-text="sessionRateInfo(slotsMalam, primeRate).normalText"
+                                      class="text-[10px] sm:text-[11px] font-semibold text-gray-400 line-through"></span>
+                                <span class="text-[11px] sm:text-xs font-bold"
+                                      :class="sessionRateInfo(slotsMalam, primeRate).isSpecial ? 'text-amber-700 bg-amber-100 px-2 py-0.5 rounded-md' : 'text-[#1a146b]'"
+                                      x-text="sessionRateInfo(slotsMalam, primeRate).text"></span>
+                            </div>
                         </div>
 
                         <div class="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-3">
@@ -775,13 +809,19 @@
                         @forelse ($perlengkapans as $p)
                             <div class="p-3 sm:p-4 rounded-2xl border border-gray-200 bg-white hover:border-[#1a146b]/40 transition flex items-center justify-between gap-3 shadow-xs">
                                 <div class="flex items-center gap-3 min-w-0">
-                                    <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-gray-100 overflow-hidden shrink-0 border border-gray-100">
+                                    <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-gray-100 overflow-hidden shrink-0 border border-gray-100 flex items-center justify-center text-[#1a146b]">
                                         @if($p->gambar)
-                                            <img src="{{ asset('storage/' . $p->gambar) }}" alt="{{ $p->nama }}" width="48" height="48" loading="lazy" decoding="async" class="w-full h-full object-cover">
+                                            <img src="{{ asset('storage/' . $p->gambar) }}"
+                                                 alt="{{ $p->nama }}"
+                                                 width="48"
+                                                 height="48"
+                                                 loading="lazy"
+                                                 decoding="async"
+                                                 onerror="this.classList.add('hidden'); this.nextElementSibling?.classList.remove('hidden');"
+                                                 class="w-full h-full object-cover">
+                                            <x-lucide-dribbble class="hidden w-6 h-6 shrink-0" />
                                         @else
-                                            <div class="w-full h-full flex items-center justify-center text-[#1a146b]">
-                                                <x-lucide-dribbble class="w-6 h-6 shrink-0" />
-                                            </div>
+                                            <x-lucide-dribbble class="w-6 h-6 shrink-0" />
                                         @endif
                                     </div>
                                     <div class="min-w-0">
