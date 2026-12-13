@@ -128,23 +128,14 @@
 
                     {{-- Upload Foto --}}
                     <div class="md:col-span-2">
-                        <label for="foto" class="block font-bold text-[#0b1c30] uppercase text-[11px] tracking-wider mb-1.5">
-                            Foto Lapangan
-                        </label>
-                        <input type="file" name="foto" id="foto" accept="image/jpeg,image/png,image/jpg,image/webp"
-                               class="w-full rounded-xl bg-[#eff4ff] border border-[#e5eeff] px-4 py-2.5 text-xs file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#1a146b] file:text-white hover:file:bg-[#312e81] transition cursor-pointer @error('foto') border-[#ba1a1a] @enderror">
-                        <p class="text-[11px] text-[#474651] mt-1">Format: JPG, PNG, WEBP. Maksimal 3MB. Jika dikosongkan, avatar placeholder akan otomatis digunakan.</p>
-                        
-                        {{-- Notifikasi Instan Client-side Validasi Ukuran File > 3MB --}}
-                        <div id="foto-size-error" class="hidden mt-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold flex items-center gap-2"></div>
-                        <div id="foto-preview-box" class="hidden mt-2 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2">
-                            <x-lucide-circle-check class="w-4 h-4 text-emerald-600 shrink-0" />
-                            <span id="foto-preview-text"></span>
-                        </div>
-
-                        @error('foto')
-                            <p class="text-xs text-[#ba1a1a] mt-1 font-medium">{{ $message }}</p>
-                        @enderror
+                        <x-admin.image-upload
+                            id="foto"
+                            name="foto"
+                            label="Foto Lapangan"
+                            :max-size-mb="3"
+                            hint="Format: JPG, PNG, WEBP. Maksimal 3MB. Jika dikosongkan, avatar placeholder akan otomatis digunakan."
+                            aspect="landscape"
+                        />
                     </div>
 
                     {{-- Deskripsi --}}
@@ -331,45 +322,4 @@
     </div>
 
 </div>
-
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    const fotoInput = document.getElementById('foto');
-    const errorBox = document.getElementById('foto-size-error');
-    const previewBox = document.getElementById('foto-preview-box');
-    const previewText = document.getElementById('foto-preview-text');
-    const maxSizeBytes = 3 * 1024 * 1024; // 3MB
-
-    if (fotoInput) {
-        fotoInput.addEventListener('change', function () {
-            if (this.files && this.files[0]) {
-                const file = this.files[0];
-                const fileSizeMB = (file.size / (1024 * 1024)).toFixed(2);
-
-                if (file.size > maxSizeBytes) {
-                    // Reset input seketika
-                    this.value = '';
-                    if (previewBox) previewBox.classList.add('hidden');
-                    if (errorBox) {
-                        errorBox.innerHTML = `
-                            <x-lucide-circle-alert class="w-4 h-4 text-red-600 shrink-0" />
-                            <span>Ukuran file terlalu besar (${fileSizeMB} MB). Maksimal ukuran foto adalah 3MB. Silakan pilih foto lain yang lebih kecil.</span>
-                        `;
-                        errorBox.classList.remove('hidden');
-                    }
-                } else {
-                    if (errorBox) errorBox.classList.add('hidden');
-                    if (previewBox && previewText) {
-                        previewText.textContent = `Foto siap diunggah: ${file.name} (${fileSizeMB} MB)`;
-                        previewBox.classList.remove('hidden');
-                    }
-                }
-            } else {
-                if (errorBox) errorBox.classList.add('hidden');
-                if (previewBox) previewBox.classList.add('hidden');
-            }
-        });
-    }
-});
-</script>
 @endsection

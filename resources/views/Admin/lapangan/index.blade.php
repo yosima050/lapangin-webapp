@@ -94,17 +94,15 @@
             <div class="flex flex-col z-10">
                 <span class="text-[11px] uppercase font-bold tracking-wider text-[#474651]">TOTAL LAPANGAN AKTIF</span>
                 <div class="flex items-baseline gap-2 mt-2">
-                    <span class="text-3xl font-headline font-black text-[#0b1c30]">{{ $lapangans->filter(fn($l) => $l->is_active ?? true)->count() }}</span>
+                    <span class="text-3xl font-headline font-black text-[#0b1c30]">{{ $activeLapanganCount }}</span>
                     <span class="text-xs font-semibold text-[#416900]">Siap Sewa</span>
                 </div>
                 <div class="flex items-center gap-1.5 mt-3 text-[11px] text-[#474651]">
                     <x-lucide-circle-check class="w-4 h-4 text-[#416900] shrink-0" />
-                    <span>{{ $lapangans->filter(fn($l) => !($l->is_active ?? true))->count() }} nonaktif dari {{ $lapangans->count() }} total lapangan</span>
+                    <span>{{ $inactiveLapanganCount }} nonaktif dari {{ $totalLapangan }} total lapangan</span>
                 </div>
             </div>
-            <div class="w-12 h-12 rounded-2xl bg-[#eff4ff] flex items-center justify-center text-[#1a146b]">
-                <x-lucide-dribbble class="w-6 h-6 text-[#416900] shrink-0" />
-            </div>
+            <x-lucide-dribbble class="w-7 h-7 text-[#416900] shrink-0" />
         </div>
 
         <!-- Card 2: Tarif Dasar Rata-Rata -->
@@ -120,18 +118,13 @@
                     <span>Rentang aktif Rp {{ number_format(($minRate ?? 60000) / 1000, 0) }}rb – Rp {{ number_format(($maxRate ?? 200000) / 1000, 0) }}rb/jam</span>
                 </div>
             </div>
-            <div class="w-12 h-12 rounded-2xl bg-[#eff4ff] flex items-center justify-center text-[#1a146b]">
-                <x-lucide-banknote class="w-6 h-6 shrink-0" />
-            </div>
+            <x-lucide-banknote class="w-7 h-7 text-[#1a146b] shrink-0" />
         </div>
 
         <!-- Card 3: Status Operasional -->
         @php
-            $minJamBuka = substr($lapangans->min('jam_buka') ?? '07:00', 0, 5);
-            $maxJamTutup = substr($lapangans->max('jam_tutup') ?? '24:00', 0, 5);
             $nowWibTime = \Carbon\Carbon::now('Asia/Jakarta')->format('H:i');
-            $hasActiveCourt = $lapangans->filter(fn($l) => $l->is_active ?? true)->count() > 0;
-            $isVenueOpen = $hasActiveCourt && $nowWibTime >= $minJamBuka && ($maxJamTutup === '24:00' || $nowWibTime < $maxJamTutup);
+            $isVenueOpen = $activeLapanganCount > 0 && $nowWibTime >= $minJamBuka && ($maxJamTutup === '24:00' || $nowWibTime < $maxJamTutup);
         @endphp
         <div class="p-5 rounded-2xl bg-white shadow-sm border border-[#e5eeff] flex items-start justify-between relative overflow-hidden group hover:shadow-md transition-all">
             <div class="flex flex-col z-10">
@@ -154,9 +147,7 @@
                     <span>Jam operasional {{ $minJamBuka }} – {{ $maxJamTutup }} WIB</span>
                 </div>
             </div>
-            <div class="w-12 h-12 rounded-2xl bg-[#eff4ff] flex items-center justify-center text-[#1a146b]">
-                <x-lucide-store class="w-6 h-6 shrink-0" />
-            </div>
+            <x-lucide-store class="w-7 h-7 text-[#1a146b] shrink-0" />
         </div>
     </div>
 
@@ -337,6 +328,13 @@
             </div>
         @endforelse
     </div>
+
+    {{-- Pagination --}}
+    @if ($lapangans->hasPages())
+        <div class="bg-white rounded-2xl border border-[#e5eeff] shadow-sm px-5 py-4">
+            {{ $lapangans->links() }}
+        </div>
+    @endif
 
     <!-- Side Slide-over Drawer / Modal: Pengaturan Tarif Master -->
     <div x-show="drawerOpen" style="display: none;"

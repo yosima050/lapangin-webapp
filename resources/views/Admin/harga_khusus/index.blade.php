@@ -20,11 +20,23 @@
         calendarYear: new Date().getFullYear(),
         calendarMonth: new Date().getMonth(),
         calendarEvents: {{ Js::from($calendarEvents) }},
+        fixedHolidays: {{ Js::from(config('holidays.fixed', [])) }},
+        holidaysByDate: {{ Js::from(config('holidays.dates', [])) }},
         todayStr: '{{ $today }}',
         selectedCalendarDate: null,
+        selectedCalendarDates: {{ Js::from(is_array(old('tanggal')) ? array_values(old('tanggal')) : []) }},
+        selectedDateHoliday: '',
         selectedDateEvents: [],
         monthNames: ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'],
+        shortMonths: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'],
         dayNames: ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'],
+
+        getHolidayName(iso) {
+            if (!iso) return '';
+            if (this.holidaysByDate[iso]) return this.holidaysByDate[iso];
+            const mmdd = iso.slice(5);
+            return this.fixedHolidays[mmdd] || '';
+        },
 
         get currentMonthLabel() {
             return this.monthNames[this.calendarMonth] + ' ' + this.calendarYear;
@@ -65,33 +77,71 @@
             
             let days = [];
             for (let i = 0; i < firstDayIndex; i++) {
-                days.push({ day: null, dateStr: '', events: [], isToday: false, isPast: false });
+                days.push({ day: null, dateStr: '', events: [], isToday: false, isPast: false, isSunday: false, holiday: '' });
             }
             for (let d = 1; d <= totalDays; d++) {
                 const mStr = String(month + 1).padStart(2, '0');
                 const dStr = String(d).padStart(2, '0');
                 const dateStr = `${year}-${mStr}-${dStr}`;
                 const events = this.calendarEvents[dateStr] || [];
+                const dow = new Date(year, month, d).getDay();
                 days.push({
                     day: d,
                     dateStr: dateStr,
                     events: events,
                     hasEvents: events.length > 0,
                     isToday: dateStr === this.todayStr,
-                    isPast: dateStr < this.todayStr
+                    isPast: dateStr < this.todayStr,
+                    isSunday: dow === 0,
+                    holiday: this.getHolidayName(dateStr)
                 });
             }
             return days;
         },
 
+        get monthHolidays() {
+            return this.daysInMonth.filter(d => d.day && d.holiday);
+        },
+
+        formatShortDate(iso) {
+            if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || '';
+            const [y, m, d] = iso.split('-');
+            return `${parseInt(d, 10)} ${this.shortMonths[parseInt(m, 10) - 1]} ${y}`;
+        },
+
+        removeSelectedDate(dateStr) {
+            this.selectedCalendarDates = this.selectedCalendarDates.filter(d => d !== dateStr);
+            if (this.selectedCalendarDate === dateStr) {
+                const last = this.selectedCalendarDates[this.selectedCalendarDates.length - 1] || null;
+                this.selectedCalendarDate = last;
+                this.selectedDateHoliday = last ? this.getHolidayName(last) : '';
+                this.selectedDateEvents = last ? (this.calendarEvents[last] || []) : [];
+            }
+        },
+
+        isDateSelected(dateStr) {
+            return Boolean(dateStr) && this.selectedCalendarDates.includes(dateStr);
+        },
+
         selectDate(dateObj) {
             if (!dateObj || !dateObj.dateStr) return;
-            this.selectedCalendarDate = dateObj.dateStr;
-            this.selectedDateEvents = dateObj.events || [];
-            
-            window.dispatchEvent(new CustomEvent('set-admin-date', {
-                detail: { id: 'tanggal', value: dateObj.dateStr }
-            }));
+
+            const alreadySelected = this.selectedCalendarDates.includes(dateObj.dateStr);
+            if (alreadySelected) {
+                this.removeSelectedDate(dateObj.dateStr);
+            } else {
+                this.selectedCalendarDates = [...this.selectedCalendarDates, dateObj.dateStr].sort();
+                this.selectedCalendarDate = dateObj.dateStr;
+                this.selectedDateHoliday = dateObj.holiday || '';
+                this.selectedDateEvents = dateObj.events || [];
+            }
+        },
+
+        clearSelectedDates() {
+            this.selectedCalendarDates = [];
+            this.selectedCalendarDate = null;
+            this.selectedDateHoliday = '';
+            this.selectedDateEvents = [];
         }
     }">
 
@@ -140,186 +190,268 @@
         </div>
     @endif
 
-    {{-- Kalender Harga Khusus --}}
-    <div class="bg-white rounded-2xl shadow-sm border border-[#e5eeff] p-6 flex flex-col gap-5">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e5eeff] pb-4">
-            <div>
-                <h2 class="text-lg font-bold text-[#0b1c30] flex items-center gap-2">
-                    <x-lucide-calendar-days class="w-5 h-5 text-[#1a146b] shrink-0" />
-                    <span>Kalender Tanggal Harga Khusus</span>
-                </h2>
-                <p class="text-xs text-[#474651] mt-0.5">
-                    Lihat jadwal hari libur atau tanggal khusus yang memiliki tarif berbeda.
-                </p>
-            </div>
+    {{-- Workspace 2 Kolom: 1 Kalender (Kiri) + Form Tambah Tarif (Kanan) --}}
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
 
-            {{-- Navigasi Bulan & Legend --}}
-            <div class="flex flex-wrap items-center gap-3">
-                <div class="flex items-center gap-2 bg-[#eff4ff] p-1 rounded-xl border border-[#dce9ff]">
-                    <button type="button" @click="prevMonth()"
-                            class="p-1.5 rounded-lg hover:bg-white text-[#1a146b] transition cursor-pointer"
-                            title="Bulan Sebelumnya">
-                        <x-lucide-chevron-left class="w-5 h-5 leading-none shrink-0" />
-                    </button>
-                    <span class="px-3 text-xs font-bold text-[#0b1c30] min-w-[130px] text-center"
-                          x-text="currentMonthLabel"></span>
-                    <button type="button" @click="nextMonth()"
-                            class="p-1.5 rounded-lg hover:bg-white text-[#1a146b] transition cursor-pointer"
-                            title="Bulan Berikutnya">
-                        <x-lucide-chevron-right class="w-5 h-5 leading-none shrink-0" />
-                    </button>
+        {{-- Kolom Kiri: Kalender Harga Khusus --}}
+        <div class="xl:col-span-8 bg-white rounded-2xl shadow-sm border border-[#e5eeff] p-5 sm:p-6 flex flex-col gap-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#e5eeff] pb-4">
+                <div>
+                    <h2 class="text-lg font-bold text-[#0b1c30] flex items-center gap-2">
+                        <x-lucide-calendar-days class="w-5 h-5 text-[#1a146b] shrink-0" />
+                        <span>Kalender Tanggal Harga Khusus</span>
+                    </h2>
+                    <p class="text-xs text-[#474651] mt-0.5">
+                        Klik 1 atau beberapa tanggal untuk langsung memasukkannya ke form di samping.
+                    </p>
                 </div>
 
-                <button type="button" @click="goToToday()"
-                        class="px-3 py-2 rounded-xl bg-white border border-[#d8deeb] hover:bg-[#eff4ff] text-[#1a146b] text-xs font-bold transition cursor-pointer">
-                    Hari Ini
-                </button>
-            </div>
-        </div>
+                {{-- Navigasi Bulan --}}
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <div class="flex items-center gap-1.5 bg-[#eff4ff] p-1 rounded-xl border border-[#dce9ff]">
+                        <button type="button" @click="prevMonth()"
+                                class="p-1.5 rounded-lg hover:bg-white text-[#1a146b] transition cursor-pointer"
+                                title="Bulan Sebelumnya">
+                            <x-lucide-chevron-left class="w-4 h-4 leading-none shrink-0" />
+                        </button>
+                        <span class="px-2.5 text-xs font-bold text-[#0b1c30] min-w-[120px] text-center"
+                              x-text="currentMonthLabel"></span>
+                        <button type="button" @click="nextMonth()"
+                                class="p-1.5 rounded-lg hover:bg-white text-[#1a146b] transition cursor-pointer"
+                                title="Bulan Berikutnya">
+                            <x-lucide-chevron-right class="w-4 h-4 leading-none shrink-0" />
+                        </button>
+                    </div>
 
-        {{-- Legend Petunjuk --}}
-        <div class="flex flex-wrap items-center gap-4 text-xs text-[#474651]">
-            <span class="font-bold text-[#0b1c30]">Keterangan:</span>
-            <div class="flex items-center gap-1.5">
-                <span class="w-3 h-3 rounded-full bg-[#acf847] border border-[#7eb828]"></span>
-                <span>Tarif Khusus Aktif / Mendatang</span>
-            </div>
-            <div class="flex items-center gap-1.5">
-                <span class="w-3 h-3 rounded-full bg-slate-200 border border-slate-300"></span>
-                <span>Selesai (Sudah Terlewat)</span>
-            </div>
-            <div class="flex items-center gap-1.5">
-                <span class="w-3 h-3 rounded-md border-2 border-[#1a146b]"></span>
-                <span>Hari Ini</span>
-            </div>
-        </div>
-
-        {{-- Kalender Grid --}}
-        <div class="overflow-x-auto">
-            <div class="min-w-[680px]">
-                {{-- Nama Hari --}}
-                <div class="grid grid-cols-7 gap-2 mb-2 text-center text-xs font-bold text-[#474651] uppercase tracking-wider">
-                    <template x-for="dname in dayNames" :key="dname">
-                        <div class="py-1" x-text="dname"></div>
-                    </template>
+                    <button type="button" @click="goToToday()"
+                            class="px-3 py-2 rounded-xl bg-white border border-[#d8deeb] hover:bg-[#eff4ff] text-[#1a146b] text-xs font-bold transition cursor-pointer">
+                        Hari Ini
+                    </button>
                 </div>
+            </div>
 
-                {{-- Kotak Tanggal --}}
-                <div class="grid grid-cols-7 gap-2">
-                    <template x-for="(cell, idx) in daysInMonth" :key="idx">
-                        <button type="button"
-                             :disabled="!cell.day"
-                             :aria-hidden="!cell.day ? 'true' : null"
-                             :aria-label="cell.day ? ('Pilih tanggal ' + cell.dateStr + (cell.hasEvents ? ' (' + cell.events.length + ' tarif khusus)' : '')) : null"
-                             :aria-pressed="selectedCalendarDate === cell.dateStr ? 'true' : 'false'"
-                             class="min-h-[86px] w-full text-left rounded-xl border p-2 flex flex-col justify-between transition relative text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1a146b]"
-                             :class="{
-                                 'bg-gray-50/50 border-dashed border-gray-200 opacity-40 cursor-default': !cell.day,
-                                 'bg-white border-[#e5eeff] hover:border-[#1a146b] hover:shadow-xs cursor-pointer': cell.day && !cell.hasEvents,
-                                 'bg-emerald-50/60 border-emerald-300 hover:border-emerald-500 cursor-pointer shadow-xs': cell.day && cell.hasEvents && !cell.isPast,
-                                 'bg-slate-50 border-slate-200 hover:border-slate-400 cursor-pointer': cell.day && cell.hasEvents && cell.isPast,
-                                 'ring-2 ring-[#1a146b]': cell.isToday,
-                                 'ring-2 ring-emerald-600': selectedCalendarDate === cell.dateStr
-                             }"
-                             @click="cell.day ? selectDate(cell) : null">
-                            
-                            {{-- Tanggal Number & Badge Hari Ini --}}
-                            <div class="flex items-center justify-between w-full">
-                                <span class="font-bold text-xs"
-                                      :class="{
-                                          'text-[#0b1c30]': cell.day && !cell.isToday,
-                                          'text-[#1a146b] font-extrabold': cell.isToday
-                                      }"
-                                      x-text="cell.day || ''"></span>
+            {{-- Legend Petunjuk --}}
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#474651]">
+                <span class="font-bold text-[#0b1c30]">Keterangan:</span>
+                <div class="flex items-center gap-1.5">
+                    <span class="w-3 h-3 rounded-full bg-[#acf847] border border-[#7eb828]"></span>
+                    <span>Tarif Khusus Aktif</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <span class="w-3 h-3 rounded-full bg-rose-500"></span>
+                    <span>Tanggal Merah</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <span class="w-3 h-3 rounded-full bg-slate-200 border border-slate-300"></span>
+                    <span>Selesai</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <span class="w-3 h-3 rounded-md border-2 border-[#1a146b]"></span>
+                    <span>Dipilih / Hari Ini</span>
+                </div>
+            </div>
 
-                                <template x-if="cell.isToday">
-                                    <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-[#1a146b] text-[#acf847]">
-                                        HARI INI
-                                    </span>
-                                </template>
-                            </div>
+            {{-- Kalender Grid --}}
+            <div class="overflow-x-auto p-1 -m-1">
+                <div class="min-w-[540px]">
+                    {{-- Nama Hari --}}
+                    <div class="grid grid-cols-7 gap-2 mb-2 text-center text-xs font-bold uppercase tracking-wider">
+                        <template x-for="(dname, dIdx) in dayNames" :key="dname">
+                            <div class="py-1" :class="dIdx === 0 ? 'text-rose-600' : 'text-[#474651]'" x-text="dname"></div>
+                        </template>
+                    </div>
 
-                            {{-- Indikator Event Harga Khusus --}}
-                            <div class="mt-1 flex flex-col gap-1 w-full min-w-0">
-                                <template x-for="(ev, eidx) in cell.events.slice(0, 2)" :key="eidx">
-                                    <div class="px-1.5 py-0.5 rounded text-[10px] font-bold truncate flex items-center gap-1"
-                                         :class="cell.isPast ? 'bg-slate-200 text-slate-700' : 'bg-[#acf847] text-[#102000]'"
-                                         :title="ev.keterangan + ' (' + ev.lapangan + ') Rp ' + Number(ev.harga).toLocaleString('id-ID')">
-                                        <span class="truncate" x-text="ev.keterangan || ev.lapangan"></span>
+                    {{-- Kotak Tanggal --}}
+                    <div class="grid grid-cols-7 gap-2">
+                        <template x-for="(cell, idx) in daysInMonth" :key="idx">
+                            <button type="button"
+                                 :disabled="!cell.day"
+                                 :aria-hidden="!cell.day ? 'true' : null"
+                                 :aria-label="cell.day ? ('Pilih tanggal ' + cell.dateStr + (cell.holiday ? ' - ' + cell.holiday : '') + (cell.hasEvents ? ' (' + cell.events.length + ' tarif khusus)' : '')) : null"
+                                 :aria-pressed="isDateSelected(cell.dateStr) ? 'true' : 'false'"
+                                 :title="cell.holiday || ''"
+                                 class="min-h-[76px] w-full text-left rounded-xl border p-2 flex flex-col justify-between transition relative text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1a146b]"
+                                 :class="{
+                                     'bg-gray-50/50 border-dashed border-gray-200 opacity-40 cursor-default': !cell.day,
+                                     'bg-rose-50/50 border-rose-200 hover:border-rose-400 hover:shadow-xs cursor-pointer': cell.day && !cell.hasEvents && Boolean(cell.holiday) && !isDateSelected(cell.dateStr),
+                                     'bg-white border-[#e5eeff] hover:border-[#1a146b] hover:shadow-xs cursor-pointer': cell.day && !cell.hasEvents && !cell.holiday && !isDateSelected(cell.dateStr),
+                                     'bg-emerald-50/60 border-emerald-300 hover:border-emerald-500 cursor-pointer shadow-xs': cell.day && cell.hasEvents && !cell.isPast && !isDateSelected(cell.dateStr),
+                                     'bg-slate-50 border-slate-200 hover:border-slate-400 cursor-pointer': cell.day && cell.hasEvents && cell.isPast && !isDateSelected(cell.dateStr),
+                                     'bg-[#eff4ff] border-[#1a146b] ring-2 ring-[#1a146b] shadow-xs cursor-pointer': cell.day && isDateSelected(cell.dateStr),
+                                     'ring-2 ring-[#1a146b]/40': cell.isToday && !isDateSelected(cell.dateStr)
+                                 }"
+                                 @click="cell.day ? selectDate(cell) : null">
+
+                                {{-- Tanggal Number & Badge Hari Ini / Dipilih --}}
+                                <div class="flex items-center justify-between gap-1 w-full">
+                                    <span class="font-bold text-xs"
+                                          :class="{
+                                              'text-rose-600 font-extrabold': cell.day && !cell.isToday && (cell.isSunday || Boolean(cell.holiday)),
+                                              'text-[#0b1c30]': cell.day && !cell.isToday && !cell.isSunday && !cell.holiday,
+                                              'text-[#1a146b] font-extrabold': cell.isToday
+                                          }"
+                                          x-text="cell.day || ''"></span>
+
+                                    <div class="flex items-center gap-1">
+                                        <template x-if="isDateSelected(cell.dateStr)">
+                                            <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-[#1a146b] text-[#acf847]">
+                                                <x-lucide-check class="w-2.5 h-2.5 shrink-0" />
+                                                <span>PILIH</span>
+                                            </span>
+                                        </template>
+                                        <template x-if="cell.isToday && !isDateSelected(cell.dateStr)">
+                                            <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-[#1a146b] text-[#acf847]">
+                                                HARI INI
+                                            </span>
+                                        </template>
                                     </div>
-                                </template>
+                                </div>
 
-                                <template x-if="cell.events.length > 2">
-                                    <span class="text-[9px] font-bold text-[#1a146b]"
-                                          x-text="'+' + (cell.events.length - 2) + ' tarif lagi'"></span>
-                                </template>
-                            </div>
+                                {{-- Indikator Tanggal Merah & Event Harga Khusus --}}
+                                <div class="mt-1 flex flex-col gap-1 w-full min-w-0">
+                                    <template x-if="cell.holiday">
+                                        <div class="px-1.5 py-0.5 rounded text-[10px] font-bold truncate bg-rose-100 text-rose-700"
+                                             :title="cell.holiday"
+                                             x-text="cell.holiday"></div>
+                                    </template>
+
+                                    <template x-for="(ev, eidx) in cell.events.slice(0, cell.holiday ? 1 : 2)" :key="eidx">
+                                        <div class="px-1.5 py-0.5 rounded text-[10px] font-bold truncate flex items-center gap-1"
+                                             :class="cell.isPast ? 'bg-slate-200 text-slate-700' : 'bg-[#acf847] text-[#102000]'"
+                                             :title="ev.keterangan + ' (' + ev.lapangan + ') Rp ' + Number(ev.harga).toLocaleString('id-ID')">
+                                            <span class="truncate" x-text="ev.keterangan || ev.lapangan"></span>
+                                        </div>
+                                    </template>
+
+                                    <template x-if="cell.events.length > (cell.holiday ? 1 : 2)">
+                                        <span class="text-[9px] font-bold text-[#1a146b]"
+                                              x-text="'+' + (cell.events.length - (cell.holiday ? 1 : 2)) + ' tarif lagi'"></span>
+                                    </template>
+                                </div>
+                            </button>
+                        </template>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Daftar Tanggal Merah Bulan Ini --}}
+            <div x-show="monthHolidays.length > 0" class="pt-3 border-t border-[#e5eeff] space-y-2">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-rose-600">Tanggal Merah Bulan Ini</p>
+                <div class="flex flex-wrap gap-2">
+                    <template x-for="h in monthHolidays" :key="'mhol-' + h.dateStr">
+                        <button
+                            type="button"
+                            @click="selectDate(h)"
+                            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs transition cursor-pointer"
+                            :class="isDateSelected(h.dateStr) ? 'bg-rose-100 border-rose-400 ring-1 ring-rose-400' : 'bg-rose-50/70 hover:bg-rose-100 border-rose-200/80'"
+                        >
+                            <span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>
+                            <span class="font-bold text-rose-600" x-text="h.day + ' ' + shortMonths[calendarMonth]"></span>
+                            <span class="text-[#474651]" x-text="': ' + h.holiday"></span>
                         </button>
                     </template>
                 </div>
             </div>
-        </div>
 
-        {{-- Detail Tanggal Terpilih --}}
-        <div x-show="selectedCalendarDate" x-cloak
-             class="p-4 rounded-xl bg-[#eff4ff] border border-[#dce9ff] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div class="flex items-start gap-3">
-                <x-lucide-calendar class="w-5 h-5 text-[#1a146b] shrink-0 mt-0.5" />
-                <div>
-                    <h4 class="text-xs font-bold text-[#0b1c30]">
-                        Detail Tanggal: <span class="text-[#1a146b]" x-text="selectedCalendarDate"></span>
-                    </h4>
-                    <template x-if="selectedDateEvents.length > 0">
-                        <div class="mt-1 flex flex-wrap gap-2">
-                            <template x-for="(ev, idx) in selectedDateEvents" :key="idx">
-                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold"
-                                      :class="ev.is_past ? 'bg-slate-200 text-slate-700' : 'bg-[#acf847] text-[#102000]'">
-                                    <span x-text="ev.lapangan + ': Rp ' + Number(ev.harga).toLocaleString('id-ID') + ' (' + ev.jam_mulai + ' - ' + ev.jam_selesai + ')'"></span>
-                                </span>
-                            </template>
-                        </div>
-                    </template>
-                    <template x-if="selectedDateEvents.length === 0">
-                        <p class="text-xs text-[#474651] mt-0.5">
-                            Belum ada tarif khusus pada tanggal ini. Klik tombol di kanan untuk mengisi tanggal ke form di bawah.
-                        </p>
-                    </template>
+            {{-- Detail Aturan yang Sudah Ada pada Tanggal Terakhir Diklik --}}
+            <div x-show="selectedCalendarDate && selectedDateEvents.length > 0" x-cloak
+                 class="p-3.5 rounded-xl bg-[#eff4ff] border border-[#dce9ff] flex items-start gap-3">
+                <x-lucide-info class="w-4 h-4 text-[#1a146b] shrink-0 mt-0.5" />
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h4 class="text-xs font-bold text-[#0b1c30]">
+                            Tarif Aktif pada <span class="text-[#1a146b]" x-text="formatShortDate(selectedCalendarDate)"></span>:
+                        </h4>
+                        <template x-if="selectedDateHoliday">
+                            <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold"
+                                  x-text="selectedDateHoliday"></span>
+                        </template>
+                    </div>
+                    <div class="mt-1.5 flex flex-wrap gap-1.5">
+                        <template x-for="(ev, idx) in selectedDateEvents" :key="idx">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold"
+                                  :class="ev.is_past ? 'bg-slate-200 text-slate-700' : 'bg-[#acf847] text-[#102000]'">
+                                <span x-text="ev.lapangan + ': Rp ' + Number(ev.harga).toLocaleString('id-ID') + ' (' + ev.jam_mulai + ' - ' + ev.jam_selesai + ')'"></span>
+                            </span>
+                        </template>
+                    </div>
                 </div>
             </div>
-
-            <a href="#tambah-harga-khusus"
-               class="px-4 py-2 rounded-xl bg-[#1a146b] text-white text-xs font-bold hover:bg-[#312e81] transition shrink-0 inline-flex items-center gap-1.5">
-                <x-lucide-plus class="w-4 h-4 text-[#acf847] shrink-0" />
-                <span>Pilih untuk Tambah Tarif</span>
-            </a>
-        </div>
-    </div>
-
-    {{-- Form tambah harga khusus --}}
-    <div id="tambah-harga-khusus" class="bg-white rounded-2xl shadow-sm border border-[#e5eeff] overflow-hidden scroll-mt-6">
-        <div class="px-6 py-5 border-b border-[#e5eeff]">
-            <h2 class="text-lg font-bold text-[#0b1c30]">
-                Tambah Harga Khusus Baru
-            </h2>
-            <p class="text-sm text-[#474651] mt-1">
-                Tentukan lapangan, tanggal, tarif, dan jam berlakunya harga khusus.
-            </p>
         </div>
 
-        @php
-            $hkLapanganCreateOptions = collect([
-                ['value' => 'all', 'label' => 'Semua Lapangan (Terapkan ke Semua)'],
-            ])->merge($lapangans->map(fn($l) => ['value' => (string) $l->id, 'label' => $l->nama]))->values()->all();
-            $hkLapanganEditOptions = $lapangans->map(fn($l) => ['value' => (string) $l->id, 'label' => $l->nama])->values()->all();
-        @endphp
-        <form action="{{ route('admin.harga-khusus.store') }}" method="POST" class="p-6">
-            @csrf
+        {{-- Kolom Kanan: Form Tambah Harga Khusus (Sticky) --}}
+        <div id="tambah-harga-khusus" class="xl:col-span-4 xl:sticky xl:top-6 bg-white rounded-2xl shadow-sm border border-[#e5eeff] scroll-mt-6">
+            <div class="px-5 py-4 border-b border-[#e5eeff]">
+                <h2 class="text-base font-bold text-[#0b1c30]">
+                    Tambah Harga Khusus Baru
+                </h2>
+                <p class="text-xs text-[#474651] mt-0.5">
+                    Pilih tanggal dari kalender di kiri, lalu lengkapi tarif di bawah.
+                </p>
+            </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            @php
+                $hkLapanganCreateOptions = collect([
+                    ['value' => 'all', 'label' => 'Semua Lapangan (Terapkan ke Semua)'],
+                ])->merge($lapangans->map(fn($l) => ['value' => (string) $l->id, 'label' => $l->nama]))->values()->all();
+                $hkLapanganEditOptions = $lapangans->map(fn($l) => ['value' => (string) $l->id, 'label' => $l->nama])->values()->all();
+            @endphp
+            <form action="{{ route('admin.harga-khusus.store') }}" method="POST" class="p-5 space-y-4">
+                @csrf
+
+                {{-- Hidden Inputs untuk Multi-Tanggal --}}
+                <template x-for="iso in selectedCalendarDates" :key="'inp-' + iso">
+                    <input type="hidden" name="tanggal[]" :value="iso">
+                </template>
+
+                {{-- Ringkasan Tanggal Terpilih (Dari Kalender Kiri) --}}
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-[#0b1c30]">
+                            Tanggal Terpilih <span class="text-[#ba1a1a]">*</span>
+                        </label>
+                        <button
+                            type="button"
+                            x-show="selectedCalendarDates.length > 0"
+                            x-cloak
+                            @click="clearSelectedDates()"
+                            class="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                        >
+                            Reset (<span x-text="selectedCalendarDates.length"></span>)
+                        </button>
+                    </div>
+
+                    <div x-show="selectedCalendarDates.length === 0"
+                         class="rounded-xl border border-dashed border-[#c7d7ff] bg-[#f8faff] px-3.5 py-3 text-xs text-[#474651] flex items-center gap-2">
+                        <x-lucide-mouse-pointer-click class="w-4 h-4 text-[#1a146b] shrink-0" />
+                        <span>Klik 1 atau beberapa tanggal di kalender sebelah kiri.</span>
+                    </div>
+
+                    <div x-show="selectedCalendarDates.length > 0" x-cloak
+                         class="rounded-xl border border-[#dce9ff] bg-[#f8faff] p-2.5 flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
+                        <template x-for="iso in selectedCalendarDates" :key="'form-chip-' + iso">
+                            <span
+                                class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold border"
+                                :class="getHolidayName(iso) ? 'bg-rose-50 border-rose-200 text-rose-700' : 'bg-white border-[#dce9ff] text-[#1a146b]'"
+                                :title="getHolidayName(iso) || formatShortDate(iso)"
+                            >
+                                <span x-text="formatShortDate(iso)"></span>
+                                <button
+                                    type="button"
+                                    @click="removeSelectedDate(iso)"
+                                    aria-label="Hapus tanggal"
+                                    class="hover:text-rose-600 cursor-pointer"
+                                >
+                                    <x-lucide-x class="w-3 h-3" />
+                                </button>
+                            </span>
+                        </template>
+                    </div>
+                </div>
 
                 <div>
-                    <label for="lapangan_id" class="block text-sm font-semibold text-[#474651] mb-2">
-                        Lapangan
+                    <label for="lapangan_id" class="block text-xs font-bold uppercase tracking-wider text-[#0b1c30] mb-1.5">
+                        Lapangan <span class="text-[#ba1a1a]">*</span>
                     </label>
                     <x-admin.select
                         id="lapangan_id"
@@ -328,81 +460,72 @@
                         placeholder="Pilih lapangan"
                         :required="true"
                         variant="white"
+                        size="sm"
                         :options="$hkLapanganCreateOptions"
                     />
                 </div>
 
                 <div>
-                    <label for="tanggal" class="block text-sm font-semibold text-[#474651] mb-2">
-                        Tanggal
+                    <label for="harga" class="block text-xs font-bold uppercase tracking-wider text-[#0b1c30] mb-1.5">
+                        Tarif (Rp) <span class="text-[#ba1a1a]">*</span>
                     </label>
-                    <x-admin.date-picker
-                        id="tanggal"
-                        name="tanggal"
-                        :value="old('tanggal', '')"
-                        placeholder="Pilih tanggal"
-                        :required="true"
-                        variant="white"
-                    />
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-xs font-bold text-[#474651]">Rp</span>
+                        <input type="number" name="harga" id="harga"
+                            min="0" max="9999999999.99" step="0.01"
+                            value="{{ old('harga') }}"
+                            placeholder="175000" required
+                            class="w-full rounded-xl border border-[#d8deeb] bg-white pl-10 pr-4 py-2 text-xs font-bold text-[#0b1c30] focus:outline-none focus:ring-2 focus:ring-[#1a146b]">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="jam_mulai" class="block text-xs font-bold uppercase tracking-wider text-[#0b1c30] mb-1.5">
+                            Jam Mulai <span class="text-[#ba1a1a]">*</span>
+                        </label>
+                        <x-admin.time-picker
+                            id="jam_mulai"
+                            name="jam_mulai"
+                            :value="old('jam_mulai', '07:00')"
+                            :required="true"
+                            variant="white"
+                            size="sm"
+                        />
+                    </div>
+
+                    <div>
+                        <label for="jam_selesai" class="block text-xs font-bold uppercase tracking-wider text-[#0b1c30] mb-1.5">
+                            Jam Selesai <span class="text-[#ba1a1a]">*</span>
+                        </label>
+                        <x-admin.time-picker
+                            id="jam_selesai"
+                            name="jam_selesai"
+                            :value="old('jam_selesai', '23:00')"
+                            :required="true"
+                            variant="white"
+                            size="sm"
+                        />
+                    </div>
                 </div>
 
                 <div>
-                    <label for="harga" class="block text-sm font-semibold text-[#474651] mb-2">
-                        Tarif (Rp)
-                    </label>
-                    <input type="number" name="harga" id="harga"
-                        min="0" max="9999999999.99" step="0.01"
-                        value="{{ old('harga') }}"
-                        placeholder="Contoh: 175000" required
-                        class="w-full rounded-xl border border-[#d8deeb] bg-white px-4 py-2.5 text-sm text-[#0b1c30] focus:outline-none focus:ring-2 focus:ring-[#1a146b]">
-                </div>
-
-                <div>
-                    <label for="jam_mulai" class="block text-sm font-semibold text-[#474651] mb-2">
-                        Jam Mulai
-                    </label>
-                    <x-admin.time-picker
-                        id="jam_mulai"
-                        name="jam_mulai"
-                        :value="old('jam_mulai', '07:00')"
-                        :required="true"
-                        variant="white"
-                    />
-                </div>
-
-                <div>
-                    <label for="jam_selesai" class="block text-sm font-semibold text-[#474651] mb-2">
-                        Jam Selesai
-                    </label>
-                    <x-admin.time-picker
-                        id="jam_selesai"
-                        name="jam_selesai"
-                        :value="old('jam_selesai', '23:00')"
-                        :required="true"
-                        variant="white"
-                    />
-                </div>
-
-                <div>
-                    <label for="keterangan" class="block text-sm font-semibold text-[#474651] mb-2">
-                        Keterangan (opsional)
+                    <label for="keterangan" class="block text-xs font-bold uppercase tracking-wider text-[#0b1c30] mb-1.5">
+                        Keterangan <span class="font-normal normal-case text-[#474651]">(opsional)</span>
                     </label>
                     <input type="text" name="keterangan" id="keterangan"
                         maxlength="150" value="{{ old('keterangan') }}"
                         placeholder="Contoh: Hari libur nasional / HUT RI"
-                        class="w-full rounded-xl border border-[#d8deeb] bg-white px-4 py-3 text-sm text-[#0b1c30] focus:outline-none focus:ring-2 focus:ring-[#1a146b]">
+                        class="w-full rounded-xl border border-[#d8deeb] bg-white px-3.5 py-2 text-xs font-medium text-[#0b1c30] focus:outline-none focus:ring-2 focus:ring-[#1a146b]">
                 </div>
 
-            </div>
-
-            <div class="mt-6 flex justify-end">
                 <button type="submit"
-                    class="inline-flex items-center gap-2 rounded-xl bg-[#1a146b] px-5 py-3 text-sm font-bold text-white hover:bg-[#312e81] transition-colors shadow-sm">
-                    <x-lucide-save class="text-[#acf847] w-5 h-5 shrink-0" />
-                    Simpan Harga Khusus
+                    class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#1a146b] px-4 py-2.5 text-xs font-extrabold text-white hover:bg-[#312e81] transition-colors shadow-sm cursor-pointer">
+                    <x-lucide-save class="text-[#acf847] w-4 h-4 shrink-0" />
+                    <span x-text="selectedCalendarDates.length > 1 ? 'Simpan untuk ' + selectedCalendarDates.length + ' Tanggal' : 'Simpan Harga Khusus'">Simpan Harga Khusus</span>
                 </button>
-            </div>
-        </form>
+            </form>
+        </div>
     </div>
 
     {{-- Daftar aturan harga with Tabs: Aktif & Mendatang vs Selesai --}}

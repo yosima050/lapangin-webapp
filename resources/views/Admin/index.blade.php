@@ -37,9 +37,7 @@
             <div class="bg-white rounded-2xl border border-[#e5eeff] p-5 shadow-sm hover:shadow-md transition">
                 <div class="flex items-center justify-between gap-2">
                     <p class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">Total Lapangan</p>
-                    <span class="w-10 h-10 rounded-xl bg-[#eff4ff] text-[#1a146b] flex items-center justify-center shrink-0">
-                        <x-icons.sport class="w-5 h-5" />
-                    </span>
+                    <x-icons.sport class="w-7 h-7 text-[#1a146b] shrink-0" />
                 </div>
                 <p class="text-3xl font-headline font-black text-[#0b1c30] mt-3">{{ $totalLapangan }}</p>
                 <a href="{{ route('admin.lapangan.index') }}" class="text-xs font-bold text-[#1a146b] hover:underline mt-2 inline-flex items-center gap-1">
@@ -51,9 +49,7 @@
             <div class="bg-white rounded-2xl border border-[#e5eeff] p-5 shadow-sm hover:shadow-md transition">
                 <div class="flex items-center justify-between gap-2">
                     <p class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">Aturan Tarif Harga</p>
-                    <span class="w-10 h-10 rounded-xl bg-[#eaf7d8] text-[#416900] flex items-center justify-center shrink-0">
-                        <x-lucide-banknote class="w-5 h-5" />
-                    </span>
+                    <x-lucide-banknote class="w-7 h-7 text-[#416900] shrink-0" />
                 </div>
                 <p class="text-3xl font-headline font-black text-[#0b1c30] mt-3">{{ $totalHargaMaster }}</p>
                 <a href="{{ route('admin.harga.index') }}" class="text-xs font-bold text-[#416900] hover:underline mt-2 inline-flex items-center gap-1">
@@ -65,9 +61,7 @@
             <div class="bg-white rounded-2xl border border-[#e5eeff] p-5 shadow-sm hover:shadow-md transition">
                 <div class="flex items-center justify-between gap-2">
                     <p class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">Jadwal Hari Ini</p>
-                    <span class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
-                        <x-lucide-calendar-days class="w-5 h-5" />
-                    </span>
+                    <x-lucide-calendar-days class="w-7 h-7 text-amber-600 shrink-0" />
                 </div>
                 <p class="text-3xl font-headline font-black text-[#0b1c30] mt-3">{{ $totalBookingHariIni }}</p>
                 <p class="text-xs text-[#474651] mt-2">Reservasi terdaftar hari ini</p>
@@ -76,9 +70,7 @@
             <div class="bg-white rounded-2xl border border-[#e5eeff] p-5 shadow-sm hover:shadow-md transition">
                 <div class="flex items-center justify-between gap-2">
                     <p class="text-[11px] font-bold uppercase tracking-wider text-[#474651]">Pelanggan Terdaftar</p>
-                    <span class="w-10 h-10 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center shrink-0">
-                        <x-lucide-users class="w-5 h-5" />
-                    </span>
+                    <x-lucide-users class="w-7 h-7 text-sky-600 shrink-0" />
                 </div>
                 <p class="text-3xl font-headline font-black text-[#0b1c30] mt-3">{{ $totalPelanggan }}</p>
                 <p class="text-xs text-[#474651] mt-2">Akun pelanggan aktif</p>

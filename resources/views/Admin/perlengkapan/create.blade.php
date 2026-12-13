@@ -118,19 +118,14 @@
             </div>
 
             <div>
-                <label for="gambar" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#0b1c30]">
-                    Gambar Perlengkapan
-                </label>
-                <input
-                    type="file"
+                <x-admin.image-upload
                     id="gambar"
                     name="gambar"
-                    accept=".jpg,.jpeg,.png,.webp"
-                    class="w-full rounded-xl bg-[#eff4ff] border border-[#dce9ff] px-4 py-2.5 text-xs file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#1a146b] file:text-white hover:file:bg-[#312e81] transition cursor-pointer"
-                >
-                <p class="mt-1.5 text-xs text-[#474651]">
-                    Format JPG, PNG, atau WEBP. Maksimal 2 MB.
-                </p>
+                    label="Gambar Perlengkapan"
+                    :max-size-mb="2"
+                    hint="Format: JPG, PNG, atau WEBP. Maksimal 2 MB."
+                    aspect="square"
+                />
             </div>
 
             <div>

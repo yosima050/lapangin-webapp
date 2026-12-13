@@ -134,9 +134,7 @@
                 </h3>
                 <p class="text-[11px] text-gray-500 font-semibold mt-1">{{ $totalTransaksiSukses }} Transaksi Sukses</p>
             </div>
-            <div class="w-12 h-12 rounded-2xl bg-[#eff4ff] text-[#1a146b] flex items-center justify-center">
-                <x-lucide-wallet class="w-6 h-6 shrink-0" />
-            </div>
+            <x-lucide-wallet class="w-7 h-7 text-[#1a146b] shrink-0" />
         </div>
 
         {{-- Online Midtrans --}}
@@ -148,9 +146,7 @@
                 </h3>
                 <p class="text-[11px] text-[#0284c7] font-semibold mt-1">{{ $transaksiOnlineCount }} Transaksi Digital (Snap/QRIS)</p>
             </div>
-            <div class="w-12 h-12 rounded-2xl bg-[#f0f9ff] text-[#0284c7] flex items-center justify-center">
-                <x-lucide-credit-card class="w-6 h-6 shrink-0" />
-            </div>
+            <x-lucide-credit-card class="w-7 h-7 text-[#0284c7] shrink-0" />
         </div>
 
         {{-- Kas Fisik Kasir --}}
@@ -162,9 +158,7 @@
                 </h3>
                 <p class="text-[11px] text-[#d97706] font-semibold mt-1">{{ $transaksiTunaiCount }} Transaksi Tunai di Kasir</p>
             </div>
-            <div class="w-12 h-12 rounded-2xl bg-[#fffbeb] text-[#d97706] flex items-center justify-center">
-                <x-lucide-calculator class="w-6 h-6 shrink-0" />
-            </div>
+            <x-lucide-calculator class="w-7 h-7 text-[#d97706] shrink-0" />
         </div>
 
         {{-- Status Rekonsiliasi (Kalkulasi Aktual) --}}
@@ -187,13 +181,11 @@
                     <p class="text-[11px] text-rose-700 font-semibold mt-1">Perlu verifikasi rincian transaksi</p>
                 @endif
             </div>
-            <div class="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 {{ $isBalanced ? 'bg-[#eaf7d8] text-[#416900]' : 'bg-rose-50 text-rose-700' }}">
-                @if ($isBalanced)
-                    <x-lucide-badge-check class="w-6 h-6 shrink-0" />
-                @else
-                    <x-lucide-alert-triangle class="w-6 h-6 shrink-0" />
-                @endif
-            </div>
+            @if ($isBalanced)
+                <x-lucide-badge-check class="w-7 h-7 text-[#416900] shrink-0" />
+            @else
+                <x-lucide-alert-triangle class="w-7 h-7 text-rose-700 shrink-0" />
+            @endif
         </div>
     </div>
 
