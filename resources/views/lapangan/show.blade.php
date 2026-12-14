@@ -489,8 +489,46 @@
                                 </h1>
 
                                 @php
-                                    $venueDeskripsi = $lapangan->deskripsi ?: 'Arena futsal, badminton, dan multisport resmi dengan standar pencahayaan turnamen.';
+                                    $kategoriLower = mb_strtolower(trim((string) ($lapangan->kategori ?? '')));
+                                    $kategoriLabel = ucfirst($lapangan->kategori ?: 'Olahraga');
+                                    $venueDeskripsi = $lapangan->deskripsi ?: "Lapangan {$kategoriLabel} siap pakai dengan jadwal reservasi real-time di {$lapangan->nama}.";
                                     $isLongDeskripsi = mb_strlen($venueDeskripsi) > 90;
+
+                                    $descLower = mb_strtolower((string) ($lapangan->deskripsi ?? ''));
+                                    $specSubtitle = match (true) {
+                                        str_contains($kategoriLower, 'padel') => 'Dinding kaca tempered & rumput khusus padel',
+                                        str_contains($kategoriLower, 'badminton'), str_contains($kategoriLower, 'bulu tangkis') => 'Karpet indoor & pencahayaan anti-silau',
+                                        str_contains($kategoriLower, 'mini soccer') => 'Lapangan outdoor & penerangan sesi malam',
+                                        str_contains($kategoriLower, 'futsal') => 'Permukaan lapangan futsal & gawang standar',
+                                        str_contains($kategoriLower, 'basket') => 'Lapangan basket & ring standar permainan',
+                                        str_contains($kategoriLower, 'tenis'), str_contains($kategoriLower, 'tennis') => 'Permukaan court tenis & net standar',
+                                        default => "Arena {$kategoriLabel} terawat & siap bertanding",
+                                    };
+
+                                    $detectedAmenities = [];
+                                    if (str_contains($descLower, 'ac') || str_contains($descLower, 'ruang ganti')) {
+                                        $detectedAmenities[] = 'Ruang Ganti';
+                                    }
+                                    if (str_contains($descLower, 'kantin') || str_contains($descLower, 'cafe') || str_contains($descLower, 'kafe')) {
+                                        $detectedAmenities[] = str_contains($descLower, 'cafe') || str_contains($descLower, 'kafe') ? 'Cafe / Minuman' : 'Kantin';
+                                    }
+                                    if (str_contains($descLower, 'pro-shop') || str_contains($descLower, 'pro shop')) {
+                                        $detectedAmenities[] = 'Pro-Shop';
+                                    }
+                                    if (str_contains($descLower, 'tribun')) {
+                                        $detectedAmenities[] = 'Tribun Penonton';
+                                    }
+                                    if (str_contains($descLower, 'shower')) {
+                                        $detectedAmenities[] = 'Shower';
+                                    }
+
+                                    $amenitySubtitle = count($detectedAmenities) > 0
+                                        ? implode(', ', array_slice($detectedAmenities, 0, 3)) . ' & Area Parkir'
+                                        : match (true) {
+                                            str_contains($kategoriLower, 'padel') => 'Ruang Ganti, Area Lounge & Parkir',
+                                            str_contains($kategoriLower, 'badminton'), str_contains($kategoriLower, 'bulu tangkis') => 'Ruang Ganti, Area Istirahat & Parkir',
+                                            default => 'Ruang Ganti, Toilet & Area Parkir',
+                                        };
                                 @endphp
                                 <div x-data="{ descExpanded: false }" class="text-[11px] sm:text-xs text-gray-600 mt-1 sm:mt-1.5 flex items-start gap-1.5 leading-relaxed">
                                     <x-lucide-map-pin class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-500 shrink-0 mt-0.5" />
@@ -847,9 +885,6 @@
                                 <x-lucide-flag class="w-4 h-4 sm:w-5 sm:h-5 text-[#416900] shrink-0" />
                                 <h2 class="text-sm sm:text-base font-headline font-bold text-[#0b1c30]">Modul Sewa Perlengkapan Tambahan</h2>
                             </div>
-                            <p class="text-[11px] sm:text-xs text-gray-600 mt-0.5">
-                                Tambahkan rompi tanding, bola resmi FIFA, atau perlengkapan lainnya ke dalam pesanan Anda.
-                            </p>
                         </div>
                         <span class="text-[10px] sm:text-xs font-bold text-[#416900] bg-[#eaf7d8] px-2.5 sm:px-3 py-1 rounded-full shrink-0">
                             Opsional
@@ -917,35 +952,35 @@
                     </div>
                 </div>
 
-                {{-- Fasilitas Venue --}}
+                {{-- Fasilitas & Spesifikasi Venue (Dinamis per Kategori & Deskripsi Lapangan) --}}
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4">
                     <div class="bg-white rounded-2xl p-3 sm:p-4 border border-gray-100 shadow-xs flex items-center gap-3">
                         <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-indigo-50 flex items-center justify-center text-[#1a146b] shrink-0">
-                            <x-lucide-droplets class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+                            <x-lucide-award class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
                         </div>
-                        <div>
-                            <h4 class="text-xs font-bold text-[#0b1c30]">Fasilitas Lengkap</h4>
-                            <p class="text-[11px] text-gray-600">Shower, Kantin &amp; Ruang Ganti</p>
+                        <div class="min-w-0">
+                            <h4 class="text-xs font-bold text-[#0b1c30]">Arena {{ $kategoriLabel }}</h4>
+                            <p class="text-[11px] text-gray-600 leading-snug">{{ $specSubtitle }}</p>
                         </div>
                     </div>
 
                     <div class="bg-white rounded-2xl p-3 sm:p-4 border border-gray-100 shadow-xs flex items-center gap-3">
                         <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-50 flex items-center justify-center text-[#416900] shrink-0">
-                            <x-lucide-zap class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+                            <x-lucide-clock class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
                         </div>
-                        <div>
-                            <h4 class="text-xs font-bold text-[#0b1c30]">Instan Konfirmasi</h4>
-                            <p class="text-[11px] text-gray-600">Langsung tercatat di kasir venue</p>
+                        <div class="min-w-0">
+                            <h4 class="text-xs font-bold text-[#0b1c30]">Jam {{ substr((string) $lapangan->jam_buka, 0, 5) }}–{{ substr((string) $lapangan->jam_tutup, 0, 5) }} WIB</h4>
+                            <p class="text-[11px] text-gray-600 leading-snug">Konfirmasi jadwal real-time ke kasir</p>
                         </div>
                     </div>
 
                     <div class="bg-white rounded-2xl p-3 sm:p-4 border border-gray-100 shadow-xs flex items-center gap-3">
                         <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600 shrink-0">
-                            <x-lucide-circle-parking class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+                            <x-lucide-building-2 class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
                         </div>
-                        <div>
-                            <h4 class="text-xs font-bold text-[#0b1c30]">Parkir Luas</h4>
-                            <p class="text-[11px] text-gray-600">Kapasitas 40+ mobil &amp; motor</p>
+                        <div class="min-w-0">
+                            <h4 class="text-xs font-bold text-[#0b1c30]">Fasilitas Venue</h4>
+                            <p class="text-[11px] text-gray-600 leading-snug">{{ $amenitySubtitle }}</p>
                         </div>
                     </div>
                 </div>

@@ -1,11 +1,12 @@
+import os
 import pytest
 from playwright.sync_api import sync_playwright
 
-BASE_URL = "http://127.0.0.1:8000"
+BASE_URL = os.getenv("BASE_URL", "http://127.0.0.1:8000").rstrip("/")
 
 @pytest.fixture(scope="session")
 def base_url():
-    """Alamat basis web aplikasi LapangIn lokal"""
+    """Alamat basis web aplikasi LapangIn (default lokal, bisa diarahkan ke live via BASE_URL)"""
     return BASE_URL
 
 @pytest.fixture

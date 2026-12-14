@@ -662,8 +662,8 @@
     {{-- Daftar aturan harga with Tabs: Aktif & Mendatang vs Selesai --}}
     <div class="bg-white rounded-2xl shadow-sm border border-[#e5eeff] overflow-hidden">
         {{-- Tab Navigation Bar --}}
-        <div class="px-6 pt-5 pb-0 border-b border-[#e5eeff] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
+        <div class="px-6 py-4 border-b border-[#e5eeff] flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
+            <div class="min-w-0">
                 <h2 class="text-lg font-bold text-[#0b1c30]">
                     Daftar Aturan Harga Khusus
                 </h2>
@@ -672,8 +672,8 @@
                 </p>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2 border-b sm:border-b-0 border-[#e5eeff] pb-3 sm:pb-0" role="tablist" aria-label="Filter status harga khusus">
-                <div class="relative w-full sm:w-56">
+            <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0" role="tablist" aria-label="Filter status harga khusus">
+                <div class="relative w-full sm:w-52 lg:w-60">
                     <x-lucide-search class="w-4 h-4 text-[#474651] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input type="text"
                            x-model="tableSearch"
@@ -686,7 +686,7 @@
                     :aria-selected="activeTab === 'aktif'"
                     @click="activeTab = 'aktif'"
                     :class="activeTab === 'aktif' ? 'bg-[#1a146b] text-white font-extrabold shadow-sm' : 'bg-gray-100 text-[#474651] font-semibold hover:bg-gray-200'"
-                    class="px-4 py-2 rounded-xl text-xs flex items-center gap-2 transition cursor-pointer">
+                    class="px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 whitespace-nowrap shrink-0 transition cursor-pointer">
                     <span class="inline-flex shrink-0" :class="activeTab === 'aktif' ? 'text-[#acf847]' : 'text-gray-500'">
                         <x-lucide-calendar-check class="w-4 h-4 shrink-0" />
                     </span>
@@ -702,7 +702,7 @@
                     :aria-selected="activeTab === 'selesai'"
                     @click="activeTab = 'selesai'"
                     :class="activeTab === 'selesai' ? 'bg-[#1a146b] text-white font-extrabold shadow-sm' : 'bg-gray-100 text-[#474651] font-semibold hover:bg-gray-200'"
-                    class="px-4 py-2 rounded-xl text-xs flex items-center gap-2 transition cursor-pointer">
+                    class="px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 whitespace-nowrap shrink-0 transition cursor-pointer">
                     <span class="inline-flex shrink-0" :class="activeTab === 'selesai' ? 'text-[#acf847]' : 'text-gray-500'">
                         <x-lucide-history class="w-4 h-4 shrink-0" />
                     </span>
