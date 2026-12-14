@@ -733,151 +733,290 @@
         </div>
     </div>
 
-    {{-- ================= TAB 7: TEST CASE & BLACK-BOX ================= --}}
-    <div x-show="activeTab === 'test_cases'" x-cloak class="flex flex-col gap-6">
-        {{-- Kartu Spesifikasi Test Case (UAT & SEC) --}}
-        <div class="bg-white rounded-2xl border border-[#e5eeff] shadow-xs overflow-hidden">
-            <div class="p-5 border-b border-slate-100 flex flex-col gap-3">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div>
-                        <h2 class="text-base font-extrabold text-[#0b1c30]">Kartu Spesifikasi Test Case (UAT &amp; Keamanan)</h2>
-                        <p class="text-xs text-slate-500">Sumber: <code>docs/UAT_Scenario_LapangIn.md</code> — Klik Kartu TC untuk melihat precondition, test data, dan langkah uji.</p>
+    {{-- ================= TAB 7: TEST CASE & BLACK-BOX (SPLIT INSPECTOR & BENTO BOARD) ================= --}}
+    <div x-show="activeTab === 'test_cases'" x-cloak class="flex flex-col gap-5">
+        {{-- Sub-View Switcher --}}
+        <div class="bg-white rounded-2xl border border-[#e5eeff] p-3 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="inline-flex flex-wrap items-center gap-1.5 bg-[#f4f7ff] p-1 rounded-xl border border-[#e5eeff]">
+                <button type="button"
+                        @click="tcSubView = 'cases'"
+                        class="px-3.5 py-2 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-2"
+                        :class="tcSubView === 'cases' ? 'bg-[#1a146b] text-white shadow-xs' : 'text-[#474651] hover:text-[#0b1c30]'">
+                    <x-lucide-clipboard-check class="w-3.5 h-3.5 shrink-0" />
+                    <span>Spesifikasi Test Case</span>
+                    <span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold"
+                          :class="tcSubView === 'cases' ? 'bg-white/20 text-[#acf847]' : 'bg-white text-slate-600'">{{ count($report['test_cases']) }}</span>
+                </button>
+                <button type="button"
+                        @click="tcSubView = 'blackbox'"
+                        class="px-3.5 py-2 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-2"
+                        :class="tcSubView === 'blackbox' ? 'bg-[#1a146b] text-white shadow-xs' : 'text-[#474651] hover:text-[#0b1c30]'">
+                    <x-lucide-layers class="w-3.5 h-3.5 shrink-0" />
+                    <span>Cakupan Black-Box</span>
+                    <span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold"
+                          :class="tcSubView === 'blackbox' ? 'bg-white/20 text-[#acf847]' : 'bg-white text-slate-600'">{{ count($report['black_box']['test_items']) }}</span>
+                </button>
+                <button type="button"
+                        @click="tcSubView = 'risks'"
+                        class="px-3.5 py-2 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-2"
+                        :class="tcSubView === 'risks' ? 'bg-[#1a146b] text-white shadow-xs' : 'text-[#474651] hover:text-[#0b1c30]'">
+                    <x-lucide-shield-alert class="w-3.5 h-3.5 shrink-0" />
+                    <span>Peta Risiko</span>
+                    <span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold"
+                          :class="tcSubView === 'risks' ? 'bg-white/20 text-[#acf847]' : 'bg-white text-slate-600'">{{ count($report['black_box']['risks']) }}</span>
+                </button>
+            </div>
+
+            <div class="text-[11px] font-semibold text-slate-500 px-1">
+                Sumber: <code class="text-[#1a146b]">docs/UAT_Scenario_LapangIn.md</code> &amp; <code class="text-[#1a146b]">laporan-audit.md</code>
+            </div>
+        </div>
+
+        {{-- SUB-VIEW A: MASTER-DETAIL SPLIT INSPECTOR (TEST CASES) --}}
+        <div x-show="tcSubView === 'cases'" class="flex flex-col gap-4">
+            {{-- Filter Role Pills + Search --}}
+            <div class="bg-white rounded-2xl border border-[#e5eeff] p-4 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    @foreach ([
+                        ['val' => '', 'label' => 'Semua'],
+                        ['val' => 'Pelanggan', 'label' => 'Pelanggan'],
+                        ['val' => 'Kasir', 'label' => 'Kasir'],
+                        ['val' => 'Admin', 'label' => 'Admin'],
+                        ['val' => 'Security', 'label' => 'Security'],
+                    ] as $rp)
+                        <button type="button"
+                                @click="tcRoleFilter = '{{ $rp['val'] }}'; ensureSelectedTc()"
+                                class="px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer border"
+                                :class="tcRoleFilter === '{{ $rp['val'] }}'
+                                    ? 'bg-[#1a146b] text-white border-[#1a146b] shadow-2xs'
+                                    : 'bg-[#f8faff] text-[#474651] border-[#dce9ff] hover:bg-[#eff4ff]'">
+                            <span>{{ $rp['label'] }}</span>
+                            <span class="ml-1 text-[10px] opacity-80" x-text="'(' + tcCountByRole('{{ $rp['val'] }}') + ')'"></span>
+                        </button>
+                    @endforeach
+                </div>
+
+                <div class="relative w-full lg:w-72">
+                    <x-lucide-search class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input type="text"
+                           x-model="tcSearch"
+                           @input="ensureSelectedTc()"
+                           placeholder="Cari ID, judul skenario, atau evidence..."
+                           class="w-full pl-9 pr-3 py-2 rounded-xl border border-[#dce9ff] bg-[#f8faff] text-xs text-slate-700 focus:bg-white focus:border-[#1a146b] focus:outline-none">
+                </div>
+            </div>
+
+            {{-- Split Layout: Kiri Daftar Skenario, Kanan Live Inspector --}}
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                {{-- Kiri: List Skenario --}}
+                <div class="lg:col-span-5 flex flex-col gap-2 max-h-[680px] overflow-y-auto pr-1">
+                    <template x-for="tc in filteredTestCases()" :key="tc.id">
+                        <button type="button"
+                                @click="selectedTcId = tc.id"
+                                class="w-full text-left p-4 rounded-2xl border transition cursor-pointer flex flex-col gap-2"
+                                :class="selectedTc()?.id === tc.id
+                                    ? 'bg-[#1a146b] text-white border-[#1a146b] shadow-md'
+                                    : 'bg-white text-[#0b1c30] border-[#e5eeff] hover:border-[#1a146b]/40 hover:bg-[#f8faff]'">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="font-mono text-[11px] font-extrabold px-2 py-0.5 rounded-md"
+                                          :class="selectedTc()?.id === tc.id ? 'bg-white/15 text-[#acf847]' : 'bg-[#eff4ff] text-[#1a146b]'"
+                                          x-text="tc.id"></span>
+                                    <span class="text-[10px] font-bold uppercase tracking-wider truncate"
+                                          :class="selectedTc()?.id === tc.id ? 'text-indigo-200' : 'text-slate-500'"
+                                          x-text="tc.role + ' · ' + tc.module"></span>
+                                </div>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0"
+                                      :class="selectedTc()?.id === tc.id ? 'bg-[#acf847] text-[#102000]' : 'bg-emerald-50 text-emerald-700'">
+                                    PASS
+                                </span>
+                            </div>
+                            <p class="text-xs font-bold leading-snug line-clamp-2"
+                               :class="selectedTc()?.id === tc.id ? 'text-white' : 'text-[#0b1c30]'"
+                               x-text="tc.title"></p>
+                            <div class="text-[11px] font-mono truncate"
+                                 :class="selectedTc()?.id === tc.id ? 'text-indigo-200/90' : 'text-slate-500'"
+                                 x-text="tc.evidence"></div>
+                        </button>
+                    </template>
+
+                    <div x-show="filteredTestCases().length === 0"
+                         class="bg-white rounded-2xl border border-[#e5eeff] p-8 text-center text-xs text-slate-500">
+                        Tidak ada skenario test case yang cocok dengan filter.
                     </div>
-                    <span class="text-xs font-semibold text-slate-500"
-                          x-text="'Menampilkan ' + filteredTestCases().length + ' dari ' + data.test_cases.length + ' TC'"></span>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <input type="text" x-model="tcSearch" placeholder="Cari ID TC, judul, modul, atau evidence..."
-                           class="rounded-xl border border-[#dce9ff] px-3.5 py-2 text-xs text-slate-700">
-                    <select x-model="tcRoleFilter" class="rounded-xl border border-[#dce9ff] bg-white px-3 py-2 text-xs font-semibold text-slate-700">
-                        <option value="">Semua Role / Kategori</option>
-                        <option value="Pelanggan">Pelanggan</option>
-                        <option value="Kasir">Kasir</option>
-                        <option value="Admin">Admin</option>
-                        <option value="Security">Security &amp; Edge Case</option>
-                    </select>
+
+                {{-- Kanan: Live Inspector Panel --}}
+                <div class="lg:col-span-7 lg:sticky lg:top-24">
+                    <template x-if="selectedTc()">
+                        <div class="bg-white rounded-2xl border border-[#e5eeff] shadow-xs overflow-hidden">
+                            {{-- Top Banner --}}
+                            <div class="p-5 bg-gradient-to-r from-[#1a146b] to-[#27208a] text-white">
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                    <div class="flex items-center gap-2">
+                                        <span class="px-2.5 py-0.5 rounded-md bg-[#acf847] text-[#102000] font-mono text-xs font-extrabold"
+                                              x-text="selectedTc().id"></span>
+                                        <span class="px-2.5 py-0.5 rounded-md bg-white/15 text-white text-[11px] font-bold"
+                                              x-text="selectedTc().role"></span>
+                                        <span class="text-xs text-indigo-200 font-medium" x-text="selectedTc().module"></span>
+                                    </div>
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-400/20 border border-emerald-300/40 text-emerald-100 text-[11px] font-extrabold">
+                                        ✓ Terverifikasi PASS
+                                    </span>
+                                </div>
+                                <h3 class="text-base sm:text-lg font-headline font-extrabold leading-snug"
+                                    x-text="selectedTc().title"></h3>
+                            </div>
+
+                            {{-- Body Detail --}}
+                            <div class="p-5 space-y-5 text-xs">
+                                {{-- Precondition & Test Data --}}
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div class="p-3.5 rounded-xl bg-[#f8faff] border border-[#e5eeff]">
+                                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block mb-1">Precondition</span>
+                                        <p class="text-slate-700 leading-relaxed" x-text="selectedTc().precondition"></p>
+                                    </div>
+                                    <div class="p-3.5 rounded-xl bg-[#f8faff] border border-[#e5eeff]">
+                                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block mb-1">Data Uji</span>
+                                        <p class="font-mono text-[11px] text-[#1a146b] leading-relaxed" x-text="selectedTc().test_data"></p>
+                                    </div>
+                                </div>
+
+                                {{-- Numbered Timeline Steps --}}
+                                <div>
+                                    <h4 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-2.5">Alur Langkah Pengujian</h4>
+                                    <div class="space-y-2.5">
+                                        <template x-for="(stepText, sIdx) in selectedTc().steps" :key="sIdx">
+                                            <div class="flex items-start gap-3">
+                                                <span class="w-6 h-6 rounded-full bg-[#eff4ff] border border-[#dce9ff] text-[#1a146b] font-extrabold text-[11px] flex items-center justify-center shrink-0 mt-0.5"
+                                                      x-text="sIdx + 1"></span>
+                                                <p class="text-slate-700 leading-relaxed pt-0.5" x-text="stepText"></p>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </div>
+
+                                {{-- Expected Result --}}
+                                <div class="p-4 rounded-xl bg-[#f4fce3] border border-[#cde89c]">
+                                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#416900] block mb-1">Hasil yang Diharapkan (Expected Result)</span>
+                                    <p class="text-[#1a2e05] font-medium leading-relaxed" x-text="selectedTc().expected"></p>
+                                </div>
+
+                                {{-- Evidence & Prev/Next Footer --}}
+                                <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <span class="text-[10px] font-bold uppercase text-slate-400 block">Bukti Verifikasi</span>
+                                        <code class="text-[11px] font-mono font-semibold text-[#1a146b] break-all" x-text="selectedTc().evidence"></code>
+                                    </div>
+                                    <div class="flex items-center gap-2 shrink-0">
+                                        <button type="button"
+                                                @click="stepSelectedTc(-1)"
+                                                class="px-3 py-1.5 rounded-lg border border-[#dce9ff] bg-white hover:bg-[#eff4ff] text-[#1a146b] font-bold text-xs transition cursor-pointer">
+                                            ← Sebelumnya
+                                        </button>
+                                        <button type="button"
+                                                @click="stepSelectedTc(1)"
+                                                class="px-3 py-1.5 rounded-lg bg-[#1a146b] hover:bg-[#312e81] text-white font-bold text-xs transition cursor-pointer">
+                                            Berikutnya →
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
                 </div>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="bg-[#f8f9ff] border-b border-[#e5eeff] text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-                            <th class="px-5 py-3">Test Case ID</th>
-                            <th class="px-4 py-3">Role &amp; Modul</th>
-                            <th class="px-4 py-3">Judul Skenario</th>
-                            <th class="px-4 py-3">Evidence Otomatis</th>
-                            <th class="px-4 py-3 text-center">Status</th>
-                            <th class="px-5 py-3 text-right">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100 text-xs">
-                        <template x-for="tc in filteredTestCases()" :key="tc.id">
-                            <tr class="hover:bg-[#f8f9ff]/70">
-                                <td class="px-5 py-3 font-mono font-bold text-[#1a146b] whitespace-nowrap" x-text="tc.id"></td>
-                                <td class="px-4 py-3 whitespace-nowrap">
-                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#eff4ff] text-[#1a146b]" x-text="tc.role"></span>
-                                    <div class="text-[11px] text-slate-600 mt-0.5" x-text="tc.module"></div>
-                                </td>
-                                <td class="px-4 py-3 font-bold text-[#0b1c30] max-w-md" x-text="tc.title"></td>
-                                <td class="px-4 py-3 text-slate-600 font-mono text-[11px] max-w-xs" x-text="tc.evidence"></td>
-                                <td class="px-4 py-3 text-center whitespace-nowrap">
-                                    <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-extrabold text-[10px]">✓ PASS</span>
-                                </td>
-                                <td class="px-5 py-3 text-right">
-                                    <button type="button" @click="openModal('tc', tc)"
-                                            class="px-3 py-1 rounded-lg bg-[#eff4ff] hover:bg-[#1a146b] text-[#1a146b] hover:text-white font-bold text-xs transition cursor-pointer">
-                                        Kartu TC
-                                    </button>
-                                </td>
-                            </tr>
-                        </template>
-                    </tbody>
-                </table>
             </div>
         </div>
 
-        {{-- Cakupan Test Item Black-Box --}}
-        <div class="bg-white rounded-2xl border border-[#e5eeff] shadow-xs overflow-hidden">
-            <div class="p-5 border-b border-slate-100">
-                <h3 class="text-base font-extrabold text-[#0b1c30]">1. Cakupan Test Item Black-Box (TI-01 s.d. TI-08)</h3>
-                <p class="text-xs text-slate-500">Pemetaan teknik uji Black-Box (Equivalence Partitioning, BVA, Decision Table, State Transition, Concurrency) pada modul LapangIn.</p>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="bg-[#f8f9ff] border-b border-[#e5eeff] text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-                            <th class="px-5 py-3">Test Item</th>
-                            <th class="px-4 py-3">Modul &amp; Fitur</th>
-                            <th class="px-4 py-3">Teknik Black-Box</th>
-                            <th class="px-4 py-3">Aturan Bisnis</th>
-                            <th class="px-4 py-3 text-center">Status</th>
-                            <th class="px-5 py-3">Catatan Cakupan</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100 text-xs">
-                        @foreach ($report['black_box']['test_items'] as $ti)
-                            <tr class="hover:bg-[#f8f9ff]/70">
-                                <td class="px-5 py-3 font-mono font-bold text-[#1a146b] whitespace-nowrap">{{ $ti['id'] }}</td>
-                                <td class="px-4 py-3 font-bold text-[#0b1c30]">{{ $ti['module'] }}</td>
-                                <td class="px-4 py-3 text-slate-700">{{ $ti['technique'] }}</td>
-                                <td class="px-4 py-3 font-mono text-slate-600 whitespace-nowrap">{{ $ti['rules'] }}</td>
-                                <td class="px-4 py-3 text-center whitespace-nowrap">
-                                    <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-extrabold text-[10px]">✓ {{ $ti['tc_count'] }}/{{ $ti['tc_count'] }} PASS</span>
-                                </td>
-                                <td class="px-5 py-3 text-slate-600">{{ $ti['notes'] }}</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
+        {{-- SUB-VIEW B: CAKUPAN BLACK-BOX (BENTO CARD GRID) --}}
+        <div x-show="tcSubView === 'blackbox'" x-cloak class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            @foreach ($report['black_box']['test_items'] as $ti)
+                <div class="bg-white rounded-2xl border border-[#e5eeff] p-5 shadow-2xs hover:shadow-md transition flex flex-col justify-between gap-3.5">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-2.5">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2.5 py-0.5 rounded-lg bg-[#1a146b] text-[#acf847] font-mono text-xs font-extrabold">{{ $ti['id'] }}</span>
+                                <span class="px-2 py-0.5 rounded-md bg-[#eff4ff] text-[#1a146b] font-mono text-[10px] font-bold">{{ $ti['rules'] }}</span>
+                            </div>
+                            <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-extrabold">
+                                ✓ {{ $ti['tc_count'] }}/{{ $ti['tc_count'] }} PASS
+                            </span>
+                        </div>
+                        <h3 class="text-sm font-extrabold text-[#0b1c30]">{{ $ti['module'] }}</h3>
+                        <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">{{ $ti['notes'] }}</p>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold text-[#1a146b] bg-[#f4f7ff] px-2.5 py-1 rounded-lg border border-[#dce9ff]">
+                            {{ $ti['technique'] }}
+                        </span>
+                        <div class="flex items-center gap-2 w-24">
+                            <div class="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                                <div class="h-full rounded-full bg-emerald-600 w-full"></div>
+                            </div>
+                            <span class="text-[10px] font-extrabold text-emerald-700">100%</span>
+                        </div>
+                    </div>
+                </div>
+            @endforeach
         </div>
 
-        {{-- Matriks Risiko Pengujian --}}
-        <div class="bg-white rounded-2xl border border-[#e5eeff] shadow-xs overflow-hidden">
-            <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        {{-- SUB-VIEW C: PETA RISIKO (RISK CARDS WITH PRIORITY PILLS) --}}
+        <div x-show="tcSubView === 'risks'" x-cloak class="flex flex-col gap-4">
+            <div class="bg-white rounded-2xl border border-[#e5eeff] p-4 shadow-2xs flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h3 class="text-base font-extrabold text-[#0b1c30]">2. Matriks Risiko Pengujian (R-01 s.d. R-08)</h3>
-                    <p class="text-xs text-slate-500">Identifikasi risiko bisnis &amp; teknis utama beserta mitigasi pengujiannya.</p>
+                    <h3 class="text-sm font-extrabold text-[#0b1c30]">Peta Risiko Pengujian (R-01 s.d. R-08)</h3>
+                    <p class="text-xs text-slate-500">Filter berdasarkan tingkat prioritas risiko bisnis &amp; keamanan LapangIn.</p>
                 </div>
-                <select x-model="riskPriorityFilter" class="rounded-xl border border-[#dce9ff] bg-white px-3 py-2 text-xs font-semibold text-slate-700">
-                    <option value="">Semua Prioritas Risiko</option>
-                    <option value="Critical">Prioritas: Critical</option>
-                    <option value="High">Prioritas: High</option>
-                    <option value="Medium">Prioritas: Medium</option>
-                    <option value="Low">Prioritas: Low</option>
-                </select>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    @foreach (['' => 'Semua', 'Critical' => 'Critical', 'High' => 'High', 'Medium' => 'Medium', 'Low' => 'Low'] as $val => $lbl)
+                        <button type="button"
+                                @click="riskPriorityFilter = '{{ $val }}'"
+                                class="px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer border"
+                                :class="riskPriorityFilter === '{{ $val }}'
+                                    ? 'bg-[#1a146b] text-white border-[#1a146b]'
+                                    : 'bg-[#f8faff] text-[#474651] border-[#dce9ff] hover:bg-[#eff4ff]'">
+                            {{ $lbl }}
+                        </button>
+                    @endforeach
+                </div>
             </div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="bg-[#f8f9ff] border-b border-[#e5eeff] text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-                            <th class="px-5 py-3">ID Risiko</th>
-                            <th class="px-4 py-3">Deskripsi Risiko</th>
-                            <th class="px-4 py-3">Probabilitas</th>
-                            <th class="px-4 py-3">Dampak</th>
-                            <th class="px-4 py-3">Prioritas</th>
-                            <th class="px-4 py-3">Modul Terkait</th>
-                            <th class="px-5 py-3">Mitigasi &amp; Verifikasi</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100 text-xs">
-                        <template x-for="r in filteredRisks()" :key="r.id">
-                            <tr class="hover:bg-[#f8f9ff]/70">
-                                <td class="px-5 py-3 font-mono font-bold text-[#1a146b] whitespace-nowrap" x-text="r.id"></td>
-                                <td class="px-4 py-3 font-semibold text-[#0b1c30] max-w-xs" x-text="r.description"></td>
-                                <td class="px-4 py-3 text-slate-600" x-text="r.probability"></td>
-                                <td class="px-4 py-3 text-slate-600" x-text="r.impact"></td>
-                                <td class="px-4 py-3 whitespace-nowrap">
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <template x-for="r in filteredRisks()" :key="r.id">
+                    <div class="bg-white rounded-2xl border border-[#e5eeff] border-l-4 p-5 shadow-2xs flex flex-col justify-between gap-3"
+                         :class="{
+                             'border-l-rose-600': r.priority === 'Critical',
+                             'border-l-orange-500': r.priority === 'High',
+                             'border-l-amber-500': r.priority === 'Medium',
+                             'border-l-blue-500': r.priority === 'Low'
+                         }">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-mono text-xs font-extrabold text-[#1a146b]" x-text="r.id"></span>
                                     <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase"
                                           :class="severityClass(r.priority)"
                                           x-text="r.priority"></span>
-                                </td>
-                                <td class="px-4 py-3 font-mono font-bold text-slate-700 whitespace-nowrap" x-text="r.related"></td>
-                                <td class="px-5 py-3 text-slate-600 max-w-sm" x-text="r.mitigation"></td>
-                            </tr>
-                        </template>
-                    </tbody>
-                </table>
+                                </div>
+                                <span class="px-2 py-0.5 rounded-md bg-[#eff4ff] text-[#1a146b] font-mono text-[10px] font-bold"
+                                      x-text="r.related"></span>
+                            </div>
+                            <p class="text-xs font-bold text-[#0b1c30] leading-snug" x-text="r.description"></p>
+                        </div>
+
+                        <div class="space-y-2.5">
+                            <div class="flex items-center gap-2 text-[11px]">
+                                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold" x-text="'Probabilitas: ' + r.probability"></span>
+                                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold" x-text="'Dampak: ' + r.impact"></span>
+                            </div>
+                            <div class="p-3 rounded-xl bg-[#f8faff] border border-[#e5eeff] text-[11px] text-slate-600 leading-relaxed">
+                                <span class="font-extrabold text-[#0b1c30]">Mitigasi: </span>
+                                <span x-text="r.mitigation"></span>
+                            </div>
+                        </div>
+                    </div>
+                </template>
             </div>
         </div>
     </div>
@@ -1080,6 +1219,8 @@
 
             tcSearch: '',
             tcRoleFilter: '',
+            tcSubView: 'cases',
+            selectedTcId: 'UAT-PENG-01',
             riskPriorityFilter: '',
 
             // Modal
@@ -1165,6 +1306,28 @@
                     if (q && !(tc.id.toLowerCase().includes(q) || tc.title.toLowerCase().includes(q) || tc.module.toLowerCase().includes(q) || tc.evidence.toLowerCase().includes(q))) return false;
                     return true;
                 });
+            },
+            tcCountByRole(role) {
+                if (!role) return this.data.test_cases.length;
+                return this.data.test_cases.filter(tc => tc.role === role).length;
+            },
+            selectedTc() {
+                const list = this.filteredTestCases();
+                if (list.length === 0) return null;
+                return list.find(tc => tc.id === this.selectedTcId) || list[0];
+            },
+            ensureSelectedTc() {
+                const list = this.filteredTestCases();
+                if (list.length > 0 && !list.some(tc => tc.id === this.selectedTcId)) {
+                    this.selectedTcId = list[0].id;
+                }
+            },
+            stepSelectedTc(delta) {
+                const list = this.filteredTestCases();
+                if (list.length === 0) return;
+                const idx = list.findIndex(tc => tc.id === this.selectedTc()?.id);
+                const next = (idx + delta + list.length) % list.length;
+                this.selectedTcId = list[next].id;
             },
             filteredRisks() {
                 return this.data.risks.filter(r => !this.riskPriorityFilter || r.priority === this.riskPriorityFilter);
