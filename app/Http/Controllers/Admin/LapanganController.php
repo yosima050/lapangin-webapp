@@ -20,9 +20,40 @@ class LapanganController extends Controller
     public function __construct(
         private readonly ImageUploadService $imageUploadService
     ) {}
-    public function index(): View
+    public function index(Request $request): View
     {
-        $lapangans = Lapangan::with(['hargaMasters'])->orderBy('nama')->paginate(10);
+        $search = trim((string) $request->query('q', ''));
+        $kategoriFilter = trim((string) $request->query('kategori', ''));
+        $statusFilter = trim((string) $request->query('status', ''));
+
+        $query = Lapangan::with(['hargaMasters'])->orderBy('nama');
+
+        if ($search !== '') {
+            $needle = '%' . mb_strtolower($search) . '%';
+            $query->where(function ($q) use ($needle) {
+                $q->whereRaw('LOWER(nama) LIKE ?', [$needle])
+                    ->orWhereRaw('LOWER(kategori) LIKE ?', [$needle])
+                    ->orWhereRaw('LOWER(COALESCE(deskripsi, \'\')) LIKE ?', [$needle]);
+            });
+        }
+
+        if ($kategoriFilter !== '') {
+            $query->whereRaw('LOWER(kategori) = ?', [mb_strtolower($kategoriFilter)]);
+        }
+
+        if ($statusFilter === 'aktif') {
+            $query->where('is_active', true);
+        } elseif ($statusFilter === 'nonaktif') {
+            $query->where('is_active', false);
+        }
+
+        $lapangans = $query->paginate(10)->withQueryString();
+        $kategoris = Lapangan::query()
+            ->select('kategori')
+            ->whereNotNull('kategori')
+            ->distinct()
+            ->orderBy('kategori')
+            ->pluck('kategori');
 
         $totalLapangan = Lapangan::count();
         $activeLapanganCount = Lapangan::where('is_active', true)->count();
@@ -36,6 +67,10 @@ class LapanganController extends Controller
 
         return view('Admin.lapangan.index', compact(
             'lapangans',
+            'kategoris',
+            'search',
+            'kategoriFilter',
+            'statusFilter',
             'totalLapangan',
             'activeLapanganCount',
             'inactiveLapanganCount',

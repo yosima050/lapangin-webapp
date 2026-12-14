@@ -159,6 +159,72 @@
         </div>
     </div>
 
+    <!-- Search & Filter Bar -->
+    @php
+        $kategoriOptions = collect([['value' => '', 'label' => 'Semua Kategori']])
+            ->merge(collect($kategoris ?? [])->map(fn ($kat) => ['value' => $kat, 'label' => ucfirst($kat)]))
+            ->values()
+            ->all();
+        $statusOptions = [
+            ['value' => '', 'label' => 'Semua Status'],
+            ['value' => 'aktif', 'label' => 'Aktif'],
+            ['value' => 'nonaktif', 'label' => 'Nonaktif'],
+        ];
+    @endphp
+    <form method="GET" action="{{ route('admin.lapangan.index') }}"
+          class="bg-white rounded-2xl p-4 shadow-sm border border-[#e5eeff] flex flex-col md:flex-row md:items-center gap-3">
+        <div class="relative flex-1">
+            <x-lucide-search class="w-4 h-4 text-[#474651] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input type="text"
+                   name="q"
+                   value="{{ $search ?? '' }}"
+                   placeholder="Cari nama lapangan, cabang olahraga, atau fasilitas..."
+                   class="w-full pl-10 pr-4 py-2 rounded-xl bg-[#f8faff] border border-[#dce9ff] text-xs font-medium text-[#0b1c30] placeholder:text-[#474651]/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1a146b]/25 focus:border-[#1a146b]">
+        </div>
+
+        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
+            <div class="w-full sm:w-44">
+                <x-admin.select
+                    id="lapangan_kategori_filter"
+                    name="kategori"
+                    :value="$kategoriFilter ?? ''"
+                    :options="$kategoriOptions"
+                    placeholder="Semua Kategori"
+                    variant="white"
+                    size="sm"
+                    :submit-on-change="true"
+                />
+            </div>
+
+            <div class="w-full sm:w-40">
+                <x-admin.select
+                    id="lapangan_status_filter"
+                    name="status"
+                    :value="$statusFilter ?? ''"
+                    :options="$statusOptions"
+                    placeholder="Semua Status"
+                    variant="white"
+                    size="sm"
+                    :submit-on-change="true"
+                />
+            </div>
+
+            <button type="submit"
+                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1a146b] hover:bg-[#312e81] text-white text-xs font-bold shadow-xs transition cursor-pointer shrink-0">
+                <x-lucide-search class="w-3.5 h-3.5 shrink-0" />
+                <span>Cari</span>
+            </button>
+
+            @if (!empty($search) || !empty($kategoriFilter) || !empty($statusFilter))
+                <a href="{{ route('admin.lapangan.index') }}"
+                   class="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-[#dce9ff] bg-[#eff4ff] hover:bg-[#dce9ff] text-[#1a146b] text-xs font-bold transition shrink-0">
+                    <x-lucide-rotate-ccw class="w-3.5 h-3.5 shrink-0" />
+                    <span>Reset</span>
+                </a>
+            @endif
+        </div>
+    </form>
+
     <!-- Lapangan Card Stack -->
     <div class="flex flex-col gap-5">
         @forelse ($lapangans as $index => $lapangan)
@@ -329,10 +395,18 @@
                 <svg class="w-10 h-10 text-indigo-700 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 21v-7.5a.75.75 0 01.75-.75h3a.75.75 0 01.75.75V21m-4.5 0H2.36m11.14 0H18m0 0h3.64m-1.39 0V9.349m-16.5 11.65V9.35m0 0a3.001 3.001 0 003.75-.615A2.993 2.993 0 009 9.35c.66 0 1.28-.213 1.785-.578a3.002 3.002 0 004.43 0c.505.365 1.125.578 1.785.578 1.002 0 1.897-.49 2.45-1.246.33.284.757.456 1.22.456H21" />
                 </svg>
-                <p class="font-bold text-[#0b1c30]">Belum Ada Data Lapangan</p>
-                <a href="{{ route('admin.lapangan.create') }}" class="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-[#1a146b] text-white rounded-xl text-xs font-bold">
-                    Tambah Lapangan Baru
-                </a>
+                @if (!empty($search) || !empty($kategoriFilter) || !empty($statusFilter))
+                    <p class="font-bold text-[#0b1c30]">Tidak Ada Lapangan yang Cocok</p>
+                    <p class="text-xs text-[#474651] mt-1">Coba ubah kata kunci pencarian atau reset filter yang aktif.</p>
+                    <a href="{{ route('admin.lapangan.index') }}" class="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-[#1a146b] text-white rounded-xl text-xs font-bold">
+                        Reset Pencarian
+                    </a>
+                @else
+                    <p class="font-bold text-[#0b1c30]">Belum Ada Data Lapangan</p>
+                    <a href="{{ route('admin.lapangan.create') }}" class="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-[#1a146b] text-white rounded-xl text-xs font-bold">
+                        Tambah Lapangan Baru
+                    </a>
+                @endif
             </div>
         @endforelse
     </div>

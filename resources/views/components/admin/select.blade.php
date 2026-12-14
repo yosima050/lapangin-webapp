@@ -8,6 +8,7 @@
     'xModel' => null,
     'variant' => 'tinted', // 'tinted' | 'white'
     'size' => 'md', // 'xs' | 'sm' | 'md'
+    'submitOnChange' => false,
 ])
 
 @php
@@ -39,6 +40,12 @@
                 {{ $xModel }} = String(optVal);
             @endif
             this.open = false;
+            @if($submitOnChange)
+                this.$nextTick(() => {
+                    const form = this.$el.closest('form');
+                    if (form) form.submit();
+                });
+            @endif
         },
         get selectedLabel() {
             const found = this.options.find(o => String(o.value) === String(this.val));

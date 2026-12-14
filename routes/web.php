@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminLaporanController;
+use App\Http\Controllers\Admin\AdminQaReportController;
 use App\Http\Controllers\Admin\HargaMasterController;
 use App\Http\Controllers\Admin\LapanganController;
 use App\Http\Controllers\Admin\PegawaiController;
@@ -146,6 +147,10 @@ Route::middleware(['auth', 'IsAdmin'])
 
         Route::get('/laporan/export-pdf', [AdminLaporanController::class, 'exportPdf'])
             ->name('laporan.exportPdf');
+
+        // Laporan QA & Testing (Khusus Admin)
+        Route::get('/qa-report', [AdminQaReportController::class, 'index'])
+            ->name('qa-report.index');
 
         // Alias lama, dipertahankan sementara untuk kompatibilitas.
         Route::get('/custom-price', [HargaKhususController::class, 'index'])
