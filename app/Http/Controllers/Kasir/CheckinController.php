@@ -23,7 +23,7 @@ class CheckinController extends Controller
      */
     public function index(Request $request): View
     {
-        $today = now()->toDateString();
+        $today = \Carbon\Carbon::now('Asia/Jakarta')->toDateString();
 
         // Riwayat check-in hari ini
         $recentCheckIns = Jadwal::with(['lapangan', 'pelanggan', 'transaksis'])
@@ -38,7 +38,8 @@ class CheckinController extends Controller
             ->whereDate('tanggal', $today)
             ->whereNull('checked_in_at')
             ->notCancelled()
-            ->orderBy('jam_mulai')
+            ->orderByRaw('created_at DESC NULLS LAST')
+            ->orderByDesc('jam_mulai')
             ->take(8)
             ->get();
 

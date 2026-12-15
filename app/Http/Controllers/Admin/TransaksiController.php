@@ -13,7 +13,10 @@ class TransaksiController extends Controller
         $transaksis = Transaksi::with([
             'jadwal.pelanggan',
             'jadwal.lapangan',
-        ])->paginate(10);
+        ])
+            ->orderByRaw('dibayar_pada DESC NULLS LAST')
+            ->orderByDesc('id')
+            ->paginate(10);
 
         return view('admin.transaksi.index', compact('transaksis'));
     }

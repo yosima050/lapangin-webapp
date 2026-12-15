@@ -247,13 +247,13 @@ window.lapanginNotify = function (message, duration = 4200) {
     let stack = document.querySelector('.lapangin-toast-stack');
     if (!stack) {
         stack = document.createElement('div');
-        stack.className = 'lapangin-toast-stack';
+        stack.className = 'lapangin-toast-stack print:hidden';
         stack.setAttribute('aria-live', 'polite');
         document.body.appendChild(stack);
     }
 
     const toast = document.createElement('div');
-    toast.className = 'lapangin-toast';
+    toast.className = 'lapangin-toast print:hidden';
     toast.setAttribute('role', 'status');
     toast.innerHTML =
         '<svg class="w-4 h-4 shrink-0 mt-0.5 text-[#acf847]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +

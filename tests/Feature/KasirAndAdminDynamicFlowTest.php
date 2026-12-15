@@ -307,15 +307,13 @@ class KasirAndAdminDynamicFlowTest extends TestCase
             'dibayar_pada' => now('Asia/Jakarta'),
         ]);
 
-        $shiftResp = $this->actingAs($this->kasir)->get(route('kasir.transaksi'));
+        $redirectResp = $this->actingAs($this->kasir)->get(route('kasir.transaksi'));
+        $redirectResp->assertRedirect(route('kasir.tutup-shift'));
+
+        $shiftResp = $this->actingAs($this->kasir)->get(route('kasir.tutup-shift'));
         $shiftResp->assertOk();
         $shiftResp->assertSee('Tamu Hari Ini');
         $shiftResp->assertDontSee('Tamu Oktober');
-
-        $allResp = $this->actingAs($this->kasir)->get(route('kasir.transaksi', ['periode' => 'semua']));
-        $allResp->assertOk();
-        $allResp->assertSee('Tamu Hari Ini');
-        $allResp->assertSee('Tamu Oktober');
     }
 
     public function test_kasir_reschedule_blocks_identical_or_conflicting_approval(): void
@@ -377,5 +375,93 @@ class KasirAndAdminDynamicFlowTest extends TestCase
             'email' => 'staf.baru@lapangin.id',
             'role' => 'kasir',
         ]);
+    }
+
+    public function test_deactivated_kasir_is_immediately_logged_out_and_blocked(): void
+    {
+        $this->actingAs($this->admin)
+            ->patch(route('admin.pegawai.toggle-status', $this->kasir->id))
+            ->assertRedirect(route('admin.pegawai.index'));
+
+        $deactivatedKasir = $this->kasir->fresh();
+        $this->assertFalse($deactivatedKasir->is_active);
+
+        $response = $this->actingAs($deactivatedKasir)->get(route('kasir.index'));
+        $response->assertRedirect(route('login'));
+        $response->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        $jsonResponse = $this->actingAs($deactivatedKasir)->getJson(route('kasir.search', ['q' => 'test']));
+        $jsonResponse->assertStatus(401);
+        $this->assertGuest();
+    }
+
+    public function test_kasir_tutup_shift_is_separated_and_only_shows_today_transactions(): void
+    {
+        $oldJadwal = Jadwal::create([
+            'lapangan_id' => $this->lapangan->id,
+            'nama_tamu' => 'Tamu Minggu Lalu',
+            'no_wa_tamu' => '081211112222',
+            'tanggal' => now('Asia/Jakarta')->subDays(5)->toDateString(),
+            'jam_mulai' => '09:00:00',
+            'jam_selesai' => '10:00:00',
+            'harga_disepakati' => 100000,
+            'biaya_layanan' => 0,
+            'sewa_rompi' => 0,
+            'sewa_bola' => 0,
+            'denda_pembatalan' => 0,
+            'status_pembayaran' => 'lunas_kasir',
+            'status' => 'terverifikasi',
+            'created_at' => now('Asia/Jakarta')->subDays(5),
+        ]);
+
+        Transaksi::create([
+            'jadwal_id' => $oldJadwal->id,
+            'order_id' => 'LPNG-OLD-SHIFT',
+            'jenis' => 'full',
+            'jumlah' => 100000,
+            'metode' => 'tunai',
+            'status' => 'berhasil',
+            'dibayar_pada' => now('Asia/Jakarta')->subDays(5),
+        ]);
+
+        $todayJadwal = Jadwal::create([
+            'lapangan_id' => $this->lapangan->id,
+            'nama_tamu' => 'Tamu Shift Hari Ini',
+            'no_wa_tamu' => '081233334444',
+            'tanggal' => now('Asia/Jakarta')->toDateString(),
+            'jam_mulai' => '11:00:00',
+            'jam_selesai' => '12:00:00',
+            'harga_disepakati' => 150000,
+            'biaya_layanan' => 0,
+            'sewa_rompi' => 0,
+            'sewa_bola' => 0,
+            'denda_pembatalan' => 0,
+            'status_pembayaran' => 'lunas_kasir',
+            'status' => 'terverifikasi',
+            'created_at' => now('Asia/Jakarta'),
+        ]);
+
+        Transaksi::create([
+            'jadwal_id' => $todayJadwal->id,
+            'order_id' => 'LPNG-TODAY-SHIFT',
+            'jenis' => 'full',
+            'jumlah' => 150000,
+            'metode' => 'tunai',
+            'status' => 'berhasil',
+            'dibayar_pada' => now('Asia/Jakarta'),
+        ]);
+
+        // Route lama /kasir/transaksi langsung diarahkan ke Tutup Shift
+        $trxResp = $this->actingAs($this->kasir)->get(route('kasir.transaksi', ['periode' => 'semua']));
+        $trxResp->assertRedirect(route('kasir.tutup-shift'));
+
+        // Halaman Tutup Shift hanya memuat transaksi hari ini dan tidak punya filter 7 Hari / Semua
+        $shiftResp = $this->actingAs($this->kasir)->get(route('kasir.tutup-shift', ['periode' => 'semua']));
+        $shiftResp->assertOk();
+        $shiftResp->assertSee('Formulir Rekonsiliasi Tutup Shift');
+        $shiftResp->assertSee('Tamu Shift Hari Ini');
+        $shiftResp->assertDontSee('Tamu Minggu Lalu');
+        $shiftResp->assertDontSee('7 Hari');
     }
 }

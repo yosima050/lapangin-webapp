@@ -34,6 +34,7 @@ class RiwayatController extends Controller
 
         $jadwals = $pelanggan ? $pelanggan->jadwals()
             ->with(['lapangan', 'transaksis', 'reschedules', 'detailSewaPerlengkapans'])
+            ->orderByRaw('created_at DESC NULLS LAST')
             ->orderByDesc('tanggal')
             ->orderByDesc('jam_mulai')
             ->get() : collect();

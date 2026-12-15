@@ -84,9 +84,9 @@
                 <x-lucide-scan-line class="w-4 h-4 shrink-0" />
                 <span>Buka Pemindai Kamera</span>
             </a>
-            <a href="{{ route('kasir.transaksi') }}" class="flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-[#1a146b] hover:bg-[#312e81] text-white text-xs font-bold transition-all shadow-sm">
-                <x-lucide-history class="w-4 h-4 shrink-0" />
-                <span>Riwayat Sesi Ini</span>
+            <a href="{{ route('kasir.tutup-shift') }}" class="flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-[#1a146b] hover:bg-[#312e81] text-white text-xs font-bold transition-all shadow-sm">
+                <x-lucide-calculator class="w-4 h-4 shrink-0" />
+                <span>Tutup Shift Hari Ini</span>
             </a>
         </div>
     </div>

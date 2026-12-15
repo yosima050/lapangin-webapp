@@ -420,8 +420,15 @@ class KasirScanner {
 
             this.showLoading(false);
 
-            if (response.ok && data.success) {
-                this.openModal(data);
+            if (response.ok && data.success && data.jadwal) {
+                const j = data.jadwal;
+                const ticketCode = j.kode_qr || j.token_manual || code;
+                const targetUrl = data.detail_url
+                    || `/kasir?code=${encodeURIComponent(ticketCode)}&id=${encodeURIComponent(j.id)}`;
+
+                this.showNotification('Tiket ditemukan! Mengarahkan ke Check-in & Validasi...', 'info');
+                await this.stopScanning();
+                window.location.href = targetUrl;
             } else {
                 const errorMsg = (data.message && !data.message.includes('SQLSTATE')) 
                     ? data.message 

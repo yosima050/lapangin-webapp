@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Pelanggan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class PegawaiController extends Controller
@@ -80,7 +82,21 @@ class PegawaiController extends Controller
             ->firstOrFail();
 
         $pegawai->is_active = ! $pegawai->is_active;
+
+        if (! $pegawai->is_active) {
+            $pegawai->setRememberToken(null);
+        }
+
         $pegawai->save();
+
+        if (! $pegawai->is_active && config('session.driver') === 'database') {
+            $sessionTable = config('session.table', 'sessions');
+            if (Schema::hasTable($sessionTable)) {
+                DB::table($sessionTable)
+                    ->where('user_id', $pegawai->id)
+                    ->delete();
+            }
+        }
 
         $status = $pegawai->is_active ? 'diaktifkan' : 'dinonaktifkan';
 
