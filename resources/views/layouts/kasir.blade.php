@@ -24,6 +24,9 @@
             button,
             .print\:hidden,
             .no-print,
+            .lapangin-toast-stack,
+            .lapangin-toast,
+            .lapangin-tooltip,
             #scanner-loading-spinner,
             #scanner-toast {
                 display: none !important;
@@ -186,12 +189,12 @@
                    :class="sidebarCollapsed ? 'lg:hidden' : ''">Keuangan Shift</p>
                 <div class="hidden my-2 border-t border-[#dce9ff]" :class="sidebarCollapsed ? 'lg:block' : 'hidden'"></div>
 
-                <a href="{{ route('kasir.transaksi') }}"
-                   title="Transaksi & Tutup Shift"
-                   class="flex items-center gap-3 py-2.5 rounded-xl transition-all text-sm font-semibold {{ request()->routeIs('kasir.transaksi') ? 'bg-[#1a146b] text-white shadow-md' : 'text-[#474651] hover:bg-[#dce9ff] hover:text-[#0b1c30]' }}"
+                <a href="{{ route('kasir.tutup-shift') }}"
+                   title="Rekonsiliasi Tutup Shift"
+                   class="flex items-center gap-3 py-2.5 rounded-xl transition-all text-sm font-semibold {{ request()->routeIs('kasir.tutup-shift') ? 'bg-[#1a146b] text-white shadow-md' : 'text-[#474651] hover:bg-[#dce9ff] hover:text-[#0b1c30]' }}"
                    :class="sidebarCollapsed ? 'lg:justify-center lg:px-0 px-3.5' : 'px-3.5'">
                     <x-lucide-calculator class="w-5 h-5 shrink-0" />
-                    <span class="truncate" :class="sidebarCollapsed ? 'lg:hidden' : ''">Transaksi &amp; Tutup Shift</span>
+                    <span class="truncate" :class="sidebarCollapsed ? 'lg:hidden' : ''">Tutup Shift</span>
                 </a>
             </nav>
         </div>
@@ -302,9 +305,9 @@
                                 <x-lucide-shield-check class="w-4 h-4 text-[#1a146b] shrink-0" />
                                 <span>Check-in &amp; Validasi</span>
                             </a>
-                            <a href="{{ route('kasir.transaksi') }}" class="flex items-center gap-2.5 px-4 py-2 font-semibold text-gray-700 hover:bg-[#f4f7ff] hover:text-[#1a146b] transition">
+                            <a href="{{ route('kasir.tutup-shift') }}" class="flex items-center gap-2.5 px-4 py-2 font-semibold text-gray-700 hover:bg-[#f4f7ff] hover:text-[#1a146b] transition">
                                 <x-lucide-calculator class="w-4 h-4 text-[#1a146b] shrink-0" />
-                                <span>Transaksi &amp; Tutup Shift</span>
+                                <span>Tutup Shift</span>
                             </a>
                             <a href="{{ route('home') }}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2.5 px-4 py-2 font-semibold text-gray-700 hover:bg-[#f4f7ff] hover:text-[#1a146b] transition">
                                 <x-lucide-external-link class="w-4 h-4 text-[#1a146b] shrink-0" />

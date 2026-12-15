@@ -22,7 +22,8 @@ class AdminLaporanController extends Controller
 
         $transaksis = $laporanData['transaksiQuery']
             ->with(['jadwal.pelanggan', 'jadwal.lapangan'])
-            ->orderByDesc('dibayar_pada')
+            ->orderByRaw('dibayar_pada DESC NULLS LAST')
+            ->orderByDesc('id')
             ->paginate(15)
             ->appends($request->query());
 
@@ -41,7 +42,8 @@ class AdminLaporanController extends Controller
 
         $semuaTransaksi = $laporanData['transaksiQuery']
             ->with(['jadwal.pelanggan', 'jadwal.lapangan'])
-            ->orderByDesc('dibayar_pada')
+            ->orderByRaw('dibayar_pada DESC NULLS LAST')
+            ->orderByDesc('id')
             ->get();
 
         $pdfData = array_merge($laporanData, [

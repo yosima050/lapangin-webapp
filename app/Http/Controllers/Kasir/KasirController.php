@@ -91,8 +91,9 @@ class KasirController extends Controller
                         $query->orWhere('id', $code);
                     }
                 })
+                ->orderByRaw('created_at DESC NULLS LAST')
                 ->orderByDesc('tanggal')
-                ->orderBy('jam_mulai')
+                ->orderByDesc('jam_mulai')
                 ->get();
 
             if ($request->filled('id')) {
@@ -111,9 +112,10 @@ class KasirController extends Controller
                 'transaksis',
                 'detailSewaPerlengkapans',
             ])
-                ->whereDate('tanggal', now()->toDateString())
+                ->whereDate('tanggal', Carbon::now('Asia/Jakarta')->toDateString())
                 ->where('status_pembayaran', '!=', 'lunas_kasir')
-                ->orderBy('jam_mulai')
+                ->orderByRaw('created_at DESC NULLS LAST')
+                ->orderByDesc('jam_mulai')
                 ->first();
 
             if (! $activeBooking) {
@@ -123,7 +125,7 @@ class KasirController extends Controller
                     'transaksis',
                     'detailSewaPerlengkapans',
                 ])
-                    ->latest('created_at')
+                    ->orderByRaw('created_at DESC NULLS LAST')
                     ->first();
             }
         }
@@ -140,13 +142,16 @@ class KasirController extends Controller
 
         $sisaTagihan = max(0, $totalHarga - $dpPaid);
 
+        $todayWibDate = Carbon::now('Asia/Jakarta')->toDateString();
+
         $antreanHariIni = Jadwal::with([
             'lapangan',
             'pelanggan',
             'transaksis',
         ])
-            ->whereDate('tanggal', now()->toDateString())
-            ->orderBy('jam_mulai')
+            ->whereDate('tanggal', $todayWibDate)
+            ->orderByRaw('created_at DESC NULLS LAST')
+            ->orderByDesc('jam_mulai')
             ->get();
 
         if ($antreanHariIni->isEmpty()) {
@@ -156,7 +161,8 @@ class KasirController extends Controller
                 'transaksis',
                 'detailSewaPerlengkapans',
             ])
-                ->orderBy('jam_mulai')
+                ->orderByDesc('tanggal')
+                ->orderByRaw('created_at DESC NULLS LAST')
                 ->take(6)
                 ->get();
         }
@@ -198,7 +204,7 @@ class KasirController extends Controller
             'pelanggan',
         ])
             ->whereNotNull('checked_in_at')
-            ->whereDate('checked_in_at', now()->toDateString())
+            ->whereDate('checked_in_at', Carbon::now('Asia/Jakarta')->toDateString())
             ->orderByDesc('checked_in_at')
             ->take(6)
             ->get();
@@ -259,8 +265,9 @@ class KasirController extends Controller
                         $query->orWhere('id', $searchCode);
                     }
                 })
+                ->orderByRaw('created_at DESC NULLS LAST')
                 ->orderByDesc('tanggal')
-                ->orderBy('jam_mulai')
+                ->orderByDesc('jam_mulai')
                 ->first();
 
             if (! $jadwal) {
@@ -354,6 +361,10 @@ class KasirController extends Controller
                     'checked_in_at' => $jadwal->checked_in_at,
                 ],
                 'checkin_url' => route('kasir.checkin', $jadwal->id),
+                'detail_url' => route('kasir.index', [
+                    'code' => $jadwal->kode_qr ?: ($jadwal->token_manual ?: $jadwal->id),
+                    'id' => $jadwal->id,
+                ]),
             ]);
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('Kasir lookupTicket error: ' . $e->getMessage(), [
@@ -408,8 +419,9 @@ class KasirController extends Controller
                     $q->orWhere('id', $query);
                 }
             })
+            ->orderByRaw('created_at DESC NULLS LAST')
             ->orderByDesc('tanggal')
-            ->orderBy('jam_mulai')
+            ->orderByDesc('jam_mulai')
             ->take(20)
             ->get();
 
@@ -794,7 +806,8 @@ class KasirController extends Controller
         }
 
         $jadwals = $jadwalsQuery
-            ->orderBy('jam_mulai')
+            ->orderByRaw('created_at DESC NULLS LAST')
+            ->orderByDesc('jam_mulai')
             ->get();
 
         $bulkSlotData = $jadwalService->getBulkSlotStatus($lapangans, $selectedDate);
@@ -1196,7 +1209,8 @@ for ($i = 0; $i < $durasi; $i++) {
             'jadwal.pelanggan',
             'jadwal.transaksis',
         ])
-            ->latest('created_at')
+            ->orderByRaw('created_at DESC NULLS LAST')
+            ->orderByDesc('id')
             ->get();
 
         $urgentCount = Reschedule::where('status', 'diajukan')->count();
@@ -1497,31 +1511,24 @@ for ($i = 0; $i < $durasi; $i++) {
             );
     }
 
-    public function transaksi(Request $request): View
+    public function transaksi(Request $request): RedirectResponse
     {
-        $lapangans = Lapangan::all();
-        $periode = (string) $request->input('periode', 'hari_ini');
-        if (! in_array($periode, ['hari_ini', '7_hari', 'semua'], true)) {
-            $periode = 'hari_ini';
-        }
+        return redirect()->route('kasir.tutup-shift');
+    }
 
+    public function tutupShift(Request $request): View
+    {
         $todayWib = Carbon::now('Asia/Jakarta');
         $shiftDateLabel = $todayWib->locale('id')->translatedFormat('d M Y');
 
-        $query = Transaksi::with([
+        $transaksis = Transaksi::with([
             'jadwal.lapangan',
             'jadwal.pelanggan',
-        ])->where('status', 'berhasil');
-
-        if ($periode === 'hari_ini') {
-            $query->whereDate('dibayar_pada', $todayWib->toDateString());
-        } elseif ($periode === '7_hari') {
-            $query->where('dibayar_pada', '>=', $todayWib->copy()->subDays(6)->startOfDay());
-        }
-
-        // Hanya tampilkan transaksi yang berhasil pada periode shift terpilih
-        $transaksis = $query
+        ])
+            ->where('status', 'berhasil')
+            ->whereDate('dibayar_pada', $todayWib->toDateString())
             ->orderByRaw('dibayar_pada DESC NULLS LAST')
+            ->orderByDesc('id')
             ->get();
 
         $totalTunai = (float) $transaksis->where('metode', 'tunai')->sum('jumlah');
@@ -1529,21 +1536,12 @@ for ($i = 0; $i < $durasi; $i++) {
         $totalOmset = $totalTunai + $totalNonTunai;
         $totalTransaksi = $transaksis->count();
 
-        // Kas tunai khusus shift hari ini (tidak terpengaruh filter riwayat 7 hari / semua)
-        $shiftCashToday = (float) Transaksi::where('status', 'berhasil')
-            ->where('metode', 'tunai')
-            ->whereDate('dibayar_pada', $todayWib->toDateString())
-            ->sum('jumlah');
-
-        return view('Kasir.transaksi', compact(
-            'lapangans',
+        return view('Kasir.tutup-shift', compact(
             'transaksis',
             'totalTunai',
             'totalNonTunai',
             'totalOmset',
             'totalTransaksi',
-            'shiftCashToday',
-            'periode',
             'shiftDateLabel'
         ));
     }

@@ -269,4 +269,12 @@ select:-webkit-autofill {
     transform: translateY(0) scale(1);
 }
 
+@media print {
+    .lapangin-toast-stack,
+    .lapangin-toast,
+    .lapangin-tooltip {
+        display: none !important;
+    }
+}
+
 

@@ -202,8 +202,8 @@
                     <div class="flex items-start gap-3 bg-white/70 p-3 rounded-xl border border-white">
                         <span class="w-6 h-6 rounded-full bg-[#1a146b] text-white flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">2</span>
                         <div>
-                            <span class="font-bold block">Validasi Otomatis &amp; Buka Modal</span>
-                            <span class="text-[#474651]">Sistem memvalidasi status: tiket valid, kedaluwarsa, atau duplikat (sudah dipakai).</span>
+                            <span class="font-bold block">Validasi &amp; Lanjut ke Check-in</span>
+                            <span class="text-[#474651]">Tiket yang ditemukan langsung dibuka di halaman Check-in &amp; Validasi untuk pelunasan dan tambahan sewa perlengkapan.</span>
                         </div>
                     </div>
                     <div class="flex items-start gap-3 bg-white/70 p-3 rounded-xl border border-white">
@@ -447,6 +447,6 @@
 <script src="{{ asset('js/html5-qrcode.min.js') }}"></script>
 
 <!-- Script Scanner LapangIn POS Kasir -->
-<script src="{{ asset('js/kasir-scanner.js') }}"></script>
+<script src="{{ asset('js/kasir-scanner.js') }}?v={{ filemtime(public_path('js/kasir-scanner.js')) }}"></script>
 @endsection
 

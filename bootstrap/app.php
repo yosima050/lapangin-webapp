@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\IsAdmin;
 use App\Http\Middleware\IsKasir;
 use App\Http\Middleware\IsPelanggan;
@@ -15,6 +16,10 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->trustProxies(at: '*');
+
+        $middleware->web(append: [
+            EnsureUserIsActive::class,
+        ]);
 
         $middleware->alias([
             'IsAdmin' => IsAdmin::class,

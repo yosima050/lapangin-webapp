@@ -211,6 +211,9 @@ Route::middleware(['auth', 'IsKasir'])->prefix('kasir')->name('kasir.')->group(f
 
     Route::get('/transaksi', [KasirController::class, 'transaksi'])
         ->name('transaksi');
+
+    Route::get('/tutup-shift', [KasirController::class, 'tutupShift'])
+        ->name('tutup-shift');
 });
 
 // Halaman Pelanggan
